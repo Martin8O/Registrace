@@ -787,3 +787,23 @@ describe("applyFullUpdate — kitchen-help offers", () => {
     expect(entry.newData.participants[0]).toMatchObject({ helpPrepMealIds: ["l1"], cookMealIds: [] });
   });
 });
+
+// ─── Payment method (M63f) ────────────────────────────────────────────────────
+describe("applyFullUpdate — payment method", () => {
+  it("PAID stores how it was paid; the audit shows it before and after", async () => {
+    await applyFullUpdate("r1", input({ status: "PAID", paymentMethod: "CARD" }), SUPER);
+    expect(regWrite().data).toMatchObject({ status: "PAID", paymentMethod: "CARD" });
+    const entry = h.logAuditEvent.mock.calls[0]![0];
+    expect(entry.newData.paymentMethod).toBe("CARD");
+    expect(entry.oldData).toHaveProperty("paymentMethod");
+  });
+
+  it("any other status records no method, whatever was sent", async () => {
+    h.prisma.registration.findFirst.mockResolvedValue({ ...stored({ status: "PAID" }), paymentMethod: "CASH" });
+    await applyFullUpdate("r1", input({ status: "REGISTERED", paymentMethod: "CASH" }), SUPER);
+    expect(regWrite().data.paymentMethod).toBeNull();
+    const entry = h.logAuditEvent.mock.calls[0]![0];
+    expect(entry.oldData.paymentMethod).toBe("CASH");
+    expect(entry.newData.paymentMethod).toBeNull();
+  });
+});

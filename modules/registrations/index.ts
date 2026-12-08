@@ -757,6 +757,8 @@ export type AdminRegistrationDetailDTO = {
   eventMealDeadline: string | null;
   // Whether the event asks registrants for kitchen help (M63b).
   eventMealHelpOffer: boolean;
+  // How a PAID registration was paid (M63f); null when not PAID or not recorded.
+  paymentMethod: "CASH" | "CARD" | null;
   totalPrice: number;
   updatedAt: string;
   participants: AdminRegistrationDetailParticipant[];
@@ -902,6 +904,7 @@ export async function getRegistrationForDetail(
     ),
     eventMealDeadline: r.event.mealRegistrationDeadline?.toISOString() ?? null,
     eventMealHelpOffer: r.event.mealHelpOffer,
+    paymentMethod: r.paymentMethod,
     totalPrice: r.totalPrice,
     updatedAt: r.updatedAt.toISOString(),
     participants: r.participants.map((p) => ({
@@ -1049,6 +1052,7 @@ async function loadRegistrationForFullEdit(id: string) {
       departureDateId: true,
       earlyDeparture: true,
       totalPrice: true,
+      paymentMethod: true,
       event: {
         select: {
           id: true,
@@ -1341,7 +1345,7 @@ export async function previewFullUpdate(
 function fullEditAuditImage(
   reg: Pick<
     FullEditStored,
-    "status" | "centerId" | "hasAccommodation" | "arrivalDateId" | "arrivalTime" | "departureDateId" | "earlyDeparture" | "totalPrice"
+    "status" | "centerId" | "hasAccommodation" | "arrivalDateId" | "arrivalTime" | "departureDateId" | "earlyDeparture" | "totalPrice" | "paymentMethod"
   >,
   participants: {
     id: string | null;
@@ -1365,6 +1369,7 @@ function fullEditAuditImage(
     departureDateId: reg.departureDateId,
     earlyDeparture: reg.earlyDeparture,
     totalPrice: reg.totalPrice,
+    paymentMethod: reg.paymentMethod,
     participants,
   };
 }
@@ -1395,6 +1400,9 @@ export async function applyFullUpdate(
 ): Promise<{ id: string; totalPrice: number; updatedAt: string }> {
   const plan = await prepareFullUpdate(id, input, ctx);
   const { stored } = plan;
+  // How it was paid (M63f): only a PAID registration has a method (the schema
+  // requires one with PAID); any other status records none.
+  const paymentMethod = input.status === "PAID" ? (input.paymentMethod ?? null) : null;
   const reactivating = stored.status === "CANCELLED" && input.status !== "CANCELLED";
 
   // Meal-row work, planned before the transaction so the transaction only writes.
@@ -1461,6 +1469,7 @@ export async function applyFullUpdate(
           departureDateId: input.departureDateId,
           earlyDeparture: input.earlyDeparture,
           totalPrice: plan.totalPrice,
+          paymentMethod,
         },
       });
       if (guard.count === 0) throw new RegistrationChangedError();
@@ -1549,7 +1558,7 @@ export async function applyFullUpdate(
       })),
     ),
     newData: fullEditAuditImage(
-      { ...input, hasAccommodation: plan.hasAccommodation, totalPrice: plan.totalPrice },
+      { ...input, hasAccommodation: plan.hasAccommodation, totalPrice: plan.totalPrice, paymentMethod },
       plan.participants.map((p, index) => ({
         id: p.current?.id ?? createdIds.get(index) ?? null,
         fullName: p.input.fullName,
@@ -1883,22 +1892,30 @@ const EXPORT_SHEETS: Record<ExportLang, {
 };
 
 // The settlement sheet ("Vyúčtování"): per event day, people present and the
-// money that day stands for — accommodation, day rate, meals — once for every
-// active registration and once for the paid ones only, side by side.
+// money that day stands for — accommodation, day rate, meals — in groups of
+// columns side by side.
+// Since M63f the column groups run: paid in cash, paid any other way (card, QR
+// code, transfer), paid with no method recorded (only when such rows exist —
+// payments marked before the method was asked), and last every active
+// registration, paid or not. The two paid groups always print, empty or not:
+// zero is the answer to "how much cash came in", and the columns keep their place
+// from one export to the next.
 const SETTLEMENT_LABELS: Record<ExportLang, {
-  sheet: string; day: string; total: string;
-  active: string; paid: string;
+  sheet: string; title: string; day: string; total: string;
+  cash: string; card: string; unknown: string; active: string;
   people: string; accommodation: string; dayRate: string; meals: string; sum: string;
 }> = {
   cs: {
-    sheet: "Vyúčtování", day: "Den", total: "Celkem",
-    active: "Přihlášení", paid: "Zaplaceno",
+    sheet: "Vyúčtování", title: "Vyúčtování meditační akce", day: "Den", total: "Celkem",
+    cash: "Zaplaceno hotově", card: "Zaplaceno kartou / QR / převodem",
+    unknown: "Zaplaceno – způsob neuveden", active: "Všichni přihlášení (i nezaplacení)",
     people: "osob", accommodation: "ubytování (Kč)", dayRate: "denní sazba (Kč)",
     meals: "strava (Kč)", sum: "celkem (Kč)",
   },
   en: {
-    sheet: "Settlement", day: "Day", total: "Total",
-    active: "Registered", paid: "Paid",
+    sheet: "Settlement", title: "Settlement of the meditation event", day: "Day", total: "Total",
+    cash: "Paid in cash", card: "Paid by card / QR / transfer",
+    unknown: "Paid – method not recorded", active: "All registered (incl. unpaid)",
     people: "people", accommodation: "accommodation (CZK)", dayRate: "day rate (CZK)",
     meals: "meals (CZK)", sum: "total (CZK)",
   },
@@ -2193,9 +2210,10 @@ async function buildMealAndAccommodationSheets(
   };
 }
 
-// "Vyúčtování": what the event's money is, day by day. Two groups of columns side
-// by side — every active registration (REGISTERED + PAID: what should come in)
-// and the PAID ones only (what the team has marked as received) — each with the
+// "Vyúčtování": what the event's money is, day by day. Groups of columns side by
+// side (see SETTLEMENT_LABELS): what came in cash, what came any other way, what
+// was marked paid with no method recorded (only if any), and every active
+// registration (REGISTERED + PAID: what should come in) — each with the
 // people present that day and the accommodation / day-rate / meal amounts that
 // day stands for. Cancelled registrations and removed participants are left out,
 // as on the kitchen and bed sheets. Like those two, it is always the whole event:
@@ -2218,11 +2236,12 @@ async function buildSettlementSheet(
   lang: ExportLang,
 ): Promise<ExportTable> {
   const L = SETTLEMENT_LABELS[lang];
-  const groups = [L.active, L.paid];
-  const headers = [
+  // Group indices: 0 cash, 1 card/QR/transfer, 2 paid without a method, 3 all active.
+  const GROUP_LABELS = [L.cash, L.card, L.unknown, L.active];
+  const headersFor = (groups: number[]) => [
     L.day,
     ...groups.flatMap((g) =>
-      [L.people, L.accommodation, L.dayRate, L.meals, L.sum].map((c) => `${g} – ${c}`),
+      [L.people, L.accommodation, L.dayRate, L.meals, L.sum].map((c) => `${GROUP_LABELS[g]} – ${c}`),
     ),
   ];
   const event = eventId
@@ -2235,6 +2254,7 @@ async function buildSettlementSheet(
             where: { deletedAt: null, status: { in: ["REGISTERED", "PAID"] } },
             select: {
               status: true,
+              paymentMethod: true,
               arrivalDateId: true,
               arrivalTime: true,
               departureDateId: true,
@@ -2255,7 +2275,11 @@ async function buildSettlementSheet(
         },
       })
     : null;
-  if (!event) return { sheetName: L.sheet, headers, rows: [] };
+  if (!event) return { sheetName: L.sheet, headers: headersFor([0, 1, 3]), rows: [] };
+  const shown = event.registrations.some((r) => r.status === "PAID" && !r.paymentMethod)
+    ? [0, 1, 2, 3]
+    : [0, 1, 3];
+  const headers = headersFor(shown);
 
   const eventDates = event.dates.map((d) => ({
     id: d.id,
@@ -2265,9 +2289,9 @@ async function buildSettlementSheet(
   const sortOf = new Map(eventDates.map((d) => [d.id, d.sortOrder]));
   type Day = { people: number; accommodation: number; dayRate: number; meals: number };
   const blank = (): Day => ({ people: 0, accommodation: 0, dayRate: 0, meals: 0 });
-  // [group][dateId] — group 0 = every active registration, 1 = paid only.
-  const sums = [new Map<string, Day>(), new Map<string, Day>()];
-  const headcount = [0, 0];
+  // [group][dateId] — groups as in GROUP_LABELS.
+  const sums = [0, 1, 2, 3].map(() => new Map<string, Day>());
+  const headcount = [0, 0, 0, 0];
   const add = (group: number, dateId: string, patch: Partial<Day>) => {
     const day = sums[group]!.get(dateId) ?? blank();
     for (const [k, v] of Object.entries(patch) as [keyof Day, number][]) day[k] += v;
@@ -2275,7 +2299,8 @@ async function buildSettlementSheet(
   };
 
   for (const r of event.registrations) {
-    const inGroups = r.status === "PAID" ? [0, 1] : [0];
+    const paidGroup = r.paymentMethod === "CASH" ? 0 : r.paymentMethod === "CARD" ? 1 : 2;
+    const inGroups = r.status === "PAID" ? [paidGroup, 3] : [3];
     const from = sortOf.get(r.arrivalDateId);
     const to = sortOf.get(r.departureDateId);
     for (const p of r.participants) {
@@ -2308,12 +2333,12 @@ async function buildSettlementSheet(
   const cells = (d: Day) => [d.people, d.accommodation, d.dayRate, d.meals, d.accommodation + d.dayRate + d.meals];
   const rows: (string | number)[][] = event.dates.map((d) => [
     lang === "cs" ? d.label_cs : d.label_en,
-    ...[0, 1].flatMap((g) => cells(sums[g]!.get(d.id) ?? blank())),
+    ...shown.flatMap((g) => cells(sums[g]!.get(d.id) ?? blank())),
   ]);
   // The total row's "people" is the number of people, not a sum of person-days.
   rows.push([
     L.total,
-    ...[0, 1].flatMap((g) => {
+    ...shown.flatMap((g) => {
       const t = blank();
       for (const day of sums[g]!.values()) {
         t.accommodation += day.accommodation;
@@ -2357,7 +2382,8 @@ async function scopedEventLabel(
 
 // The full multi-sheet workbook for the (Excel-only) export, always scoped to one
 // event: the trimmed selection, the kitchen meal-prep + accommodation tables, the
-// day-by-day settlement and the full data. The event name is the title of every sheet.
+// day-by-day settlement and the full data. The event name (with its dates) is the
+// title of every sheet; the settlement's carries "Vyúčtování meditační akce" in front.
 export async function buildRegistrationExportWorkbook(
   filters: RegistrationExportFilters,
   ctx: AdminContext,
@@ -2387,5 +2413,8 @@ export async function buildRegistrationExportWorkbook(
   // data last (it is the widest and the least often opened).
   const sheets = [selection, meals, accommodation, settlement, main];
   for (const sheet of sheets) sheet.title = title;
+  // The settlement is the sheet handed over with the money, so its heading says
+  // what it is (M63f): "Vyúčtování meditační akce — Centre — Title (dates)".
+  if (title) settlement.title = `${SETTLEMENT_LABELS[lang].title} — ${title}`;
   return { sheets };
 }

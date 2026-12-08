@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-659%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-666%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -218,7 +218,8 @@ single source of orientation for anyone joining the project.
   headcount) tables.
 - **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: a
   trimmed selection ending in the money and people totals, kitchen and bed counts, a day-by-day **settlement** (people,
-  accommodation, day rate, meals — all active registrations beside the paid ones) and the full
+  accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, and everyone
+  registered) and the full
   data last.
 - **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
   restore centres. An invited admin lands on a guided password setup: the requirements are
@@ -247,7 +248,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 659 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 666 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -670,7 +671,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **659 Vitest tests** across 44 files, with **no database required**:
+`npm test` runs **666 Vitest tests** across 44 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -685,10 +686,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   two fallback contracts: no price list at all → the event's flat price; a gap in a list that
   exists → `0`, never the flat price. Plus the rule that a payload arriving without a meal tier
   falls back to that person's own tier rather than to the standard one.
-- **Validation** (25) — the Zod submit/price schemas (honeypot, participant caps, the tier
+- **Validation** (26) — the Zod submit/price schemas (honeypot, participant caps, the tier
   accepted at every age but still bounded by its enum, the independent meal tier, diet). Plus the
   admin full-edit schemas: no e-mail field, both tiers required, one to ten people, the
-  `updatedAt` the save is guarded by, and a person or a meal listed twice refused with its path.
+  `updatedAt` the save is guarded by, and a person or a meal listed twice refused with its path. One more pins that a save marking a registration paid must say how — cash, or card / QR / transfer.
 - **Stay rules** (6) — the three stay-order rules (departure never before arrival; a same-day
   stay never arrives in the evening; leaving after breakfast on the same day needs a morning
   arrival), one shared definition for the public submit and the admin full edit.
@@ -730,7 +731,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   longer one keeps the registrant's choice. Four more pin the meal deadline per day: only the
   meals of a day whose deadline has passed are dropped (and the result says so), a day without a
   deadline stays orderable, and a passed single deadline still drops every meal. Three more pin the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when the event does not ask, and an offer never orders the meal. Two more pin the door PINs in the confirmation: the stay's days grouped, none when the event does not hand them out.
-- **Admin full edit** (54) — the registration team's on-site fix of a stored booking: a family
+- **Admin full edit** (56) — the registration team's on-site fix of a stored booking: a family
   member removed (soft-deleted, the total drops by exactly their price, their meal rows kept for
   the audit), a person added, meals swapped, the stay moved, accommodation and early departure,
   a child re-booked as an adult — each re-priced by the real engine; a one-day event is saved
@@ -751,7 +752,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Plus every reader of people — the two counts (list, beds per night), the edit's own load, the
   detail, the re-sent e-mail, the kitchen totals and the export — pinned to live participants
   only: a removed person stays in the table, and each of those filters is one dropped line away
-  from putting them back into a price, a mail or the kitchen's count. Six more pin the kitchen-help offers: an editor that does not send them leaves them alone, a changed list replaces only that person's rows (slots outside the stay or not served dropped, never refused), an offer held outside an unmoved stay is kept, a person added gets theirs, and the audit shows them before and after.
+  from putting them back into a price, a mail or the kitchen's count. Six more pin the kitchen-help offers: an editor that does not send them leaves them alone, a changed list replaces only that person's rows (slots outside the stay or not served dropped, never refused), an offer held outside an unmoved stay is kept, a person added gets theirs, and the audit shows them before and after. Two more pin the payment method: stored with PAID and in the audit, cleared by any other status.
 - **Full-edit endpoints** (17 + 8 + 8) — the refusal map both endpoints share (every service
   error to its own status and `code`; a body that is not JSON is a 400, not a 500), then the save
   and the preview each: guard first, validation, the service called with the id and context, a
@@ -802,7 +803,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing
   Origin + Referer, localhost in production, and — the regression that matters — a `vercel.app`
   origin while running in **production**.
-- **Export & auth** (20 + 4) — the registration-export scoping (including the cross-centre IDOR
+- **Export & auth** (22 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
   picks its columns out of the full sheet **by name**, so its last column is provably participant
@@ -814,6 +815,8 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   booked on the arrival day rather than lost. One more pins the meals sheet's helper columns: the names of who will help prepare and who will cook each meal, active people only.
   Two more pin the overview sheet's last row: the money and the people of the registrations that
   still count (a cancelled one listed but not added), and no totals row on an empty export.
+  Two more pin the settlement's groups: paid in cash, paid by card / QR / transfer, a group for
+  payments with no method recorded only when such rows exist, everyone last — and its heading.
 - **Email wording and its meal summary** (20) — the confirmation email's own labels, held
   against the locale files, and the by-day summary that only exists inside the template.
   It is the least observable surface in the app: a wrong label in the admin panel is seen the
@@ -837,7 +840,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (38 + 56 + 50 + 5 + 3 + 3) — the two islands that move money, rendered for real in
+- **Component rendering** (38 + 58 + 50 + 5 + 3 + 3) — the two islands that move money, rendered for real in
   jsdom with the actual locale file as messages (so a missing key fails here rather than showing
   a raw key to a registrant). The public form: which tier selector each of the four offer-variants
   renders, meal labels priced from the **meal** tier and repainted by it and by age but never by

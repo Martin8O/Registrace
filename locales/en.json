@@ -623,7 +623,7 @@
       "participantPrice": "Participant's price",
       "calculating": "Calculating…",
       "priceUnavailable": "The price cannot be calculated right now — check the highlighted details.",
-      "paidSwitched": "The price changed, so the status went back to Registered. Once the difference is settled, set Paid and save.",
+      "paidSwitched": "The price changed, so the status went back to Registered. Once the difference is settled, set Paid again, choose the payment method and save.",
       "unsaved": "You have unsaved changes.",
       "discard": "Discard changes",
       "reload": "Reload",
@@ -634,7 +634,13 @@
       "deadlinePassedDays": "The meal ordering deadline has passed for these days: {days}. You can still edit meals — let the kitchen know about the change.",
       "helpOffer": "Help in the kitchen",
       "helpPrep": "will help prepare",
-      "helpCook": "will cook"
+      "helpCook": "will cook",
+      "paymentMethod": "Payment method",
+      "paymentMethods": {
+        "CASH": "Cash",
+        "CARD": "Card / QR code / transfer (anything but cash)"
+      },
+      "paymentMethodNeeded": "Choose how it was paid — a registration cannot be saved as paid without it."
     },
     "centers": {
       "title": "Centers",

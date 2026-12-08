@@ -163,6 +163,7 @@ const fullPerson = (over: Record<string, unknown> = {}) => ({
 const fullEdit = (over: Record<string, unknown> = {}) => ({
   expectedUpdatedAt: "2026-09-20T10:00:00.000Z",
   status: "PAID",
+  paymentMethod: "CASH",
   centerId: "c1",
   hasAccommodation: true,
   arrivalDateId: "d1",
@@ -224,5 +225,16 @@ describe("registrationFullPreviewSchema", () => {
     delete state.expectedUpdatedAt;
     expect(registrationFullPreviewSchema.safeParse(state).success).toBe(true);
     expect(registrationFullPreviewSchema.safeParse({ ...state, participants: [fullPerson(), fullPerson()] }).success).toBe(false);
+  });
+});
+
+// ─── Payment method (M63f) ────────────────────────────────────────────────────
+describe("registrationFullUpdateSchema — payment method", () => {
+  it("PAID needs CASH or CARD; other statuses need none", () => {
+    expect(registrationFullUpdateSchema.safeParse(fullEdit({ paymentMethod: "CARD" })).success).toBe(true);
+    expect(registrationFullUpdateSchema.safeParse(fullEdit({ paymentMethod: undefined })).success).toBe(false);
+    expect(registrationFullUpdateSchema.safeParse(fullEdit({ paymentMethod: null })).success).toBe(false);
+    expect(registrationFullUpdateSchema.safeParse(fullEdit({ paymentMethod: "BITCOIN" })).success).toBe(false);
+    expect(registrationFullUpdateSchema.safeParse(fullEdit({ status: "REGISTERED", paymentMethod: null })).success).toBe(true);
   });
 });

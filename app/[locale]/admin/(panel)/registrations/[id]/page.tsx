@@ -45,6 +45,7 @@ export default async function RegistrationDetailPage({
     registrationNumber: detail.registrationNumber ?? detail.id,
     updatedAt: detail.updatedAt,
     centerId: detail.centerId,
+    paymentMethod: detail.paymentMethod,
     status: detail.status,
     totalPrice: detail.totalPrice,
     hasAccommodation: detail.hasAccommodation,

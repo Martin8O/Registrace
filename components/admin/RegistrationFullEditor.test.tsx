@@ -438,17 +438,17 @@ describe("a PAID registration", () => {
   });
 
   it("stays PAID when only a name changes — nothing that prices moved", async () => {
-    renderEditor(data({ status: "PAID" }));
+    renderEditor(data({ status: "PAID", paymentMethod: "CASH" }));
     await priced();
     fireEvent.change(byId("fullName-p1")!, { target: { value: "Jan Novák ml." } });
     expect(statusSelect().value).toBe("PAID");
     fireEvent.click(saveButton());
     await waitFor(() => expect(calls("/full")).toHaveLength(1));
-    expect(JSON.parse(calls("/full")[0]![1].body as string).status).toBe("PAID");
+    expect(JSON.parse(calls("/full")[0]![1].body as string)).toMatchObject({ status: "PAID", paymentMethod: "CASH" });
   });
 
   it("the admin's own pick wins: PAID chosen after the switch is saved as PAID", async () => {
-    renderEditor(data({ status: "PAID" }));
+    renderEditor(data({ status: "PAID", paymentMethod: "CASH" }));
     await priced(); // the price on open is the stored one
     previewReturns(505, [325, 180]);
     fireEvent.change(byId("tier-participation-p1")!, { target: { value: "STANDARD" } });
@@ -456,9 +456,13 @@ describe("a PAID registration", () => {
 
     fireEvent.change(statusSelect(), { target: { value: "PAID" } });
     expect(screen.queryByText(RD.paidSwitched)).toBeNull();
+    // The difference may have come another way: the method is asked again.
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(RD.paymentMethodNeeded)).toBeTruthy();
+    fireEvent.click(document.querySelector<HTMLInputElement>('input[name="paymentMethod"][value="CARD"]')!);
     fireEvent.click(saveButton());
     await waitFor(() => expect(calls("/full")).toHaveLength(1));
-    expect(JSON.parse(calls("/full")[0]![1].body as string).status).toBe("PAID");
+    expect(JSON.parse(calls("/full")[0]![1].body as string)).toMatchObject({ status: "PAID", paymentMethod: "CARD" });
   });
 
   it("…but a PAID picked at one price does not hold for a price changed afterwards", async () => {
@@ -504,6 +508,7 @@ describe("saving", () => {
     expect(fullBody()).toEqual({
       expectedUpdatedAt: "2026-09-20T10:00:00.000Z",
       status: "REGISTERED",
+      paymentMethod: null,
       centerId: "c1",
       hasAccommodation: false,
       arrivalDateId: "d1",
@@ -799,5 +804,33 @@ describe("kitchen-help offers in the editor", () => {
     expect(help("cook", "p1", "b1")!.checked).toBe(true);
     const row = help("cook", "p1", "b1")!.closest("div")!;
     expect(row.textContent).toContain(RD.outsideStay);
+  });
+});
+
+// ─── Payment method (M63f) ────────────────────────────────────────────────────
+describe("the payment method of a paid registration", () => {
+  const method = (m: string) => document.querySelector<HTMLInputElement>(`input[name="paymentMethod"][value="${m}"]`);
+
+  it("is asked only for PAID, and picking PAID cannot be saved until it is chosen", async () => {
+    renderEditor();
+    expect(method("CASH")).toBeNull();
+    await priced();
+    fireEvent.change(statusSelect(), { target: { value: "PAID" } });
+    expect(method("CASH")).not.toBeNull();
+    expect(screen.getByText(RD.paymentMethods.CARD)).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.click(method("CASH")!);
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(calls("/full")).toHaveLength(1));
+    expect(fullBody()).toMatchObject({ status: "PAID", paymentMethod: "CASH" });
+  });
+
+  it("a registration paid before methods were asked opens with the question, not a silent save", async () => {
+    renderEditor(data({ status: "PAID" }));
+    await priced();
+    expect(screen.getByText(RD.paymentMethodNeeded)).toBeTruthy();
+    fireEvent.change(byId("fullName-p1")!, { target: { value: "Jan N." } });
+    expect(saveButton().disabled).toBe(true);
   });
 });

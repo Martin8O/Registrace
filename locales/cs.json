@@ -623,7 +623,7 @@
       "participantPrice": "Cena účastníka",
       "calculating": "Počítám…",
       "priceUnavailable": "Cenu teď nelze spočítat — zkontrolujte vyznačené údaje.",
-      "paidSwitched": "Cena se změnila, proto se stav vrátil na Registrován/a. Až bude rozdíl vyrovnaný, nastavte Zaplaceno a uložte.",
+      "paidSwitched": "Cena se změnila, proto se stav vrátil na Registrován/a. Až bude rozdíl vyrovnaný, nastavte znovu Zaplaceno, vyberte způsob platby a uložte.",
       "unsaved": "Máte neuložené změny.",
       "discard": "Zahodit změny",
       "reload": "Načíst znovu",
@@ -634,7 +634,13 @@
       "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro tyto dny: {days}. Jídla můžete přesto upravit — o změně dejte vědět kuchyni.",
       "helpOffer": "Pomoc v kuchyni",
       "helpPrep": "pomůže s přípravou",
-      "helpCook": "uvaří"
+      "helpCook": "uvaří",
+      "paymentMethod": "Způsob platby",
+      "paymentMethods": {
+        "CASH": "Hotově",
+        "CARD": "Kartou / QR kódem / převodem (vše kromě hotovosti)"
+      },
+      "paymentMethodNeeded": "Vyberte, jak bylo zaplaceno — bez toho nejde registraci jako zaplacenou uložit."
     },
     "centers": {
       "title": "Centra",
@@ -1020,7 +1026,7 @@
               "cards": [
                 {
                   "title": "Zaplacená registrace a nová cena",
-                  "note": "Když se změní cena registrace, která je <i>Zaplaceno</i>, nahoru i dolů, vrátí se sama na <i>Registrován/a</i>. Až se to na místě vyrovná, nastav <i>Zaplaceno</i> a ulož. Oprava překlepu ve jméně cenu nemění, takže stav zůstane."
+                  "note": "Když se změní cena registrace, která je <i>Zaplaceno</i>, nahoru i dolů, vrátí se sama na <i>Registrován/a</i>. Až se to na místě vyrovná, nastav <i>Zaplaceno</i>, vyber znovu způsob platby a ulož. Oprava překlepu ve jméně cenu nemění, takže stav zůstane."
                 },
                 {
                   "title": "Jídla po uzávěrce",
@@ -1109,7 +1115,7 @@
                   ],
                   [
                     "Vyúčtování",
-                    "Po dnech počet osob a částky za ubytování, denní sazbu a stravu. Vedle sebe všichni přihlášení a jen ti označení jako zaplacení."
+                    "Nadpis „Vyúčtování meditační akce“ s názvem a termínem. Po dnech počet osob a částky za ubytování, denní sazbu a stravu, ve skupinách vedle sebe: zaplaceno hotově, zaplaceno kartou / QR kódem / převodem a nakonec všichni přihlášení (i nezaplacení); dole součty. Způsob platby se vybírá v detailu registrace při označení Zaplaceno."
                   ],
                   [
                     "Data – vše",
@@ -1226,7 +1232,7 @@
       "export": {
         "topic": "export",
         "body": [
-          "Stáhne sešit s pěti listy: <b>Data – výběr</b> (zkrácené na místo, dole součet peněz), <b>Jídlo</b> (počty po dnech, masitá / vege), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (po dnech osoby a částky za ubytování, denní sazbu a stravu — vedle sebe všichni přihlášení a jen ti označení jako zaplacení) a <b>Data – vše</b> (kompletní registrace).",
+          "Stáhne sešit s pěti listy: <b>Data – výběr</b> (zkrácené na místo, dole součet peněz), <b>Jídlo</b> (počty po dnech, masitá / vege), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (po dnech osoby a částky za ubytování, denní sazbu a stravu — vedle sebe zaplaceno hotově, zaplaceno kartou / QR / převodem a všichni přihlášení) a <b>Data – vše</b> (kompletní registrace).",
           "Vždy jen za tuhle akci. Zapnutý filtr zúží jen dva listy s daty; <b>Jídlo</b>, <b>Ubytování</b> a <b>Vyúčtování</b> jsou vždy za celou akci. Stažení se <b>zapíše do auditu</b>."
         ],
         "more": {

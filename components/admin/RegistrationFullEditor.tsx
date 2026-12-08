@@ -67,6 +67,8 @@ export type FullEditorData = {
   updatedAt: string
   centerId: string
   status: AdminRegistrationStatus
+  // How it was paid (M63f), null when not PAID or not recorded.
+  paymentMethod?: PaymentMethod | null
   totalPrice: number
   hasAccommodation: boolean
   arrivalDateId: string
@@ -91,8 +93,12 @@ type DraftParticipant = Omit<FullEditorParticipant, 'id' | 'totalPrice'> & {
   id?: string
 }
 
+type PaymentMethod = 'CASH' | 'CARD'
+
 type Draft = {
   status: AdminRegistrationStatus
+  // How a PAID registration was paid (M63f); asked whenever PAID is picked.
+  paymentMethod: PaymentMethod | null
   hasAccommodation: boolean
   arrivalDateId: string
   arrivalTime: ArrivalTime
@@ -147,6 +153,7 @@ function mealProblemOf(meal: EventMealDTO | undefined, inStay: boolean, heldInSa
 function draftFrom(data: FullEditorData): Draft {
   return {
     status: data.status,
+    paymentMethod: data.paymentMethod ?? null,
     hasAccommodation: data.hasAccommodation,
     arrivalDateId: data.arrivalDateId,
     arrivalTime: data.arrivalTime,
@@ -525,6 +532,9 @@ function EditorBody({
     current.totalPrice !== data.totalPrice
   const status: AdminRegistrationStatus = autoSwitched ? 'REGISTERED' : draft.status
   const cancelled = status === 'CANCELLED'
+  // PAID needs its method (M63f) — judged on the EFFECTIVE status, so a PAID the
+  // D4 rule just turned into REGISTERED never asks for one.
+  const needsMethod = status === 'PAID' && draft.paymentMethod === null
 
   // Leaving with unsaved changes asks first. Off again the moment a save has
   // gone through: until the refresh remounts this body the draft still differs
@@ -566,6 +576,7 @@ function EditorBody({
     const body = {
       expectedUpdatedAt: data.updatedAt,
       status,
+      paymentMethod: status === 'PAID' ? draft.paymentMethod : null,
       centerId: data.centerId,
       hasAccommodation: draft.hasAccommodation,
       arrivalDateId: draft.arrivalDateId,
@@ -634,7 +645,8 @@ function EditorBody({
 
   // Also held while the new price is still being calculated: until it is known,
   // whether a PAID registration stays paid (D4) is not known either.
-  const saveDisabled = working || !dirty || stayViolation !== null || anyRefused || current === null
+  const saveDisabled =
+    working || !dirty || stayViolation !== null || anyRefused || current === null || needsMethod
 
   return (
     <div className="space-y-6 pb-16 md:pb-0">
@@ -969,7 +981,11 @@ function EditorBody({
               disabled={working}
               onChange={(e) => {
                 setStatusPickedAt(priceKey)
-                changeDraft({ status: e.target.value as AdminRegistrationStatus })
+                const next = e.target.value as AdminRegistrationStatus
+                // Any pick resets the method: PAID asks how it was paid every time
+                // (after a price change the difference may have come another way
+                // than the rest), and no other status has one.
+                changeDraft({ status: next, paymentMethod: null })
               }}
             >
               {REG_STATUSES.map((s) => (
@@ -979,6 +995,30 @@ function EditorBody({
               ))}
             </select>
             {autoSwitched && <p className="mt-2 text-sm text-neutral-600">{t('registrationDetail.paidSwitched')}</p>}
+            {status === 'PAID' && (
+              <fieldset className="mt-3">
+                <legend className="text-sm font-medium text-neutral-700">{t('registrationDetail.paymentMethod')}</legend>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {(['CASH', 'CARD'] as const).map((m) => (
+                    <label key={m} className="flex cursor-pointer items-center gap-2 text-sm text-neutral-800">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={m}
+                        className="h-4 w-4 accent-primary-600"
+                        checked={draft.paymentMethod === m}
+                        disabled={working}
+                        onChange={() => changeDraft({ paymentMethod: m })}
+                      />
+                      {t(`registrationDetail.paymentMethods.${m}`)}
+                    </label>
+                  ))}
+                </div>
+                {needsMethod && (
+                  <p className="mt-1.5 text-sm text-gold-800">{t('registrationDetail.paymentMethodNeeded')}</p>
+                )}
+              </fieldset>
+            )}
           </div>
 
           <div className="md:text-right">

@@ -140,6 +140,11 @@ const fullUpdateFields = {
   // At least one person (removing the last one is a cancellation, not an edit —
   // Martin, 2026-09-28) and at most 10 (invariant 19).
   participants: z.array(fullUpdateParticipantSchema).min(1).max(10),
+  // How a PAID registration was paid (M63f): CASH, or CARD for anything else —
+  // card, QR code, transfer. Required with PAID on the save (refined below), so a
+  // payment is never recorded without its method; the service stores null for
+  // any other status.
+  paymentMethod: z.enum(["CASH", "CARD"]).nullable().optional(),
 };
 
 type FullUpdateRefineable = {
@@ -174,7 +179,12 @@ export const registrationFullPreviewSchema = z
 // gets a 409 instead of having their edit silently overwritten.
 export const registrationFullUpdateSchema = z
   .object({ ...fullUpdateFields, expectedUpdatedAt: z.string().datetime() })
-  .superRefine((data, ctx) => refineFullUpdate(data, ctx));
+  .superRefine((data, ctx) => {
+    refineFullUpdate(data, ctx);
+    if (data.status === "PAID" && !data.paymentMethod) {
+      ctx.addIssue({ code: "custom", message: "Payment method required", path: ["paymentMethod"] });
+    }
+  });
 
 // ─── Admin registration export (P7) ───────────────────────────────────────────
 // Filters mirror the admin registrations list (event scope, hosting centre,

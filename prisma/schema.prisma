@@ -71,6 +71,13 @@ enum MealHelpKind {
   COOK
 }
 
+// How a PAID registration was paid (M63f): in cash, or by anything else — card,
+// QR code, bank transfer. The settlement sheet splits the money by it.
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
 enum RegistrationStatus {
   REGISTERED
   CANCELLED
@@ -324,6 +331,9 @@ model Registration {
   // pre-P6 rows valid. Plain String, not an enum, mirroring the `"cs"|"en"`
   // union used throughout the app.
   locale             String             @default("cs")
+  // How it was paid (M63f) — set with the PAID status, cleared with any other.
+  // Null = not recorded (every registration paid before this existed).
+  paymentMethod      PaymentMethod?
 
   event         Event         @relation(fields: [eventId], references: [id])
   center        Center        @relation(fields: [centerId], references: [id])
