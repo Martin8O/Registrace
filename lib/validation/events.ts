@@ -113,15 +113,30 @@ const eventFields = {
   // actually writes them; see replaceDraftEventRelations.
   participationPricingTypes: pricingTypeSetSchema.optional(),
   mealPricingTypes: pricingTypeSetSchema.optional(),
+  // Whether the event charges a day rate, and whether it charges for its
+  // programme sessions (M64). Optional — absent on create = day rate on, no
+  // programme (what every older event does); absent on update = unchanged. Like
+  // the price lists, only an editable event's switches are written. Off means
+  // the service stores the day rate + discounts as 0 / the session prices as null.
+  dailyRateEnabled: z.boolean().optional(),
+  programEnabled: z.boolean().optional(),
 };
 
 // ─── Relation child shapes (the full create payload) ────────────────────────────
+
+// One programme session's price (M64), whole CZK; null or absent = no session.
+const programPriceSchema = z.number().int().min(0).max(100000).nullable().optional();
 
 const eventDateInputSchema = z.object({
   date: z.string().min(1).max(40), // ISO yyyy-mm-dd
   label_cs: z.string().min(1).max(100),
   label_en: z.string().min(1).max(100),
   sortOrder: z.number().int(),
+  // The day's programme sessions (M64). Carried on the day itself, so a draft
+  // whose days are re-created can never keep prices for a day it no longer has.
+  programMorningPrice: programPriceSchema,
+  programAfternoonPrice: programPriceSchema,
+  programEveningPrice: programPriceSchema,
 });
 
 const pricingRuleInputSchema = z.object({
@@ -304,6 +319,29 @@ function requireRuleTiersInSets(
   check(data.mealPricingRules, data.mealPricingTypes, "mealPricingRules");
 }
 
+// An event that charges for its programme must hold at least one session —
+// otherwise the switch promises a charge that can never be made.
+function requireProgramSession(
+  data: {
+    programEnabled?: boolean;
+    dates?: {
+      programMorningPrice?: number | null;
+      programAfternoonPrice?: number | null;
+      programEveningPrice?: number | null;
+    }[];
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (data.programEnabled !== true || !data.dates) return;
+  const any = data.dates.some(
+    (d) =>
+      (d.programMorningPrice ?? null) !== null ||
+      (d.programAfternoonPrice ?? null) !== null ||
+      (d.programEveningPrice ?? null) !== null,
+  );
+  if (!any) ctx.addIssue({ code: "custom", path: ["programEnabled"], message: "programSession" });
+}
+
 // ─── Public schemas ───────────────────────────────────────────────────────────
 
 export const eventCreateSchema = z
@@ -331,6 +369,7 @@ export const eventCreateWithRelationsSchema = z
     requireDeadlineModeFields(data, ctx);
     requireDoorPinDays(data, ctx);
     requireRuleTiersInSets(data, ctx);
+    requireProgramSession(data, ctx);
   });
 
 // Update accepts the scalar fields (all optional) AND, for a fully-editable
@@ -351,6 +390,7 @@ export const eventUpdateSchema = z
     requireDeadlineModeFields(data, ctx);
     requireDoorPinDays(data, ctx);
     requireRuleTiersInSets(data, ctx);
+    requireProgramSession(data, ctx);
   });
 
 export const eventStatusSchema = z.object({

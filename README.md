@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-690%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-731%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -271,7 +271,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 690 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 731 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -697,9 +697,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **690 Vitest tests** across 47 files, with **no database required**:
+`npm test` runs **731 Vitest tests** across 48 files, with **no database required**:
 
-- **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
+- **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
   subtracted, accommodation nights, meal pricing per age × tier (a child's lunch priced
   differently from an adult's, and the tier moving both), the two independent tiers pricing the
@@ -707,7 +707,11 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   pre-matrix events billing exactly what they always did, defensive behaviour (missing rule,
   degenerate stay, over-large discount → `0`, never a throw) and the full aggregated result.
   Plus the stay price split day by day for the settlement sheet, which must add up to exactly
-  what the engine charges for every stay shape and tier.
+  what the engine charges for every stay shape and tier. Plus the programme sessions: which ones a
+  stay covers (the arrival gates of the meals, nothing on a departure day left after breakfast),
+  the same price for every tier, free for an age the event does not list as paying, owed even
+  with no matching price rule, added after the floor so a discount can never eat it, and the
+  split adding up for a programme-only event, a day-rate one and both.
 - **Meal price lookup** (7) — the one shared definition of what a meal costs one person, and its
   two fallback contracts: no price list at all → the event's flat price; a gap in a list that
   exists → `0`, never the flat price. Plus the rule that a payload arriving without a meal tier
@@ -740,7 +744,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   outside the allowed range not offered (yet still reachable by the arrow keys, so focus never
   falls out of the calendar), arrow keys and Escape, a typo put back to the held
   value when the field is left, and a deadline picked without a time getting noon.
-- **Event configuration** (20) — that an event's two tier sets must each be non-empty and
+- **Event configuration** (26) — that an event's two tier sets must each be non-empty and
   contain the standard tier, and that neither price list may quote a tier the event does not
   offer — each list checked against its own set, never the other's. Plus the contact phone:
   digits with an optional leading `+` and the usual separators (spaces, `-`, `/`, `.`,
@@ -749,7 +753,13 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   per-day deadline must lie between a week before the start and its own day, and a leftover
   single deadline does not block the other modes. One more pins the door-PIN entries: a keypad
   code, an event day, each day once. One more pins the contact e-mail: empty means none, so an
-  edit opened on a later step saves.
+  edit opened on a later step saves. Six more pin the pricing switches: both optional, a session
+  price a whole number or none, and a programme switched on with no session refused.
+- **Pricing switches on save** (9) — that a switch turned off is enforced by the server, not the
+  wizard: no day rate stores the rate and its discounts as 0 and keeps the night rate, no
+  programme stores no session whatever the days carry, both switches are audited, and neither a
+  switch nor a session price is ever written to an event someone has already registered for;
+  a draft saved by a tab opened before the programme existed keeps its stored sessions.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
   one past the highest issued for the event's year, so a draft moved to another year cannot make
   the next create re-issue a taken prefix (it used to fail on the unique index on every retry);
@@ -856,7 +866,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Export & auth** (22 + 4) — the registration-export scoping (including the cross-centre IDOR
+- **Export & auth** (24 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
   picks its columns out of the full sheet **by name**, so its last column is provably
@@ -865,7 +875,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   row query runs. And the settlement sheet, against a hand-computed event: per day the people
   present and the accommodation, day-rate and meal amounts, every active registration beside the
   paid ones, with totals equal to the stored prices — a stored stay or meal price the split does
-  not reproduce is booked on the arrival day rather than lost. One more pins the meals sheet's
+  not reproduce is booked on the arrival day rather than lost; the programme has its own column
+  on the days its sessions are held (not booked as a correction), and no such column for an event
+  without one. One more pins the meals sheet's
   helper columns: the names of who will help prepare and who will cook each meal, active people
   only. Two more pin the overview sheet's last row: the money and the people of the
   registrations that still count (a cancelled one listed but not added), and no totals row on an
@@ -897,7 +909,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (38 + 58 + 50 + 5 + 3 + 3) — the two islands that move money, rendered
+- **Component rendering** (40 + 58 + 57 + 5 + 3 + 3) — the two islands that move money, rendered
   for real in jsdom with the actual locale file as messages (so a missing key fails here rather
   than showing a raw key to a registrant). The public form: which tier selector each of the four
   offer-variants renders, meal labels priced from the **meal** tier and repainted by it and by
@@ -909,7 +921,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   success, and every participant — added ones too — starting on the meat diet; no home centre
   pre-selected (one is required — in the server-rendered page too, before the form loads), a
   rate-limited submit saying so, and a day's meals listed breakfast, lunch, dinner whatever
-  order they arrive in; a one-day event not asking about accommodation and sending no bed. The
+  order they arrive in; a one-day event not asking about accommodation and sending no bed; the
+  kitchen-help offer folded to its title until opened, and folding it again keeping the ticks
+  and saying how many. The
   admin **full registration editor**: it asks nothing about accommodation on a one-day event,
   and it opens exactly as the registrant submitted it (stay, names, ages, diets, ticked meals),
   shows the stored prices greyed until the server has priced the registration once on open — a
@@ -947,7 +961,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   unsaved changes, because it always sends the stored version. The event wizard: the description
   survives the review step — the last screen before publishing — with every line break and the
   blank line intact, under the rule that makes those breaks visible rather than collapsed, and
-  its box is tall enough to look like somewhere paragraphs belong. That suite exists because
+  its box is tall enough to look like somewhere paragraphs belong; the day-rate and programme
+  switches — a day rate switched off asks only for the night rate and sends the rest as 0, a
+  ticked session starts at 100 and goes out on its own day, a programme with no session stops on
+  its own step, and a draft written before the switches is restored rather than thrown away. That suite exists because
   opening the wizard means signing in, which means typing a password into a form, so it is the
   one screen no click-through covers. The same suite pins that **publishing is a transition, not
   a state**: an event that is already public is saved without being asked for permission to

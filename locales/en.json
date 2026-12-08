@@ -98,6 +98,7 @@
     "meals_closed_days_notice": "Meals for these days can no longer be ordered, the deadline has passed — {days}",
     "success_meals_dropped": "The meal-ordering deadline for one of the days passed before you sent the form. Meals for that day are therefore not in your registration, and the price is lower by them than the form showed.",
     "help_offer": "Help in the kitchen",
+    "help_offer_chosen": "chosen: {count}",
     "help_offer_note": "Optional. If you can, mark which meals you will help prepare or which you will cook.",
     "help_prep": "I'll help prepare",
     "help_cook": "I'll cook"
@@ -452,7 +453,22 @@
         "childNote": "Child categories are usually 0, but you can set your own daily and night rate – the calculation always follows the price list exactly. Arrival/departure discounts do not apply to children.",
         "discountsLabel": "Discounts",
         "discountAboveDayRate": "Note, {count, plural, one {this discount exceeds} other {these discounts exceed}} the daily rate ({rate} CZK): {fields}. The arrival or departure day will come out negative and a short stay free. If that is not intended, lower the discount.",
-        "discountAboveDayRateSummary": "Note: in {rows} a discount exceeds the daily rate. You can save, but check the Pricing step."
+        "discountAboveDayRateSummary": "Note: in {rows} a discount exceeds the daily rate. You can save, but check the Pricing step.",
+        "chargesTitle": "What the event charges",
+        "dailyRateEnabled": "Day rate",
+        "dailyRateEnabledNote": "A price for every day of the stay from the price list below, with discounts for a late arrival and an early departure. The night rate (accommodation) is always set.",
+        "programEnabled": "Programme",
+        "programEnabledNote": "A price for the morning, afternoon and evening programme, set for each day. Adults (15+) pay, children attend free. Whoever arrives later or leaves after breakfast pays only the programme they attend.",
+        "nightOnlyNote": "The day rate is off, so only the night rate (accommodation) is set. For children it is usually 0.",
+        "programTitle": "Programme by day",
+        "programIntro": "Tick the parts of the day that hold a programme and enter its price per person. A programme ending at lunch is just the morning ticked.",
+        "programParts": {
+          "MORNING": "Morning",
+          "AFTERNOON": "Afternoon",
+          "EVENING": "Evening"
+        },
+        "programPriceLabel": "Price – {part}, {day}",
+        "programMissing": "The programme is on but no part of any day is ticked. Tick at least one, or switch the programme off."
       },
       "settings": {
         "mealDeadlineNote": "After this time, meals can no longer be ordered for the event (participation and accommodation stay open). Optional — with no deadline (empty field) meal registration has no time limit. The time is Czech local time (SELČ/SEČ handled automatically).",

@@ -320,6 +320,7 @@ describe("buildRegistrationExportWorkbook — unknown / out-of-scope event", () 
       center: { name_cs: "Praha", name_en: "Prague" },
       dates: [],
       pricingRules: [],
+      programPayingAges: ["AGE_15_PLUS"],
       registrations: [],
     });
     h.findMany.mockResolvedValue(fakeRows());
@@ -348,7 +349,7 @@ describe("the Jídlo sheet's kitchen-help columns", () => {
     h.eventFindFirst.mockResolvedValue({
       id: "e1", title_cs: "Kurz", title_en: "Course", center: { name_cs: "Praha", name_en: "Prague" },
       startDate: new Date("2026-07-10T00:00:00.000Z"), endDate: new Date("2026-07-12T00:00:00.000Z"),
-      dates: [], pricingRules: [], registrations: [],
+      dates: [], pricingRules: [], programPayingAges: ["AGE_15_PLUS"], registrations: [],
     });
     h.findMany.mockResolvedValue([]);
     h.eventDateFindMany.mockResolvedValue([{ id: "d1", label_cs: "Pá", label_en: "Fri", sortOrder: 0 }]);
@@ -398,6 +399,7 @@ describe("the settlement sheet", () => {
     center: { name_cs: "Praha", name_en: "Prague" },
     dates: [date("fri", 0, "Pá"), date("sat", 1, "So"), date("sun", 2, "Ne")],
     pricingRules: [rule("AGE_15_PLUS", "STANDARD", 100, 200), rule("AGE_15_PLUS", "SURPLUS", 150, 300)],
+    programPayingAges: ["AGE_15_PLUS"],
     registrations: [
       {
         // PAID, beds, evening arrival Fri → Sun. Adult standard: day 100×3 − 100 + nights 200×2 = 600.
@@ -509,6 +511,61 @@ describe("the settlement sheet", () => {
     } finally {
       reg.participants[0]!.participationPrice = original;
     }
+  });
+
+  // M64: an event without a day rate that prices its programme sessions. The
+  // programme is part of the stored participation price; left out of the
+  // reconciliation, all of it would be booked as a correction on the arrival
+  // day's day rate.
+  it("gives the programme its own column, on the days its sessions are held", async () => {
+    const PROGRAM_EVENT = {
+      ...EVENT,
+      programPayingAges: ["AGE_15_PLUS"],
+      dates: [
+        { ...date("fri", 0, "Pá"), programMorningPrice: null, programAfternoonPrice: 100, programEveningPrice: 100 },
+        { ...date("sat", 1, "So"), programMorningPrice: 100, programAfternoonPrice: null, programEveningPrice: null },
+      ],
+      pricingRules: [rule("AGE_15_PLUS", "STANDARD", 0, 0)].map((r) => ({
+        ...r, afternoonArrivalDiscount: 0, eveningArrivalDiscount: 0, earlyDepartureDiscount: 0,
+      })),
+      registrations: [
+        {
+          // Friday afternoon → Saturday: 100 + 100 + 100 = 300; a child pays none.
+          status: "PAID", paymentMethod: "CASH", arrivalDateId: "fri", arrivalTime: "AFTERNOON",
+          departureDateId: "sat", earlyDeparture: "NONE", hasAccommodation: false,
+          participants: [
+            { ageCategory: "AGE_15_PLUS", pricingType: "STANDARD", participationPrice: 300, mealPrice: 0, meals: [] },
+            { ageCategory: "AGE_8_14", pricingType: "STANDARD", participationPrice: 0, mealPrice: 0, meals: [] },
+          ],
+        },
+      ],
+    };
+    h.eventFindFirst.mockResolvedValue(PROGRAM_EVENT);
+    h.findMany.mockResolvedValue([]);
+    h.eventDateFindMany.mockResolvedValue([]);
+    h.eventMealFindMany.mockResolvedValue([]);
+    h.participantMealFindMany.mockResolvedValue([]);
+    const { sheets } = await buildRegistrationExportWorkbook({ eventId: "e1" }, ctx, "cs");
+    const { headers, rows } = sheets.find((x) => x.sheetName === "Vyúčtování")!;
+    expect(headers.slice(1, 7)).toEqual([
+      "Zaplaceno hotově – osob",
+      "Zaplaceno hotově – ubytování (Kč)",
+      "Zaplaceno hotově – denní sazba (Kč)",
+      "Zaplaceno hotově – program (Kč)",
+      "Zaplaceno hotově – strava (Kč)",
+      "Zaplaceno hotově – celkem (Kč)",
+    ]);
+    // cash: people acc day programme meals sum — nothing booked as a correction.
+    expect(rows.map((r) => r.slice(0, 7))).toEqual([
+      ["Pá", 2, 0, 0, 200, 0, 200],
+      ["So", 2, 0, 0, 100, 0, 100],
+      ["Celkem", 2, 0, 0, 300, 0, 300],
+    ]);
+  });
+
+  it("has no programme column for an event that holds no session", async () => {
+    const { headers } = await settlement();
+    expect(headers.some((x) => x.includes("program"))).toBe(false);
   });
 
   it("squares a stored meal price its meal rows do not add up to on the arrival day", async () => {

@@ -580,10 +580,40 @@ describe("the kitchen-help offer", () => {
     expect(screen.queryByText(cs.form.help_offer)).toBeNull();
   });
 
+  const unfold = (i = 0) =>
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^${cs.form.help_offer}`) })[i]!);
+
+  // Most people do not offer, and the full list took a screen
+  // of their form — so it is folded to its three-word title until opened.
+  it("is folded to its title until opened", () => {
+    renderForm({ mealHelpOffer: true });
+    pickStay();
+    const toggle = screen.getByRole("button", { name: cs.form.help_offer });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(cs.form.help_offer_note)).toBeNull();
+    expect(document.getElementById("help-prep-0-m_b2")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(cs.form.help_offer_note)).toBeTruthy();
+  });
+
+  it("folded again, keeps what was ticked and says how much", () => {
+    renderForm({ mealHelpOffer: true });
+    pickStay();
+    unfold();
+    click("help-cook-0-m_l2");
+    click("help-prep-0-m_b2");
+    unfold();
+    expect(document.getElementById("help-cook-0-m_l2")).toBeNull();
+    expect(screen.getByRole("button", { name: /vybráno: 2/ })).toBeTruthy();
+    unfold();
+    expect((document.getElementById("help-cook-0-m_l2") as HTMLInputElement).checked).toBe(true);
+  });
+
   it("lists the stay's served meals with both ticks — the excluded dinner is not one", () => {
     renderForm({ mealHelpOffer: true });
     pickStay();
-    expect(screen.getByText(cs.form.help_offer)).toBeTruthy();
+    unfold();
     expect(document.getElementById("help-prep-0-m_b2")).not.toBeNull();
     expect(document.getElementById("help-cook-0-m_l2")).not.toBeNull();
     expect(document.getElementById("help-prep-0-m_d2")).toBeNull();
@@ -600,6 +630,7 @@ describe("the kitchen-help offer", () => {
     click("earlyDeparture-NONE");
     click("accommodation-yes");
     click("participants.0.mealType-MEAT");
+    unfold();
     click("help-cook-0-m_l2");
     click("help-prep-0-m_b2");
     fireEvent.change(document.getElementById("fullName-0")!, { target: { value: "Jan Novák" } });
@@ -630,6 +661,7 @@ describe("the kitchen-help offer", () => {
     click("participants.1.ageCategory-AGE_15_PLUS");
     click("participants.1.mealType-MEAT");
     click("meal-1-m_b2");
+    unfold(1);
     click("help-cook-1-m_b2");
     fireEvent.change(document.getElementById("fullName-0")!, { target: { value: "Jan Novák" } });
     fireEvent.change(document.getElementById("fullName-1")!, { target: { value: "Eva Nováková" } });

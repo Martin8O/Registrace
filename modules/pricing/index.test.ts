@@ -6,10 +6,12 @@ import { calculatePricing, participationByDay, type PricingInput, type PricingPa
 // a full first day), afternoon = 50, evening = 100, early departure = 80,
 // nightRate = 50. SUPPORTED/SURPLUS share the discounts, differ only on dailyRate.
 
+// No programme sessions by default (every event before M64).
+const noProgram = { programMorningPrice: null, programAfternoonPrice: null, programEveningPrice: null };
 const eventDates = [
-  { id: "d_fri", date: "2026-05-01", sortOrder: 0 },
-  { id: "d_sat", date: "2026-05-02", sortOrder: 1 },
-  { id: "d_sun", date: "2026-05-03", sortOrder: 2 },
+  { id: "d_fri", date: "2026-05-01", sortOrder: 0, ...noProgram },
+  { id: "d_sat", date: "2026-05-02", sortOrder: 1, ...noProgram },
+  { id: "d_sun", date: "2026-05-03", sortOrder: 2, ...noProgram },
 ];
 
 const meals = [
@@ -46,6 +48,7 @@ function input(
     departureDateId: "d_sun", // full 3-day stay by default
     earlyDeparture: "NONE",
     hasAccommodation: false,
+    programPayingAges: ["AGE_15_PLUS"],
     ...overrides,
   };
 }
@@ -405,9 +408,9 @@ describe("participationByDay", () => {
       hasAccommodation: true,
     }));
     expect(split).toEqual([
-      { dateId: "d_fri", dayRate: 0, night: 50 },
-      { dateId: "d_sat", dayRate: 100, night: 50 },
-      { dateId: "d_sun", dayRate: 20, night: 0 },
+      { dateId: "d_fri", dayRate: 0, night: 50, program: 0 },
+      { dateId: "d_sat", dayRate: 100, night: 50, program: 0 },
+      { dateId: "d_sun", dayRate: 20, night: 0, program: 0 },
     ]);
   });
 
@@ -430,5 +433,119 @@ describe("participationByDay", () => {
   it("is empty for a person no rule prices, or a stay that runs backwards", () => {
     expect(participationByDay({ ageCategory: "AGE_0_3", pricingType: "STANDARD" }, input([]))).toEqual([]);
     expect(participationByDay(adult(), input([], { arrivalDateId: "d_sun", departureDateId: "d_fri" }))).toEqual([]);
+  });
+});
+
+// ─── The programme (M64) ──────────────────────────────────────────────────────
+// Friday: afternoon 100 + evening 120 · Saturday: morning, afternoon, evening 100
+// each · Sunday: morning 80 only (the programme ends at lunch).
+const programDates = [
+  { id: "d_fri", date: "2026-05-01", sortOrder: 0, programMorningPrice: null, programAfternoonPrice: 100, programEveningPrice: 120 },
+  { id: "d_sat", date: "2026-05-02", sortOrder: 1, programMorningPrice: 100, programAfternoonPrice: 100, programEveningPrice: 100 },
+  { id: "d_sun", date: "2026-05-03", sortOrder: 2, programMorningPrice: 80, programAfternoonPrice: null, programEveningPrice: null },
+];
+// An event without a day rate: the service stores the rate and discounts as 0.
+const noDayRate = pricingRules.map((r) => ({
+  ...r,
+  dailyRate: 0,
+  morningArrivalDiscount: 0,
+  afternoonArrivalDiscount: 0,
+  eveningArrivalDiscount: 0,
+  earlyDepartureDiscount: 0,
+}));
+const programOnly = { eventDates: programDates, pricingRules: noDayRate };
+
+describe("the programme is priced from the sessions the stay covers", () => {
+  it("a full stay pays every session → 220 + 300 + 80 = 600", () => {
+    expect(one(adult(), programOnly)?.participationPrice).toBe(600);
+  });
+  it("arriving in the afternoon skips nothing on a day whose programme starts then", () => {
+    expect(one(adult(), { ...programOnly, arrivalTime: "AFTERNOON" })?.participationPrice).toBe(600);
+  });
+  it("arriving in the evening pays only the evening of the first day → 120 + 300 + 80", () => {
+    expect(one(adult(), { ...programOnly, arrivalTime: "EVENING" })?.participationPrice).toBe(500);
+  });
+  it("arriving on Saturday afternoon skips Friday and Saturday morning → 200 + 80", () => {
+    expect(one(adult(), { ...programOnly, arrivalDateId: "d_sat", arrivalTime: "AFTERNOON" })?.participationPrice).toBe(280);
+  });
+  it("leaving after breakfast pays nothing on the departure day → 220 + 300", () => {
+    expect(one(adult(), { ...programOnly, earlyDeparture: "AFTER_BREAKFAST" })?.participationPrice).toBe(520);
+  });
+  it("a single-day stay applies both gates → Saturday from the afternoon = 200", () => {
+    expect(
+      one(adult(), { ...programOnly, arrivalDateId: "d_sat", departureDateId: "d_sat", arrivalTime: "AFTERNOON" })
+        ?.participationPrice,
+    ).toBe(200);
+  });
+  it("is the same for every tier", () => {
+    for (const tier of ["STANDARD", "SUPPORTED", "SURPLUS"]) {
+      expect(one(adult(tier), programOnly)?.participationPrice).toBe(600);
+    }
+  });
+  it("is free for an age the event does not list as paying", () => {
+    const child = { ageCategory: "AGE_8_14", pricingType: "STANDARD", mealIds: [] };
+    expect(one(child, programOnly)?.participationPrice).toBe(0);
+    expect(one(child, { ...programOnly, programPayingAges: ["AGE_8_14", "AGE_15_PLUS"] })?.participationPrice).toBe(600);
+  });
+  it("is still charged when no price rule matches the person", () => {
+    expect(one(adult(), { ...programOnly, pricingRules: [] })?.participationPrice).toBe(600);
+  });
+  it("adds to the day rate and the nights, after the floor", () => {
+    // Day rate 100 × 3, nights 50 × 2, programme 600.
+    expect(one(adult(), { eventDates: programDates, hasAccommodation: true })?.participationPrice).toBe(1000);
+    // An evening arrival discount larger than the stay cannot eat the programme.
+    const huge = pricingRules.map((r) => ({ ...r, eveningArrivalDiscount: 10000 }));
+    expect(
+      one(adult(), { eventDates: programDates, pricingRules: huge, arrivalTime: "EVENING" })?.participationPrice,
+    ).toBe(500);
+  });
+  it("is nothing on a stay that runs backwards", () => {
+    expect(one(adult(), { ...programOnly, arrivalDateId: "d_sun", departureDateId: "d_fri" })?.participationPrice).toBe(0);
+  });
+  it("counts into the subtotal and the total", () => {
+    const r = calculatePricing(input([adult(), adult()], programOnly));
+    expect(r.participants[0]?.subtotal).toBe(600);
+    expect(r.totalPrice).toBe(1200);
+  });
+});
+
+describe("participationByDay with a programme", () => {
+  it("books each session on its own day", () => {
+    expect(participationByDay(adult(), input([], { ...programOnly, earlyDeparture: "AFTER_BREAKFAST" }))).toEqual([
+      { dateId: "d_fri", dayRate: 0, night: 0, program: 220 },
+      { dateId: "d_sat", dayRate: 0, night: 0, program: 300 },
+      { dateId: "d_sun", dayRate: 0, night: 0, program: 0 },
+    ]);
+  });
+
+  it("still books the programme for a person no rule prices", () => {
+    expect(participationByDay(adult(), input([], { ...programOnly, pricingRules: [] }))).toEqual([
+      { dateId: "d_fri", dayRate: 0, night: 0, program: 220 },
+      { dateId: "d_sat", dayRate: 0, night: 0, program: 300 },
+      { dateId: "d_sun", dayRate: 0, night: 0, program: 80 },
+    ]);
+  });
+
+  it("adds up to the engine's price for every stay shape, tier and pricing kind", () => {
+    const kinds = [
+      { eventDates: programDates },
+      { eventDates: programDates, pricingRules: noDayRate },
+      { eventDates },
+    ];
+    for (const kind of kinds)
+      for (const pricingType of ["STANDARD", "SUPPORTED", "SURPLUS"])
+        for (const arrivalDateId of ["d_fri", "d_sat", "d_sun"])
+          for (const departureDateId of ["d_fri", "d_sat", "d_sun"])
+            for (const arrivalTime of ["MORNING", "AFTERNOON", "EVENING"])
+              for (const earlyDeparture of ["NONE", "AFTER_BREAKFAST"])
+                for (const hasAccommodation of [true, false]) {
+                  const o = { ...kind, arrivalDateId, departureDateId, arrivalTime, earlyDeparture, hasAccommodation };
+                  const charged = one(adult(pricingType), o)!.participationPrice;
+                  const split = participationByDay(adult(pricingType), input([], o));
+                  const base = split.reduce((s, d) => s + d.dayRate + d.night, 0);
+                  const program = split.reduce((s, d) => s + d.program, 0);
+                  // The floor covers the day rate and nights; the programme comes after it.
+                  expect(charged).toBe(Math.max(0, base) + program);
+                }
   });
 });

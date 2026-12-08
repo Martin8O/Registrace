@@ -135,6 +135,7 @@ function stored(o: StoredOverrides = {}) {
       mealRegistrationDeadline: o.mealRegistrationDeadline ?? null,
       participationPricingTypes: o.participationPricingTypes ?? ALL_TIERS,
       mealPricingTypes: o.mealPricingTypes ?? ALL_TIERS,
+      programPayingAges: ["AGE_15_PLUS"],
       dates: DATES,
       meals: MEALS,
       pricingRules: PRICING_RULES,

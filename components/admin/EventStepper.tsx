@@ -42,6 +42,12 @@ import {
   type MealType,
 } from '@/lib/utils/eventDays'
 import { formatIsoDate, formatIsoDateTime } from '@/lib/utils/dateInput'
+import {
+  PROGRAM_PARTS,
+  programPrice,
+  programPricesOf,
+  type ProgramPart,
+} from '@/lib/utils/programSessions'
 import { DateInput, DateTimeInput, TimeInput } from './DateTimeInputs'
 
 // Scalar fields covered by eventCreateSchema. centerId + description_* are now
@@ -73,6 +79,12 @@ type EventFormValues = {
   // Mail registrants the door PINs of their days (M63c); the PINs are the
   // doorPinRows state below.
   doorPinEnabled: boolean
+  // What the event charges (M64): a day rate (the participation price list as it
+  // was) and/or its programme sessions (the programPrices state below). Turned
+  // off, the day rate and its discounts are sent — and stored — as 0, the night
+  // rate stays; the typed values survive in this wizard's state.
+  dailyRateEnabled: boolean
+  programEnabled: boolean
   status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
 }
 
@@ -174,6 +186,10 @@ const fieldsForAge = (age: string): (keyof PricingRow)[] =>
   age === 'AGE_15_PLUS' ? PRICING15_FIELDS : CHILD_FIELDS
 const discountsAboveDayRate = (row: PricingRow, age: string): (keyof PricingRow)[] =>
   DISCOUNT_FIELDS.filter((f) => fieldsForAge(age).includes(f) && row[f] > row.dailyRate)
+// The fields shown for an age: with no day rate (M64) only the night rate —
+// the day rate and its discounts are not charged, so not asked for.
+const shownFieldsForAge = (age: string, dailyRateEnabled: boolean): (keyof PricingRow)[] =>
+  dailyRateEnabled ? fieldsForAge(age) : ['nightRate']
 
 // Which tiers this event offers, held as TWO INDEPENDENT sets (M40): one for
 // participation/accommodation (step 3), one for meals (step 4). STANDARD is
@@ -216,6 +232,8 @@ const FIELD_STEP: Record<keyof EventFormValues, number> = {
   mealDeadlineTime: 4,
   mealHelpOffer: 3,
   doorPinEnabled: 4,
+  dailyRateEnabled: 2,
+  programEnabled: 2,
   status: 4,
 }
 
@@ -263,6 +281,28 @@ const ZERO_ROW: PricingRow = {
 }
 
 const mealKey = (date: string, meal: MealType) => `${date}|${meal}`
+
+// A programme session (M64), keyed by event day and part of the day. Present in
+// the programPrices state = the session is held, at that price.
+const programKey = (date: string, part: ProgramPart) => `${date}|${part}`
+// What a newly ticked session costs until the admin types another price.
+const DEFAULT_PROGRAM_PRICE = 100
+// The server's ceiling for one session (lib/validation/events).
+const MAX_PROGRAM_PRICE = 100000
+
+// Stored sessions → the wizard's map. The days are keyed by their ISO date, like
+// every other per-day state here, so a draft whose days are re-created keeps them.
+function initialProgramPrices(editData?: EventStepperEditData): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const d of editData?.dates ?? []) {
+    for (const part of PROGRAM_PARTS) {
+      const price = programPrice(programPricesAsDay(d), part)
+      if (price !== null) out[programKey(d.date, part)] = price
+    }
+  }
+  return out
+}
+const programPricesAsDay = (d: EventDateDTO) => ({ id: d.id, sortOrder: d.sortOrder, ...programPricesOf(d) })
 
 // Shift an ISO yyyy-mm-dd by n days (UTC), for the meal-deadline min bound —
 // the same helper the deadline resolver uses.
@@ -462,6 +502,9 @@ export default function EventStepper({
   const [mealExcluded, setMealExcluded] = useState<Record<string, boolean>>(() =>
     initialMealExcluded(editData),
   )
+  const [programPrices, setProgramPrices] = useState<Record<string, number>>(() =>
+    initialProgramPrices(editData),
+  )
   // The two tier sets are independent by design: ticking a tier for
   // accommodation must not tick it for meals, and nothing is inferred from one
   // to the other. Toggling changes only which tiers are shown and written — the
@@ -517,6 +560,8 @@ export default function EventStepper({
       mealDeadlineTime: initial?.mealDeadlineTime ?? '',
       mealHelpOffer: initial?.mealHelpOffer ?? false,
       doorPinEnabled: initial?.doorPinEnabled ?? false,
+      dailyRateEnabled: initial?.dailyRateEnabled ?? true,
+      programEnabled: initial?.programEnabled ?? false,
       status: initial?.status ?? 'DRAFT',
     },
   })
@@ -604,6 +649,20 @@ export default function EventStepper({
     return t('eventForm.errors.required')
   }
 
+  // What a session is sent as: its price while the programme is on and the
+  // session ticked, otherwise "no session".
+  function sessionPrice(date: string, part: ProgramPart): number | null {
+    if (!getValues('programEnabled')) return null
+    return programPrices[programKey(date, part)] ?? null
+  }
+  // A row as it is charged: with no day rate, the rate and its discounts are 0
+  // (the server stores the same; the typed values stay in the wizard's state).
+  function chargedRule(r: PricingRow): PricingRow {
+    return getValues('dailyRateEnabled') === false
+      ? { ...ZERO_ROW, nightRate: r.nightRate }
+      : r
+  }
+
   // Assemble the full create payload: validated scalars + derived dates + both
   // price lists (participation 12 rows, meals 36 cells) + the per-day meal slots.
   function buildPayload(data: EventCreateInput) {
@@ -620,10 +679,14 @@ export default function EventStepper({
         label_cs: d.label_cs,
         label_en: d.label_en,
         sortOrder: i + 1,
+        // The day's programme sessions (M64) — none at all with the programme off.
+        programMorningPrice: sessionPrice(d.date, 'MORNING'),
+        programAfternoonPrice: sessionPrice(d.date, 'AFTERNOON'),
+        programEveningPrice: sessionPrice(d.date, 'EVENING'),
       })),
       pricingRules: ALL_AGES.flatMap((age) =>
         enabledParticipationTiers.map((type) => {
-          const r = rule(age, type)
+          const r = chargedRule(rule(age, type))
           return {
             ageCategory: age,
             pricingType: type,
@@ -835,6 +898,11 @@ export default function EventStepper({
       setStep(FIELD_STEP.doorPinEnabled)
       return
     }
+    // A programme with no session would promise a charge that is never made.
+    if (!relationsLocked && programMissing) {
+      setStep(FIELD_STEP.programEnabled)
+      return
+    }
     if (forcePublish) {
       setStatusBeforePublish(getValues('status'))
       setValue('status', 'PUBLISHED')
@@ -931,7 +999,12 @@ export default function EventStepper({
   // the comparison an empty field reads the same whether it holds '' or nothing:
   // registering the e-mail field turns its '' into undefined right after the
   // first render, which must not count as a change nobody made.
-  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers, perDayDeadlines, doorPinRows }
+  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers, perDayDeadlines, doorPinRows, programPrices }
+  // The programme sessions held on the CURRENT days (a draft's range may have shrunk).
+  const programSessionCount = values.programEnabled
+    ? days.reduce((n, d) => n + PROGRAM_PARTS.filter((p) => programKey(d.date, p) in programPrices).length, 0)
+    : 0
+  const programMissing = !!values.programEnabled && programSessionCount === 0
   // PIN rows that cannot be saved: days ticked without a PIN, or a PIN the
   // keypad cannot take (the server refuses the same).
   // Only days still in the date range count (a draft's range may have shrunk).
@@ -968,6 +1041,7 @@ export default function EventStepper({
       mealTiers: TierFlags
       perDayDeadlines?: Record<string, string>
       doorPinRows?: DoorPinRow[]
+      programPrices?: Record<string, number>
     }
     reset(d.values)
     setPricingRules(d.pricingRules)
@@ -977,6 +1051,7 @@ export default function EventStepper({
     setMealTiers(d.mealTiers)
     setPerDayDeadlines(d.perDayDeadlines ?? {})
     setDoorPinRows(d.doorPinRows ?? [])
+    setProgramPrices(d.programPrices ?? {})
   }
 
   // Bring back a stored new-event draft once, after hydration (storage is
@@ -1000,10 +1075,11 @@ export default function EventStepper({
           ? {
               perDayDeadlines: {},
               doorPinRows: [],
+              programPrices: {},
               ...parsed,
               values:
                 parsedValues && typeof parsedValues === 'object' && !Array.isArray(parsedValues)
-                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', mealHelpOffer: false, doorPinEnabled: false, ...parsedValues }
+                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', mealHelpOffer: false, doorPinEnabled: false, dailyRateEnabled: true, programEnabled: false, ...parsedValues }
                   : parsedValues,
             }
           : null
@@ -1082,7 +1158,7 @@ export default function EventStepper({
   // Offered tiers whose discount exceeds the day rate, named for the save step.
   const rowsWithDiscountAboveDayRate = ALL_AGES.flatMap((age) =>
     enabledParticipationTiers
-      .filter((type) => discountsAboveDayRate(rule(age, type), age).length > 0)
+      .filter((type) => values.dailyRateEnabled !== false && discountsAboveDayRate(rule(age, type), age).length > 0)
       .map((type) => `${t(`age.${age}`)} · ${t(`pricingType.${type}`)}`),
   )
 
@@ -1316,6 +1392,31 @@ export default function EventStepper({
             {relationsLocked ? t('eventForm.editLockedNote') : t('eventForm.pricing.intro')}
           </p>
 
+          {/* What the event charges (M64): a day rate and/or its programme sessions.
+              Independent — a centre without a day rate prices a day by its
+              programme alone. The night rate (accommodation) is always asked. */}
+          <fieldset className="rounded-xl border border-neutral-200 p-4">
+            <legend className="px-1 text-sm font-semibold text-neutral-900">
+              {t('eventForm.pricing.chargesTitle')}
+            </legend>
+            <div className="flex flex-col gap-3">
+              {(['dailyRateEnabled', 'programEnabled'] as const).map((name) => (
+                <label key={name} className="flex cursor-pointer items-start gap-2 text-sm text-neutral-800">
+                  <input
+                    type="checkbox"
+                    disabled={relationsLocked}
+                    className="mt-0.5 h-4 w-4 accent-primary-600"
+                    {...register(name)}
+                  />
+                  <span>
+                    <span className="font-medium">{t(`eventForm.pricing.${name}`)}</span>
+                    <span className="block text-xs text-neutral-500">{t(`eventForm.pricing.${name}Note`)}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           {/* Which tiers this event offers for participation/accommodation. Fully
               independent of the meal row in step 4 — nothing propagates either way. */}
           <TierChecklist
@@ -1332,11 +1433,16 @@ export default function EventStepper({
           {/* The two concepts the price blocks below are made of. */}
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-neutral-700">
             <span className="inline-flex items-center gap-2">
-              {t('eventForm.fields.dailyRate')} · {t('eventForm.fields.nightRate')} <HelpHint topic="rates" />
+              {values.dailyRateEnabled !== false
+                ? `${t('eventForm.fields.dailyRate')} · ${t('eventForm.fields.nightRate')}`
+                : t('eventForm.fields.nightRate')}{' '}
+              <HelpHint topic="rates" />
             </span>
-            <span className="inline-flex items-center gap-2">
-              {t('eventForm.pricing.discountsLabel')} <HelpHint topic="discounts" />
-            </span>
+            {values.dailyRateEnabled !== false && (
+              <span className="inline-flex items-center gap-2">
+                {t('eventForm.pricing.discountsLabel')} <HelpHint topic="discounts" />
+              </span>
+            )}
           </div>
 
           {/* One block per age category, each carrying the offered tiers. Children
@@ -1367,7 +1473,7 @@ export default function EventStepper({
                             relationsLocked ? 'gap-y-1' : 'gap-y-4'
                           } sm:grid-cols-2 lg:grid-cols-3`}
                         >
-                          {fieldsForAge(age).map((f) =>
+                          {shownFieldsForAge(age, values.dailyRateEnabled !== false).map((f) =>
                             relationsLocked ? (
                               <PreviewRow
                                 key={f}
@@ -1391,7 +1497,9 @@ export default function EventStepper({
                             ),
                           )}
                         </div>
-                        {!relationsLocked && discountsAboveDayRate(rule(age, type), age).length > 0 && (
+                        {!relationsLocked &&
+                          values.dailyRateEnabled !== false &&
+                          discountsAboveDayRate(rule(age, type), age).length > 0 && (
                           <p className="mt-3 rounded-lg border border-gold-300 bg-gold-50 px-3 py-2 text-sm text-gold-800" role="status">
                             {t('eventForm.pricing.discountAboveDayRate', {
                               fields: discountsAboveDayRate(rule(age, type), age)
@@ -1408,8 +1516,90 @@ export default function EventStepper({
                 </div>
               </div>
             ))}
-            <p className="text-xs text-neutral-500">{t('eventForm.pricing.childNote')}</p>
+            <p className="text-xs text-neutral-500">
+              {values.dailyRateEnabled !== false
+                ? t('eventForm.pricing.childNote')
+                : t('eventForm.pricing.nightOnlyNote')}
+            </p>
           </div>
+
+          {/* The programme (M64): per event day, which parts hold a session and
+              what it costs. Ticking a part prefills the default price. */}
+          {values.programEnabled && (
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-neutral-900">{t('eventForm.pricing.programTitle')}</h3>
+                <p className="mt-1 text-sm text-neutral-500">{t('eventForm.pricing.programIntro')}</p>
+              </div>
+              {days.length === 0 ? (
+                <p className="text-sm text-neutral-500">{t('eventForm.meals.noDates')}</p>
+              ) : (
+                <div className="space-y-2">
+                  {days.map((d) => {
+                    const dayLabel = locale === 'cs' ? d.label_cs : d.label_en
+                    return (
+                      <div
+                        key={d.date}
+                        className="grid grid-cols-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white p-3 sm:grid-cols-[9rem_repeat(3,minmax(0,1fr))]"
+                      >
+                        <span className="text-sm font-medium text-neutral-700">{dayLabel}</span>
+                        {PROGRAM_PARTS.map((part) => {
+                          const key = programKey(d.date, part)
+                          const held = key in programPrices
+                          const partLabel = t(`eventForm.pricing.programParts.${part}`)
+                          return relationsLocked ? (
+                            <span key={part} className="text-sm text-neutral-700">
+                              {partLabel}: {held ? `${programPrices[key]} Kč` : '—'}
+                            </span>
+                          ) : (
+                            <div key={part} className="flex items-center gap-2">
+                              <label className="flex cursor-pointer items-center gap-1.5 text-sm text-neutral-800">
+                                <input
+                                  type="checkbox"
+                                  className="h-4 w-4 accent-primary-600"
+                                  checked={held}
+                                  onChange={(e) =>
+                                    setProgramPrices((cur) => {
+                                      const next = { ...cur }
+                                      if (e.target.checked) next[key] = DEFAULT_PROGRAM_PRICE
+                                      else delete next[key]
+                                      return next
+                                    })
+                                  }
+                                />
+                                {partLabel}
+                              </label>
+                              {held && (
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={MAX_PROGRAM_PRICE}
+                                  aria-label={t('eventForm.pricing.programPriceLabel', { part: partLabel, day: dayLabel })}
+                                  className="bdc-input w-24"
+                                  value={programPrices[key]}
+                                  onChange={(e) =>
+                                    setProgramPrices((cur) => ({
+                                      ...cur,
+                                      [key]: Math.min(MAX_PROGRAM_PRICE, Math.max(0, Math.round(Number(e.target.value) || 0))),
+                                    }))
+                                  }
+                                />
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              {programMissing && !relationsLocked && (
+                <p className="text-sm text-danger-600" role="alert">
+                  {t('eventForm.pricing.programMissing')}
+                </p>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -1964,16 +2154,41 @@ export default function EventStepper({
           </PreviewBlock>
 
           <PreviewBlock title={t('eventForm.preview.pricing')}>
+            <PreviewRow
+              label={t('eventForm.pricing.dailyRateEnabled')}
+              value={values.dailyRateEnabled !== false ? t('eventForm.preview.yes') : t('eventForm.preview.no')}
+            />
             {ALL_AGES.flatMap((age) =>
               enabledParticipationTiers.map((type) => (
                 <PreviewRow
                   key={`${age}|${type}`}
                   label={`${t(`age.${age}`)} · ${t(`pricingType.${type}`)}`}
-                  value={fieldsForAge(age)
+                  value={shownFieldsForAge(age, values.dailyRateEnabled !== false)
                     .map((f) => `${t(`eventForm.fields.${f}`)} ${rule(age, type)[f]}`)
                     .join(' · ')}
                 />
               )),
+            )}
+          </PreviewBlock>
+
+          <PreviewBlock title={t('eventForm.pricing.programEnabled')}>
+            {!values.programEnabled ? (
+              <p className="text-sm text-neutral-500">{t('eventForm.preview.no')}</p>
+            ) : (
+              days.map((d) => (
+                <PreviewRow
+                  key={d.date}
+                  label={locale === 'cs' ? d.label_cs : d.label_en}
+                  value={
+                    PROGRAM_PARTS.filter((part) => programKey(d.date, part) in programPrices)
+                      .map(
+                        (part) =>
+                          `${t(`eventForm.pricing.programParts.${part}`)} ${programPrices[programKey(d.date, part)]} Kč`,
+                      )
+                      .join(' · ') || '—'
+                  }
+                />
+              ))
             )}
           </PreviewBlock>
 

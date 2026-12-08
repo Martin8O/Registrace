@@ -86,6 +86,8 @@ const fakeEvent = {
   // Both tier sets, all three each — the column default every event carries (M40).
   participationPricingTypes: ["STANDARD", "SUPPORTED", "SURPLUS"],
   mealPricingTypes: ["STANDARD", "SUPPORTED", "SURPLUS"],
+  // Who pays the programme — the column default (M64); no day here holds a session.
+  programPayingAges: ["AGE_15_PLUS"],
 };
 
 // A meal price list where the tier actually moves the price, so a test can tell

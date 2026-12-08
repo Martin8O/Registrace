@@ -98,6 +98,7 @@
     "meals_closed_days_notice": "Jídla na tyto dny už objednat nejde, uzávěrka proběhla — {days}",
     "success_meals_dropped": "Uzávěrka objednávek jídla pro některý den proběhla dřív, než jste formulář odeslali. Jídla na ten den proto v registraci nejsou a cena je o ně nižší, než ukazoval formulář.",
     "help_offer": "Pomoc v kuchyni",
+    "help_offer_chosen": "vybráno: {count}",
     "help_offer_note": "Nepovinné. Pokud můžete, označte, s kterým jídlem pomůžete s přípravou nebo které uvaříte.",
     "help_prep": "Pomohu s přípravou",
     "help_cook": "Uvařím"
@@ -452,7 +453,22 @@
         "childNote": "U dětských kategorií je sazba obvykle 0, ale můžete zadat vlastní denní sazbu i cenu za noc – výpočet vždy přesně odpovídá zadanému ceníku. Slevy za příjezd/odjezd se na děti nevztahují.",
         "discountsLabel": "Slevy",
         "discountAboveDayRate": "Pozor, {count, plural, one {tato sleva je vyšší} other {tyto slevy jsou vyšší}} než denní sazba ({rate} Kč): {fields}. Den příjezdu či odjezdu tak vyjde záporně a krátký pobyt zdarma. Jestli to není záměr, slevu snižte.",
-        "discountAboveDayRateSummary": "Pozor: u řádků {rows} je některá sleva vyšší než denní sazba. Uložit to jde, ale zkontrolujte krok Ceník."
+        "discountAboveDayRateSummary": "Pozor: u řádků {rows} je některá sleva vyšší než denní sazba. Uložit to jde, ale zkontrolujte krok Ceník.",
+        "chargesTitle": "Co akce účtuje",
+        "dailyRateEnabled": "Denní sazba",
+        "dailyRateEnabledNote": "Cena za každý den pobytu podle ceníku níže, se slevami za pozdní příjezd a dřívější odjezd. Cena za noc (ubytování) se zadává vždy.",
+        "programEnabled": "Program",
+        "programEnabledNote": "Cena za dopolední, odpolední a večerní program, u každého dne zvlášť. Platí dospělí (15+), děti mají program zdarma. Kdo přijede později nebo odjede po snídani, platí jen program, kterého se účastní.",
+        "nightOnlyNote": "Denní sazba je vypnutá, zadává se jen cena za noc (ubytování). U dětí bývá 0.",
+        "programTitle": "Program po dnech",
+        "programIntro": "Zaškrtněte části dne, kdy je program, a zadejte cenu za osobu. Program končící obědem zadáte zaškrtnutím jen dopoledne.",
+        "programParts": {
+          "MORNING": "Dopoledne",
+          "AFTERNOON": "Odpoledne",
+          "EVENING": "Večer"
+        },
+        "programPriceLabel": "Cena – {part}, {day}",
+        "programMissing": "Program je zapnutý, ale není zaškrtnutá žádná část dne. Zaškrtněte aspoň jednu, nebo program vypněte."
       },
       "settings": {
         "mealDeadlineNote": "Po tomto termínu už nepůjde u akce objednat jídlo (účast a ubytování zůstávají otevřené). Nepovinné — bez termínu (prázdné pole) je registrace na jídlo bez časového omezení. Čas je v českém čase (automaticky SELČ/SEČ).",

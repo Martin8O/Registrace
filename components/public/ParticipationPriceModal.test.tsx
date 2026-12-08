@@ -215,6 +215,9 @@ describe("the breakdown agrees with the real engine", () => {
       id: `d${i}`,
       date: `2026-09-${11 + i}`,
       sortOrder: i,
+      programMorningPrice: null,
+      programAfternoonPrice: null,
+      programEveningPrice: null,
     }));
     return calculatePricing({
       participants: [
@@ -232,6 +235,7 @@ describe("the breakdown agrees with the real engine", () => {
       arrivalTime: s.arrivalTime ?? "MORNING",
       earlyDeparture: s.earlyDeparture ?? "NONE",
       hasAccommodation: s.hasAccommodation ?? true,
+      programPayingAges: ["AGE_15_PLUS"],
     }).participants[0]!.participationPrice;
   };
 

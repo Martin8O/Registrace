@@ -864,3 +864,127 @@ describe("the door PINs", () => {
     );
   });
 });
+
+// M64: what an event charges — a day rate and/or its programme sessions.
+describe("the day rate and programme switches", () => {
+  const P = F.pricing;
+  const sent = () => JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1].body);
+  const set = (name: string, value: string) =>
+    fireEvent.change(document.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!, { target: { value } });
+  const switchBox = (name: "dailyRateEnabled" | "programEnabled") =>
+    document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+  const sessionBox = (part: string, dayIndex: number) =>
+    [...document.querySelectorAll<HTMLLabelElement>("label")]
+      .filter((l) => l.textContent?.trim() === P.programParts[part as keyof typeof P.programParts])
+      .map((l) => l.querySelector<HTMLInputElement>('input[type="checkbox"]')!)[dayIndex]!;
+  const priceInputs = () =>
+    [...document.querySelectorAll<HTMLInputElement>('input[aria-label^="Cena – "]')];
+
+  function newEventOnPricing() {
+    renderWizard();
+    set("centerId", "c1");
+    set("title_cs", "Letní kurz");
+    set("title_en", "Summer course");
+    goToStep(F.steps.schedule);
+    set("startDate", "2099-07-10");
+    set("endDate", "2099-07-11");
+    goToStep(F.steps.pricing);
+  }
+
+  it("a new event charges a day rate and no programme, as every event did", () => {
+    newEventOnPricing();
+    expect(switchBox("dailyRateEnabled").checked).toBe(true);
+    expect(switchBox("programEnabled").checked).toBe(false);
+    expect(document.body.textContent).not.toContain(P.programTitle);
+  });
+
+  it("without a day rate asks only for the night rate, and sends the rate and discounts as 0", async () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("dailyRateEnabled"));
+    expect(document.body.textContent).toContain(P.nightOnlyNote);
+    expect(document.body.textContent).not.toContain(F.fields.eveningArrivalDiscount);
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const adult = sent().pricingRules.find(
+      (r: { ageCategory: string; pricingType: string }) => r.ageCategory === "AGE_15_PLUS" && r.pricingType === "STANDARD",
+    );
+    expect(sent().dailyRateEnabled).toBe(false);
+    expect(adult).toMatchObject({ dailyRate: 0, nightRate: 150, eveningArrivalDiscount: 0, earlyDepartureDiscount: 0 });
+  });
+
+  it("the programme grid prefills 100 for a ticked session and sends each day's sessions", async () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("programEnabled"));
+    expect(document.body.textContent).toContain(P.programTitle);
+    fireEvent.click(sessionBox("EVENING", 0));
+    fireEvent.click(sessionBox("MORNING", 1));
+    expect(priceInputs().map((i) => i.value)).toEqual(["100", "100"]);
+    fireEvent.change(priceInputs()[0]!, { target: { value: "150" } });
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent().programEnabled).toBe(true);
+    expect(
+      sent().dates.map((d: Record<string, unknown>) => [d.programMorningPrice, d.programAfternoonPrice, d.programEveningPrice]),
+    ).toEqual([
+      [null, null, 150],
+      [100, null, null],
+    ]);
+  });
+
+  it("switching the programme off sends no session, but keeps the ticked ones for switching it back", async () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("programEnabled"));
+    fireEvent.click(sessionBox("MORNING", 0));
+    fireEvent.click(switchBox("programEnabled"));
+    fireEvent.click(switchBox("programEnabled"));
+    expect(sessionBox("MORNING", 0).checked).toBe(true);
+    fireEvent.click(switchBox("programEnabled"));
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent().dates.every((d: Record<string, unknown>) => d.programMorningPrice === null)).toBe(true);
+  });
+
+  it("a programme with no session ticked is stopped on its own step, before sending", async () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("programEnabled"));
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(document.body.textContent).toContain(P.programMissing));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("the review step lists the programme by day", () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("programEnabled"));
+    fireEvent.click(sessionBox("AFTERNOON", 0));
+    goToStep(F.steps.preview);
+    expect(previewValue(P.dailyRateEnabled)?.textContent).toBe(F.preview.yes);
+    expect(document.body.textContent).toContain(`${P.programParts.AFTERNOON} 100 Kč`);
+  });
+
+  it("a draft stored before the switches existed is restored, not thrown away", async () => {
+    renderWizard();
+    set("title_cs", "Rozepsaná akce");
+    await waitFor(() => expect(window.localStorage.length).toBe(1));
+    // Rewrite the stored draft into the shape the wizard wrote before M64.
+    const key = window.localStorage.key(0)!;
+    const draft = JSON.parse(window.localStorage.getItem(key)!);
+    const data = JSON.parse(draft.data);
+    delete data.programPrices;
+    delete data.values.dailyRateEnabled;
+    delete data.values.programEnabled;
+    window.localStorage.setItem(key, JSON.stringify({ ...draft, data: JSON.stringify(data) }));
+    cleanup();
+
+    renderWizard();
+    await waitFor(() =>
+      expect(document.querySelector<HTMLInputElement>('input[name="title_cs"]')!.value).toBe("Rozepsaná akce"),
+    );
+    goToStep(F.steps.pricing);
+    expect(switchBox("dailyRateEnabled").checked).toBe(true);
+    expect(switchBox("programEnabled").checked).toBe(false);
+  });
+});

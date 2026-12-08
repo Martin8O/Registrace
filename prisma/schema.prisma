@@ -165,6 +165,20 @@ model Event {
   // Whether the confirmation e-mail carries the door PINs of the stay's days
   // (M63c). The PINs themselves are per day (EventDate.doorPin).
   doorPinEnabled         Boolean          @default(false)
+  // Whether the event charges a day rate (M64). Off → the service stores the day
+  // rate and the four arrival/departure discounts as 0 (the night rate stays), so
+  // the engine reads only the price data and never this switch. Every event
+  // created before M64 charged one, hence the default.
+  dailyRateEnabled       Boolean          @default(true)
+  // Whether the event charges for its programme sessions (M64): a price per event
+  // day and part of the day (EventDate.program*Price). Off → the service stores
+  // those prices as null. Like dailyRateEnabled, this is the wizard's switch, not
+  // a pricing input.
+  programEnabled         Boolean          @default(false)
+  // Who pays the programme, as DATA rather than an age branch in the engine
+  // (invariant 15). Adults only unless an event says otherwise; there is no admin
+  // control for it yet.
+  programPayingAges      AgeCategory[]    @default([AGE_15_PLUS])
   // Human-readable registration-number support. `numberPrefix` = frozen YYEEE
   // (event's year + its per-year ordinal, e.g. "26002"); `registrationSeq` is an
   // atomically-incremented per-event registrant counter. A registration's full
@@ -213,6 +227,14 @@ model EventDate {
   // mailed to registrants of this day, never on the public site, the link card,
   // the export or in an audit row.
   doorPin      String?
+  // The programme sessions held this day and their price per paying participant
+  // (M64), whole CZK; null = no session in that part of the day. Which of them a
+  // participant pays follows from their stay — the same arrival/departure gates
+  // as the meals (lib/utils/programSessions). A price, so set only while the
+  // event's relations are editable, never on a locked event.
+  programMorningPrice   Int?
+  programAfternoonPrice Int?
+  programEveningPrice   Int?
 
   event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
   mealSlots      EventMeal[]

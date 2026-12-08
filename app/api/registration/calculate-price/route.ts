@@ -5,6 +5,7 @@ import { calculatePriceSchema } from "@/lib/validation";
 import { effectiveMealPricingType } from "@/lib/utils/mealPrice";
 import { getPublicEventForDetail } from "@/modules/events";
 import { calculatePricing } from "@/modules/pricing";
+import { programPricesOf } from "@/lib/utils/programSessions";
 
 // POST /api/registration/calculate-price — validate, load the event's pricing
 // inputs from the DB (public-visible only — P1 audit H1), and recompute
@@ -48,7 +49,13 @@ export async function POST(req: NextRequest) {
     pricingRules: event.pricingRules,
     mealPricingRules: event.mealPricingRules,
     meals: event.meals,
-    eventDates: event.dates,
+    eventDates: event.dates.map((d) => ({
+      id: d.id,
+      date: d.date,
+      sortOrder: d.sortOrder,
+      ...programPricesOf(d),
+    })),
+    programPayingAges: event.programPayingAges,
     arrivalDateId: result.data.arrivalDateId,
     arrivalTime: result.data.arrivalTime,
     departureDateId: result.data.departureDateId,

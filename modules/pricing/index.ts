@@ -35,8 +35,16 @@
 // dropping to 0. The fallback is per-event, not per-combination: a configured
 // event whose 8–14/SURPLUS breakfast is deliberately 0 has a rule saying 0, and
 // that 0 is honoured rather than being read as "unpriced".
+//
+// Participation also carries the PROGRAMME (M64): the sessions the stay covers,
+// priced per event day and part of the day, paid by the ages the event lists in
+// programPayingAges, the same for every tier. It is added after the floor, and
+// whether or not a PricingRule matches — a missing rule must not make the
+// programme free. An event without a day rate simply stores 0 in it (the service
+// zeroes it on save), so nothing here reads the event's switches.
 
 import { resolveMealPrice } from "@/lib/utils/mealPrice";
+import { programPriceFor, sessionsCovered } from "@/lib/utils/programSessions";
 
 export type PricingParticipantInput = {
   ageCategory: string;
@@ -81,6 +89,11 @@ export type PricingEventDateInput = {
   id: string;
   date: string;
   sortOrder: number;
+  // The day's programme session prices (M64); null = no session. Required, so no
+  // caller can forget to load them and price the programme at 0.
+  programMorningPrice: number | null;
+  programAfternoonPrice: number | null;
+  programEveningPrice: number | null;
 };
 
 export type PricingInput = {
@@ -96,6 +109,8 @@ export type PricingInput = {
   departureDateId: string;
   earlyDeparture: string;
   hasAccommodation: boolean;
+  // The age categories that pay the programme (Event.programPayingAges, M64).
+  programPayingAges: string[];
 };
 
 export type PricingResultParticipant = {
@@ -137,14 +152,21 @@ function participationPriceFor(
   participant: PricingParticipantInput,
   input: PricingInput,
 ): number {
+  const days = participationDays(input.arrivalDateId, input.departureDateId, input.eventDates);
+  if (days <= 0) return 0;
+
+  const program = programPriceFor(
+    participant.ageCategory,
+    input.programPayingAges,
+    input,
+    input.eventDates,
+  );
+
   const pricingType = participant.pricingType ?? "STANDARD";
   const rule = input.pricingRules.find(
     (r) => r.ageCategory === participant.ageCategory && r.pricingType === pricingType,
   );
-  if (!rule) return 0;
-
-  const days = participationDays(input.arrivalDateId, input.departureDateId, input.eventDates);
-  if (days <= 0) return 0;
+  if (!rule) return program;
 
   let price = rule.dailyRate * days;
 
@@ -158,7 +180,9 @@ function participationPriceFor(
   // Accommodation adds nights, which is one fewer than the inclusive day count.
   if (input.hasAccommodation) price += rule.nightRate * (days - 1);
 
-  return Math.max(0, price);
+  // The floor covers the day rate, its discounts and the nights; the programme
+  // comes after it, so an over-large discount can never eat programme money.
+  return Math.max(0, price) + program;
 }
 
 // Meal price for one participant: sum of each UNIQUE selected meal's price, but
@@ -209,7 +233,9 @@ export function calculatePricing(input: PricingInput): PricingResult {
 //   • the day rate on every day of the stay, less the arrival discount on the
 //     arrival day and the early-departure discount on the departure day;
 //   • the night rate on every day followed by a night on site — every day of the
-//     stay but the last, and only with accommodation.
+//     stay but the last, and only with accommodation;
+//   • the programme sessions the stay covers that day (M64), for a paying age —
+//     with or without a matching PricingRule.
 // The shares add up to participationPriceFor exactly, except where that floors a
 // negative price at 0 (discounts larger than the stay); the all-shapes test in
 // index.test.ts holds the two together. They are deliberately not one function:
@@ -218,7 +244,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
 // day numbering has gaps — none does, but the price must not move to find out.
 // A caller settling stored registrations reconciles against the stored price,
 // which is the authority.
-export type StayDayShare = { dateId: string; dayRate: number; night: number };
+export type StayDayShare = { dateId: string; dayRate: number; night: number; program: number };
 
 export function participationByDay(
   participant: Pick<PricingParticipantInput, "ageCategory" | "pricingType">,
@@ -231,7 +257,22 @@ export function participationByDay(
   const order = new Map(input.eventDates.map((d) => [d.id, d.sortOrder]));
   const a = order.get(input.arrivalDateId);
   const d = order.get(input.departureDateId);
-  if (!rule || a === undefined || d === undefined || d < a) return [];
+  if (a === undefined || d === undefined || d < a) return [];
+
+  const programByDay = new Map<string, number>();
+  if (input.programPayingAges.includes(participant.ageCategory)) {
+    for (const s of sessionsCovered(input, input.eventDates)) {
+      programByDay.set(s.dateId, (programByDay.get(s.dateId) ?? 0) + s.price);
+    }
+  }
+  // No rule: no day rate and no night, but the programme is still owed.
+  if (!rule) {
+    return [...input.eventDates]
+      .filter((day) => day.sortOrder >= a && day.sortOrder <= d)
+      .sort((x, y) => x.sortOrder - y.sortOrder)
+      .map((day) => ({ dateId: day.id, dayRate: 0, night: 0, program: programByDay.get(day.id) ?? 0 }))
+      .filter((share) => share.program > 0);
+  }
 
   const arrivalDiscount =
     input.arrivalTime === "MORNING"
@@ -254,5 +295,6 @@ export function participationByDay(
         (day.sortOrder === a ? arrivalDiscount : 0) -
         (day.sortOrder === d ? departureDiscount : 0),
       night: input.hasAccommodation && day.sortOrder < d ? rule.nightRate : 0,
+      program: programByDay.get(day.id) ?? 0,
     }));
 }

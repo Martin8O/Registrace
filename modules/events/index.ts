@@ -39,6 +39,12 @@ export type EventDateDTO = {
   // compare it with `now`; none of them re-derives it. Optional only because
   // the stay helpers also take bare date lists; every event read fills it.
   mealDeadline?: string | null;
+  // The day's programme session prices (M64), whole CZK; null = no session.
+  // Public data, like the price list. Optional only because the stay helpers
+  // also take bare date lists; every event read fills them.
+  programMorningPrice?: number | null;
+  programAfternoonPrice?: number | null;
+  programEveningPrice?: number | null;
 };
 
 export type EventMealDTO = {
@@ -115,6 +121,12 @@ export type EventDetailDTO = PublishedEventDTO & {
   // the public form can offer exactly these — neither is wired up yet (M40b/M40c).
   participationPricingTypes: string[];
   mealPricingTypes: string[];
+  // The pricing switches (M64) — the wizard's state; the prices themselves
+  // already say what is charged (a day rate switched off is stored as 0) — and
+  // the ages that pay the programme.
+  dailyRateEnabled: boolean;
+  programEnabled: boolean;
+  programPayingAges: string[];
   dates: EventDateDTO[];
   meals: EventMealDTO[];
   pricingRules: PricingRuleDTO[];
@@ -278,6 +290,9 @@ function toEventDetailDTO(event: EventDetailRow): EventDetailDTO {
     mealHelpOffer: event.mealHelpOffer,
     participationPricingTypes: event.participationPricingTypes,
     mealPricingTypes: event.mealPricingTypes,
+    dailyRateEnabled: event.dailyRateEnabled,
+    programEnabled: event.programEnabled,
+    programPayingAges: event.programPayingAges,
     startDate: toIsoDay(event.startDate),
     endDate: toIsoDay(event.endDate),
     status: event.status,
@@ -289,6 +304,9 @@ function toEventDetailDTO(event: EventDetailRow): EventDetailDTO {
       label_en: d.label_en,
       sortOrder: d.sortOrder,
       mealDeadline: d.mealDeadline,
+      programMorningPrice: d.programMorningPrice,
+      programAfternoonPrice: d.programAfternoonPrice,
+      programEveningPrice: d.programEveningPrice,
     }))),
     meals: event.meals.map((m) => ({
       id: m.id,
@@ -539,6 +557,80 @@ export class EventDoorPinInvalidError extends Error {
   }
 }
 
+// What an editable save writes for the two pricing switches (M64). The switches
+// are the wizard's state; what prices is the DATA, so a switch turned off is
+// enforced here, on the server: no day rate → the day rate and the four
+// arrival/departure discounts are stored as 0 (the night rate stays), no
+// programme → every session price is stored as null. The engine then reads only
+// the data and every display that already hides a 0 rate or discount needs no
+// switch. Only an explicit `false` turns a part off — a payload without the
+// switches (an older tab) keeps the prices it carries.
+type StoredProgramDay = {
+  iso: string;
+  programMorningPrice: number | null;
+  programAfternoonPrice: number | null;
+  programEveningPrice: number | null;
+};
+
+// `stored` = the days a draft had before this save. A payload that says nothing
+// about the programme at all — no switch and no session field on a day (a tab
+// opened before M64) — keeps each day's stored sessions rather than wiping them
+// under a programme switch that stays on.
+function planPricingSwitches(
+  input: Pick<EventUpdateInput, "dailyRateEnabled" | "programEnabled">,
+  stored: StoredProgramDay[] = [],
+) {
+  const event: { dailyRateEnabled?: boolean; programEnabled?: boolean } = {};
+  if (input.dailyRateEnabled !== undefined) event.dailyRateEnabled = input.dailyRateEnabled;
+  if (input.programEnabled !== undefined) event.programEnabled = input.programEnabled;
+  const rule = <R extends {
+    dailyRate: number;
+    morningArrivalDiscount: number;
+    afternoonArrivalDiscount: number;
+    eveningArrivalDiscount: number;
+    earlyDepartureDiscount: number;
+  }>(r: R): R =>
+    input.dailyRateEnabled === false
+      ? {
+          ...r,
+          dailyRate: 0,
+          morningArrivalDiscount: 0,
+          afternoonArrivalDiscount: 0,
+          eveningArrivalDiscount: 0,
+          earlyDepartureDiscount: 0,
+        }
+      : r;
+  const storedByIso = new Map(stored.map((d) => [d.iso, d]));
+  const program = (d: {
+    date: string;
+    programMorningPrice?: number | null;
+    programAfternoonPrice?: number | null;
+    programEveningPrice?: number | null;
+  }) => {
+    const silent =
+      input.programEnabled === undefined &&
+      d.programMorningPrice === undefined &&
+      d.programAfternoonPrice === undefined &&
+      d.programEveningPrice === undefined;
+    const kept = silent ? storedByIso.get(d.date) : undefined;
+    if (kept) {
+      return {
+        programMorningPrice: kept.programMorningPrice,
+        programAfternoonPrice: kept.programAfternoonPrice,
+        programEveningPrice: kept.programEveningPrice,
+      };
+    }
+    return input.programEnabled === false
+      ? { programMorningPrice: null, programAfternoonPrice: null, programEveningPrice: null }
+      : {
+          programMorningPrice: d.programMorningPrice ?? null,
+          programAfternoonPrice: d.programAfternoonPrice ?? null,
+          programEveningPrice: d.programEveningPrice ?? null,
+        };
+  };
+  return { event, rule, program };
+}
+
 // What a save writes for the door PINs (M63c). Two independent parts: the flag
 // only decides whether the confirmation e-mail carries PINs — switching it off
 // keeps the PINs, so an accidental untick destroys nothing — and the per-day
@@ -648,6 +740,7 @@ export async function createEvent(
     input.startDate.toISOString().slice(0, 10),
   );
   const doorPins = planDoorPins(input, input.dates.map((d) => d.date));
+  const switches = planPricingSwitches(input);
 
   // The @unique on numberPrefix is the real guard; a collision (two admins
   // creating in the same year at the same moment) re-reads the highest prefix
@@ -686,6 +779,8 @@ export async function createEvent(
         ...deadline.event,
         mealHelpOffer: input.mealHelpOffer ?? false,
         doorPinEnabled: input.doorPinEnabled ?? false,
+        dailyRateEnabled: input.dailyRateEnabled ?? true,
+        programEnabled: input.programEnabled ?? false,
         centerId: input.centerId,
         createdBy: ctx.userId,
         startDate: input.startDate,
@@ -711,6 +806,7 @@ export async function createEvent(
           sortOrder: d.sortOrder,
           mealDeadline: deadline.perDay?.get(d.date) ?? null,
           doorPin: doorPins.perDay?.get(d.date) ?? null,
+          ...switches.program(d),
         },
       });
       dateIdByIso.set(d.date, created.id);
@@ -718,7 +814,7 @@ export async function createEvent(
 
     if (input.pricingRules.length > 0) {
       await tx.pricingRule.createMany({
-        data: input.pricingRules.map((r) => ({ eventId: event.id, ...r })),
+        data: input.pricingRules.map((r) => ({ eventId: event.id, ...switches.rule(r) })),
       });
     }
 
@@ -768,6 +864,8 @@ export async function createEvent(
         mealHelpOffer: event.mealHelpOffer,
         doorPinEnabled: event.doorPinEnabled,
         doorPinDays: doorPinDaysForAudit(doorPins.perDay),
+        dailyRateEnabled: event.dailyRateEnabled,
+        programEnabled: event.programEnabled,
       },
     };
   });
@@ -919,7 +1017,17 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       mealDeadlineTime: true,
       mealHelpOffer: true,
       doorPinEnabled: true,
-      dates: { select: { id: true, date: true, mealDeadline: true, doorPin: true } },
+      dates: {
+        select: {
+          id: true,
+          date: true,
+          mealDeadline: true,
+          doorPin: true,
+          programMorningPrice: true,
+          programAfternoonPrice: true,
+          programEveningPrice: true,
+        },
+      },
       _count: { select: { registrations: true } },
     },
   });
@@ -941,7 +1049,15 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
     status: event.status,
     registrationCount: _count.registrations,
     storedMode: event.mealDeadlineMode,
-    storedDays: dates.map((d) => ({ id: d.id, iso: toIsoDay(d.date), mealDeadline: d.mealDeadline, doorPin: d.doorPin })),
+    storedDays: dates.map((d) => ({
+      id: d.id,
+      iso: toIsoDay(d.date),
+      mealDeadline: d.mealDeadline,
+      doorPin: d.doorPin,
+      programMorningPrice: d.programMorningPrice,
+      programAfternoonPrice: d.programAfternoonPrice,
+      programEveningPrice: d.programEveningPrice,
+    })),
     startIso: toIsoDay(startDate),
   };
 }
@@ -969,7 +1085,7 @@ export async function updateEvent(
     input.mealPricingRules !== undefined &&
     input.meals !== undefined;
   if (relationsEditable && hasRelations) {
-    return replaceDraftEventRelations(id, input, before, storedMode, ctx);
+    return replaceDraftEventRelations(id, input, before, storedMode, ctx, storedDays);
   }
 
   // Whitelist: only these scalar columns are writable. Anything else in the
@@ -1067,6 +1183,7 @@ async function replaceDraftEventRelations(
   before: { centerId: string },
   storedMode: MealDeadlineModeValue,
   ctx: AdminContext,
+  storedDays: StoredProgramDay[] = [],
 ): Promise<{ id: string }> {
   // An ADMIN may only move a draft to one of their own centres (SUPER_ADMIN: any).
   if (input.centerId && ctx.role === "ADMIN" && !ctx.centerIds.includes(input.centerId)) {
@@ -1092,6 +1209,7 @@ async function replaceDraftEventRelations(
   );
 
   const doorPins = planDoorPins(input, dates.map((d) => d.date));
+  const switches = planPricingSwitches(input, storedDays);
 
   await prisma.$transaction(async (tx) => {
     // 1) Scalars + centre + dates + deadline.
@@ -1124,6 +1242,9 @@ async function replaceDraftEventRelations(
     if (input.mealPricingTypes !== undefined) {
       data.mealPricingTypes = input.mealPricingTypes;
     }
+    // The pricing switches travel with the prices too (M64) — never in the
+    // locked-event path, where a changed price would re-price live registrations.
+    Object.assign(data, switches.event);
     await tx.event.update({ where: { id }, data });
 
     // 2) Wipe old relations (EventMeal first — it references EventDate).
@@ -1144,13 +1265,14 @@ async function replaceDraftEventRelations(
           sortOrder: d.sortOrder,
           mealDeadline: deadline.perDay?.get(d.date) ?? null,
           doorPin: doorPins.perDay?.get(d.date) ?? null,
+          ...switches.program(d),
         },
       });
       dateIdByIso.set(d.date, created.id);
     }
     if (pricingRules.length > 0) {
       await tx.pricingRule.createMany({
-        data: pricingRules.map((r) => ({ eventId: id, ...r })),
+        data: pricingRules.map((r) => ({ eventId: id, ...switches.rule(r) })),
       });
     }
     if (mealPricingRules.length > 0) {
@@ -1197,6 +1319,8 @@ async function replaceDraftEventRelations(
       mealHelpOffer: input.mealHelpOffer,
       doorPinEnabled: input.doorPinEnabled,
       doorPinDays: doorPinDaysForAudit(doorPins.perDay),
+      dailyRateEnabled: input.dailyRateEnabled,
+      programEnabled: input.programEnabled,
       replacedRelations: true,
     },
   });

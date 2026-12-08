@@ -276,6 +276,10 @@ export default function RegistrationForm({
   })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'participants' })
+  // Which participants' kitchen-help section is unfolded, by the field's own id
+  // (indices shift when a person is removed). Folded by default: most people do
+  // not offer, and the full list of meals took a screen of their form.
+  const [helpOpen, setHelpOpen] = useState<Record<string, boolean>>({})
 
   const [price, setPrice] = useState<PriceResponse | null>(null)
   const [priceLoading, setPriceLoading] = useState(false)
@@ -823,8 +827,44 @@ export default function RegistrationForm({
                 {/* Kitchen-help offer (M63b): per meal of this person's stay, two
                     independent ticks. Not tied to ordering the meal (someone may
                     cook a dinner they do not eat) nor to its ordering deadline. */}
-                {mealHelpOffer && stayMealIds.size > 0 && (
-                  <Field label={t('help_offer')}>
+                {mealHelpOffer && stayMealIds.size > 0 && (() => {
+                  const ticked =
+                    idsOf(allValues.participants?.[i]?.helpPrepMealIds).length +
+                    idsOf(allValues.participants?.[i]?.cookMealIds).length
+                  // Folding never drops a tick; a folded section that holds some
+                  // says how many, so an offer made is not lost from sight.
+                  const open = helpOpen[field.id] ?? false
+                  const panelId = `help-panel-${field.id}`
+                  return (
+                  <div className="form-field">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      onClick={() => setHelpOpen((cur) => ({ ...cur, [field.id]: !open }))}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left text-sm font-medium text-neutral-800 hover:border-primary-300"
+                    >
+                      <span>
+                        {t('help_offer')}
+                        {!open && ticked > 0 && (
+                          <span className="ml-2 text-xs font-normal text-primary-700">
+                            {t('help_offer_chosen', { count: ticked })}
+                          </span>
+                        )}
+                      </span>
+                      <svg
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        aria-hidden="true"
+                        className={`h-4 w-4 shrink-0 text-neutral-500 transition-transform ${open ? 'rotate-180' : ''}`}
+                      >
+                        <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    {open && (
+                    <div id={panelId} className="mt-3">
                     <p className="text-xs text-neutral-500">{t('help_offer_note')}</p>
                     <div className="mt-3 space-y-4">
                       {sortedDates.map((d) => {
@@ -869,8 +909,11 @@ export default function RegistrationForm({
                         )
                       })}
                     </div>
-                  </Field>
-                )}
+                    </div>
+                    )}
+                  </div>
+                  )
+                })()}
 
                 {/* Read-only prices — server-authoritative (invariant 3) */}
                 <div className="mt-4 space-y-2">

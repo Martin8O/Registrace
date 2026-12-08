@@ -217,3 +217,38 @@ describe("the contact e-mail", () => {
     expect(parse({ contactEmail: "ne-e-mail" }).success).toBe(false);
   });
 });
+
+// M64: what the event charges — a day rate and/or its programme sessions.
+describe("the pricing switches and programme sessions", () => {
+  const day = (program: Record<string, unknown>) => [
+    { date: "2026-05-01", label_cs: "Pá", label_en: "Fri", sortOrder: 0, ...program },
+  ];
+
+  it("leaves both switches optional — an older payload stays valid", () => {
+    expect(parse({}).success).toBe(true);
+  });
+
+  it("takes a day's session prices, and null for a session not held", () => {
+    const r = parse({ programEnabled: true, dates: day({ programMorningPrice: 100, programEveningPrice: null }) });
+    expect(r.success).toBe(true);
+  });
+
+  it("refuses a programme that holds no session at all", () => {
+    const r = parse({ programEnabled: true, dates: day({}) });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.path).toEqual(["programEnabled"]);
+  });
+
+  it("does not ask for a session while the programme is off", () => {
+    expect(parse({ programEnabled: false, dates: day({}) }).success).toBe(true);
+  });
+
+  it("refuses a negative or fractional price", () => {
+    expect(parse({ programEnabled: true, dates: day({ programMorningPrice: -1 }) }).success).toBe(false);
+    expect(parse({ programEnabled: true, dates: day({ programMorningPrice: 99.5 }) }).success).toBe(false);
+  });
+
+  it("an update without dates does not trip the session rule", () => {
+    expect(eventUpdateSchema.safeParse({ programEnabled: true }).success).toBe(true);
+  });
+});

@@ -7,6 +7,7 @@
 
 import { prisma } from "@/lib/db";
 import { calculatePricing, participationByDay } from "@/modules/pricing";
+import { hasProgram, programPricesOf } from "@/lib/utils/programSessions";
 import { resolveMealPrice, effectiveMealPricingType } from "@/lib/utils/mealPrice";
 import { getAvailableMealIds } from "@/lib/utils/mealAvailability";
 import { mealHelpIdsOf, mealHelpRows, sanitizeMealHelp, type MealHelpIds } from "@/lib/utils/mealHelp";
@@ -328,7 +329,9 @@ export async function submitRegistration(
       id: d.id,
       date: d.date.toISOString().slice(0, 10),
       sortOrder: d.sortOrder,
+      ...programPricesOf(d),
     })),
+    programPayingAges: event.programPayingAges,
     arrivalDateId: input.arrivalDateId,
     arrivalTime: input.arrivalTime,
     departureDateId: input.departureDateId,
@@ -1064,9 +1067,20 @@ async function loadRegistrationForFullEdit(id: string) {
           mealDeadlineTime: true,
           participationPricingTypes: true,
           mealPricingTypes: true,
+          programPayingAges: true,
           dates: {
             orderBy: { sortOrder: "asc" },
-            select: { id: true, date: true, sortOrder: true, label_cs: true, label_en: true, mealDeadline: true },
+            select: {
+              id: true,
+              date: true,
+              sortOrder: true,
+              label_cs: true,
+              label_en: true,
+              mealDeadline: true,
+              programMorningPrice: true,
+              programAfternoonPrice: true,
+              programEveningPrice: true,
+            },
           },
           meals: {
             select: { id: true, eventDateId: true, mealType: true, price: true, isClosed: true },
@@ -1212,6 +1226,7 @@ async function prepareFullUpdate(
     sortOrder: d.sortOrder,
     label_cs: d.label_cs,
     label_en: d.label_en,
+    ...programPricesOf(d),
   }));
   const mealById = new Map(ev.meals.map((m) => [m.id, m]));
   const presentFor = getAvailableMealIds(
@@ -1251,6 +1266,7 @@ async function prepareFullUpdate(
     mealPricingRules: ev.mealPricingRules,
     meals: ev.meals,
     eventDates,
+    programPayingAges: ev.programPayingAges,
     arrivalDateId: input.arrivalDateId,
     arrivalTime: input.arrivalTime,
     departureDateId: input.departureDateId,
@@ -1903,20 +1919,20 @@ const EXPORT_SHEETS: Record<ExportLang, {
 const SETTLEMENT_LABELS: Record<ExportLang, {
   sheet: string; title: string; day: string; total: string;
   cash: string; card: string; unknown: string; active: string;
-  people: string; accommodation: string; dayRate: string; meals: string; sum: string;
+  people: string; accommodation: string; dayRate: string; program: string; meals: string; sum: string;
 }> = {
   cs: {
     sheet: "Vyúčtování", title: "Vyúčtování meditační akce", day: "Den", total: "Celkem",
     cash: "Zaplaceno hotově", card: "Zaplaceno kartou / QR / převodem",
     unknown: "Zaplaceno – způsob neuveden", active: "Všichni přihlášení (i nezaplacení)",
-    people: "osob", accommodation: "ubytování (Kč)", dayRate: "denní sazba (Kč)",
+    people: "osob", accommodation: "ubytování (Kč)", dayRate: "denní sazba (Kč)", program: "program (Kč)",
     meals: "strava (Kč)", sum: "celkem (Kč)",
   },
   en: {
     sheet: "Settlement", title: "Settlement of the meditation event", day: "Day", total: "Total",
     cash: "Paid in cash", card: "Paid by card / QR / transfer",
     unknown: "Paid – method not recorded", active: "All registered (incl. unpaid)",
-    people: "people", accommodation: "accommodation (CZK)", dayRate: "day rate (CZK)",
+    people: "people", accommodation: "accommodation (CZK)", dayRate: "day rate (CZK)", program: "programme (CZK)",
     meals: "meals (CZK)", sum: "total (CZK)",
   },
 };
@@ -2238,10 +2254,13 @@ async function buildSettlementSheet(
   const L = SETTLEMENT_LABELS[lang];
   // Group indices: 0 cash, 1 card/QR/transfer, 2 paid without a method, 3 all active.
   const GROUP_LABELS = [L.cash, L.card, L.unknown, L.active];
-  const headersFor = (groups: number[]) => [
+  // The programme column (M64) only for an event that prices a session.
+  const headersFor = (groups: number[], withProgram: boolean) => [
     L.day,
     ...groups.flatMap((g) =>
-      [L.people, L.accommodation, L.dayRate, L.meals, L.sum].map((c) => `${GROUP_LABELS[g]} – ${c}`),
+      [L.people, L.accommodation, L.dayRate, ...(withProgram ? [L.program] : []), L.meals, L.sum].map(
+        (c) => `${GROUP_LABELS[g]} – ${c}`,
+      ),
     ),
   ];
   const event = eventId
@@ -2250,6 +2269,7 @@ async function buildSettlementSheet(
         select: {
           dates: { orderBy: { sortOrder: "asc" } },
           pricingRules: true,
+          programPayingAges: true,
           registrations: {
             where: { deletedAt: null, status: { in: ["REGISTERED", "PAID"] } },
             select: {
@@ -2275,20 +2295,21 @@ async function buildSettlementSheet(
         },
       })
     : null;
-  if (!event) return { sheetName: L.sheet, headers: headersFor([0, 1, 3]), rows: [] };
+  if (!event) return { sheetName: L.sheet, headers: headersFor([0, 1, 3], false), rows: [] };
   const shown = event.registrations.some((r) => r.status === "PAID" && !r.paymentMethod)
     ? [0, 1, 2, 3]
     : [0, 1, 3];
-  const headers = headersFor(shown);
-
   const eventDates = event.dates.map((d) => ({
     id: d.id,
     date: d.date.toISOString().slice(0, 10),
     sortOrder: d.sortOrder,
+    ...programPricesOf(d),
   }));
+  const withProgram = hasProgram(eventDates);
+  const headers = headersFor(shown, withProgram);
   const sortOf = new Map(eventDates.map((d) => [d.id, d.sortOrder]));
-  type Day = { people: number; accommodation: number; dayRate: number; meals: number };
-  const blank = (): Day => ({ people: 0, accommodation: 0, dayRate: 0, meals: 0 });
+  type Day = { people: number; accommodation: number; dayRate: number; program: number; meals: number };
+  const blank = (): Day => ({ people: 0, accommodation: 0, dayRate: 0, program: 0, meals: 0 });
   // [group][dateId] — groups as in GROUP_LABELS.
   const sums = [0, 1, 2, 3].map(() => new Map<string, Day>());
   const headcount = [0, 0, 0, 0];
@@ -2312,8 +2333,13 @@ async function buildSettlementSheet(
         departureDateId: r.departureDateId,
         earlyDeparture: r.earlyDeparture,
         hasAccommodation: r.hasAccommodation,
+        programPayingAges: event.programPayingAges,
       });
-      const drift = p.participationPrice - split.reduce((s, d) => s + d.dayRate + d.night, 0);
+      // The programme is part of the stored participation price (M64), so it is
+      // in the reconciliation too — left out, all of it would be booked as a
+      // correction on the arrival day's day rate.
+      const drift =
+        p.participationPrice - split.reduce((s, d) => s + d.dayRate + d.night + d.program, 0);
       const mealDrift = p.mealPrice - p.meals.reduce((s, m) => s + m.price, 0);
       for (const g of inGroups) {
         headcount[g]! += 1;
@@ -2322,7 +2348,9 @@ async function buildSettlementSheet(
             add(g, d.id, { people: 1 });
           }
         }
-        for (const d of split) add(g, d.dateId, { accommodation: d.night, dayRate: d.dayRate });
+        for (const d of split) {
+          add(g, d.dateId, { accommodation: d.night, dayRate: d.dayRate, program: d.program });
+        }
         if (drift !== 0) add(g, r.arrivalDateId, { dayRate: drift });
         for (const m of p.meals) add(g, m.eventMeal.eventDateId, { meals: m.price });
         if (mealDrift !== 0) add(g, r.arrivalDateId, { meals: mealDrift });
@@ -2330,7 +2358,14 @@ async function buildSettlementSheet(
     }
   }
 
-  const cells = (d: Day) => [d.people, d.accommodation, d.dayRate, d.meals, d.accommodation + d.dayRate + d.meals];
+  const cells = (d: Day) => [
+    d.people,
+    d.accommodation,
+    d.dayRate,
+    ...(withProgram ? [d.program] : []),
+    d.meals,
+    d.accommodation + d.dayRate + d.program + d.meals,
+  ];
   const rows: (string | number)[][] = event.dates.map((d) => [
     lang === "cs" ? d.label_cs : d.label_en,
     ...shown.flatMap((g) => cells(sums[g]!.get(d.id) ?? blank())),
@@ -2343,6 +2378,7 @@ async function buildSettlementSheet(
       for (const day of sums[g]!.values()) {
         t.accommodation += day.accommodation;
         t.dayRate += day.dayRate;
+        t.program += day.program;
         t.meals += day.meals;
       }
       t.people = headcount[g]!;

@@ -65,6 +65,8 @@ export default async function EditEventPage({
     mealDeadlineTime: event.mealDeadlineTime ?? '',
     mealHelpOffer: event.mealHelpOffer,
     doorPinEnabled: event.doorPinEnabled,
+    dailyRateEnabled: event.dailyRateEnabled,
+    programEnabled: event.programEnabled,
     status: event.status,
   }
 
