@@ -534,6 +534,8 @@ describe("meal deadline per day", () => {
     expect(document.getElementById("meal-0-m_b2")).toBeNull();
     expect(document.getElementById("meal-0-m_b3")).not.toBeNull();
     expect(screen.getByText(/Jídla na tyto dny už objednat nejde.*Sobota 12\.9\./)).toBeTruthy();
+    // The day label ends with its own period — no second one after it.
+    expect(screen.getByText(/Jídla na tyto dny už objednat nejde/).textContent).not.toMatch(/\.\./);
     // The diet question stays — there is still something to order.
     expect(radios("participants.0.mealType").length).toBe(2);
   });

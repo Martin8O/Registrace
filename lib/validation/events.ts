@@ -51,7 +51,10 @@ const eventFields = {
   // from a web page carries non-breaking spaces), at least 9 of them. Empty
   // means "no phone". Free text (a name instead of a number) used to pass.
   contactPhone: z.string().max(50).refine(isPhoneOrEmpty, { message: "phone" }).optional(),
-  contactEmail: z.string().email().max(254).optional(),
+  // '' = no e-mail, like the phone above: the wizard holds an empty field as ''
+  // until its input has been rendered, so an edit opened straight on a later
+  // step (?step=4) and saved used to fail on a field nobody had touched.
+  contactEmail: z.union([z.string().email().max(254), z.literal("")]).optional(),
   status: z.enum(eventStatusValues),
   maxRegistrations: z.number().int().positive().optional(),
   startDate: z.coerce.date(),

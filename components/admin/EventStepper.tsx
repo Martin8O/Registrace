@@ -1841,7 +1841,7 @@ export default function EventStepper({
                     onClick={() => setDoorPinRows((cur) => [...cur, { pin: '', days: [] }])}
                     className="btn-secondary"
                   >
-                    {t('eventForm.settings.doorPinAdd')}
+                    {doorPinRows.length === 0 ? t('eventForm.settings.doorPinFirst') : t('eventForm.settings.doorPinAdd')}
                   </button>
                 )}
               </div>
@@ -1888,7 +1888,7 @@ export default function EventStepper({
               value={deadlineSummary}
             />
             <PreviewRow
-              label={t('eventForm.fields.doorPinEnabled')}
+              label={t('eventForm.preview.doorPins')}
               value={
                 values.doorPinEnabled
                   ? doorPinRows

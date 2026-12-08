@@ -95,7 +95,7 @@
     },
     "add_another_participant": "Přidat dalšího účastníka",
     "center_placeholder": "— vyberte své centrum —",
-    "meals_closed_days_notice": "Jídla na tyto dny už objednat nejde (uzávěrka proběhla): {days}.",
+    "meals_closed_days_notice": "Jídla na tyto dny už objednat nejde, uzávěrka proběhla — {days}",
     "success_meals_dropped": "Uzávěrka objednávek jídla pro některý den proběhla dřív, než jste formulář odeslali. Jídla na ten den proto v registraci nejsou a cena je o ně nižší, než ukazoval formulář.",
     "help_offer": "Pomoc v kuchyni",
     "help_offer_note": "Nepovinné. Pokud můžete, označte, s kterým jídlem pomůžete s přípravou nebo které uvaříte.",
@@ -466,7 +466,8 @@
         "doorPinLabel": "PIN",
         "doorPinAdd": "Přidat další PIN",
         "doorPinRemove": "Odebrat",
-        "doorPinNone": "Zatím žádný PIN"
+        "doorPinNone": "Zatím žádný PIN",
+        "doorPinFirst": "Přidat PIN"
       },
       "meals": {
         "intro": "Ceník jídla se zadává jednou pro celou akci. U jednotlivých dnů pak vyřaďte jídlo, které se nepodává — tím se určí počáteční a koncové jídlo akce.",
@@ -492,7 +493,8 @@
         "notSet": "—",
         "mealPrices": "Ceník jídla",
         "yes": "Ano",
-        "no": "Ne"
+        "no": "Ne",
+        "doorPins": "PIN ke dveřím"
       },
       "errors": {
         "required": "Povinné pole",
@@ -631,7 +633,7 @@
       "leaveWarning": "Máte neuložené změny. Opravdu odejít?",
       "priceFailed": "Cenu se nepodařilo spočítat.",
       "priceRetry": "Spočítat znovu",
-      "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro tyto dny: {days}. Jídla můžete přesto upravit — o změně dejte vědět kuchyni.",
+      "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro dny {days} — jídla můžete přesto upravit, o změně dejte vědět kuchyni.",
       "helpOffer": "Pomoc v kuchyni",
       "helpPrep": "pomůže s přípravou",
       "helpCook": "uvaří",

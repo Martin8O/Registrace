@@ -95,7 +95,7 @@
     },
     "add_another_participant": "Add another participant",
     "center_placeholder": "— choose your centre —",
-    "meals_closed_days_notice": "Meals for these days can no longer be ordered (the deadline has passed): {days}.",
+    "meals_closed_days_notice": "Meals for these days can no longer be ordered, the deadline has passed — {days}",
     "success_meals_dropped": "The meal-ordering deadline for one of the days passed before you sent the form. Meals for that day are therefore not in your registration, and the price is lower by them than the form showed.",
     "help_offer": "Help in the kitchen",
     "help_offer_note": "Optional. If you can, mark which meals you will help prepare or which you will cook.",
@@ -466,7 +466,8 @@
         "doorPinLabel": "PIN",
         "doorPinAdd": "Add another PIN",
         "doorPinRemove": "Remove",
-        "doorPinNone": "No PIN yet"
+        "doorPinNone": "No PIN yet",
+        "doorPinFirst": "Add a PIN"
       },
       "meals": {
         "intro": "The meal price list is set once for the whole event. On each day, exclude any meal that is not served — that fixes the event's first and last meal.",
@@ -492,7 +493,8 @@
         "notSet": "—",
         "mealPrices": "Meal price list",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "doorPins": "Door PIN"
       },
       "errors": {
         "required": "Required",
@@ -631,7 +633,7 @@
       "leaveWarning": "You have unsaved changes. Leave anyway?",
       "priceFailed": "The price could not be calculated.",
       "priceRetry": "Calculate again",
-      "deadlinePassedDays": "The meal ordering deadline has passed for these days: {days}. You can still edit meals — let the kitchen know about the change.",
+      "deadlinePassedDays": "The meal ordering deadline has passed for {days} — you can still edit meals; let the kitchen know about the change.",
       "helpOffer": "Help in the kitchen",
       "helpPrep": "will help prepare",
       "helpCook": "will cook",

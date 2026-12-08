@@ -209,3 +209,11 @@ describe("door PINs", () => {
     expect(pins([{ date: "2026-05-01", pin: "1" }, { date: "2026-05-01", pin: "2" }]).success).toBe(false); // twice
   });
 });
+
+describe("the contact e-mail", () => {
+  it("empty means none; anything else must be an address", () => {
+    expect(parse({ contactEmail: "" }).success).toBe(true);
+    expect(parse({ contactEmail: "info@example.cz" }).success).toBe(true);
+    expect(parse({ contactEmail: "ne-e-mail" }).success).toBe(false);
+  });
+});

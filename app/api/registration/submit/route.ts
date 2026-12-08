@@ -94,6 +94,9 @@ export async function POST(req: NextRequest) {
       mealPricingType: p.mealPricingType,
       mealType: p.mealType,
       mealIds: p.mealIds,
+      // The kitchen-help offer (M63b) — which slots survive is the service's call.
+      helpPrepMealIds: p.helpPrepMealIds,
+      cookMealIds: p.cookMealIds,
     })),
   };
 

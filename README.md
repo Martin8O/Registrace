@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-666%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-668%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -248,7 +248,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 666 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 668 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -671,7 +671,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **666 Vitest tests** across 44 files, with **no database required**:
+`npm test` runs **668 Vitest tests** across 45 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -704,13 +704,13 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   modes (one for the whole event, each day its own, "N days before each day at HH:MM"), the
   Prague wall-clock converted exactly inside the hour around both DST switches, and an event row
   read without a mode resolving as the single deadline every older event has.
-- **Event configuration** (19) — that an event's two tier sets must each be non-empty and contain
+- **Event configuration** (20) — that an event's two tier sets must each be non-empty and contain
   the standard tier, and that neither price list may quote a tier the event does not offer —
   each list checked against its own set, never the other's. Plus the contact phone: digits with an
   optional leading `+` and the usual separators (spaces, `-`, `/`, `.`, brackets), nine to fifteen digits — free text is refused, a number
   pasted with non-breaking spaces is not. Plus the deadline modes: "N days before" needs both its
   number and its time, a per-day deadline must lie between a week before the start and its own
-  day, and a leftover single deadline does not block the other modes. One more pins the door-PIN entries: a keypad code, an event day, each day once.
+  day, and a leftover single deadline does not block the other modes. One more pins the door-PIN entries: a keypad code, an event day, each day once. One more pins the contact e-mail: empty means none, so an edit opened on a later step saves.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
   one past the highest issued for the event's year, so a draft moved to another year cannot make
   the next create re-issue a taken prefix (it used to fail on the unique index on every retry);
@@ -758,6 +758,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   and the preview each: guard first, validation, the service called with the id and context, a
   refusal passed through, an unexpected error not swallowed; the save refuses a body without its
   `updatedAt`.
+- **Registration submit endpoint** (1) — that the route hands the service every participant
+  field the form sends, the kitchen-help offers included (its anti-tampering copy once dropped
+  them without a word).
 - **Event save endpoint** (3) — the wizard's save passes through to the service, and its two
   refusals leave as a 409 with a code the wizard words (`event_ended`, `unpublish_refused`)
   rather than as a 500 it could only call a failed save.

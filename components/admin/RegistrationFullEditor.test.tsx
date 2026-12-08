@@ -237,7 +237,7 @@ describe("the stored registration, shown as it is", () => {
     const dates = DATES.map((d, i) => ({ ...d, mealDeadline: i === 0 ? "2020-01-01T00:00:00.000Z" : "2099-01-01T00:00:00.000Z" }));
     renderEditor(data({ event: { dates } }));
     expect(screen.queryByText(RD.deadlinePassed)).toBeNull();
-    const notice = screen.getByText(/Uzávěrka objednávek stravy už proběhla pro tyto dny/);
+    const notice = screen.getByText(/Uzávěrka objednávek stravy už proběhla pro dny/);
     expect(notice.textContent).toContain(DATES[0]!.label_cs);
     expect(notice.textContent).not.toContain(DATES[1]!.label_cs);
   });

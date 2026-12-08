@@ -803,7 +803,7 @@ describe("the door PINs", () => {
     fireEvent.change(inputs[1]!, { target: { value: "2222" } });
     fireEvent.click(tick(1, "2026-09-20"));
     goToStep(F.steps.preview);
-    expect(previewValue(F.fields.doorPinEnabled)!.textContent).toBe("1111: Pátek 18.9., Sobota 19.9.\n2222: Neděle 20.9.");
+    expect(previewValue(F.preview.doorPins)!.textContent).toBe("1111: Pátek 18.9., Sobota 19.9.\n2222: Neděle 20.9.");
     goToStep(F.steps.save);
     fireEvent.click(buttonNamed(F.saveChanges)!);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -820,7 +820,7 @@ describe("the door PINs", () => {
   it("days ticked without a PIN stop the save on its step", async () => {
     renderPins({});
     goToStep(F.steps.settings);
-    fireEvent.click(buttonNamed(F.settings.doorPinAdd)!);
+    fireEvent.click(buttonNamed(F.settings.doorPinFirst)!);
     fireEvent.click(tick(0, "2026-09-18"));
     expect(document.body.textContent).toContain(F.errors.doorPin);
     goToStep(F.steps.save);
@@ -832,7 +832,7 @@ describe("the door PINs", () => {
   it("an unfinished row does not block the save once the PINs are switched off", async () => {
     renderPins({});
     goToStep(F.steps.settings);
-    fireEvent.click(buttonNamed(F.settings.doorPinAdd)!);
+    fireEvent.click(buttonNamed(F.settings.doorPinFirst)!);
     fireEvent.click(tick(0, "2026-09-18"));
     fireEvent.click(document.querySelector<HTMLInputElement>('input[name="doorPinEnabled"]')!);
     goToStep(F.steps.save);
