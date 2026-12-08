@@ -152,3 +152,48 @@ describe("event contact phone, as pasted", () => {
     expect(eventUpdateSchema.safeParse({ contactPhone: "+420\u00a0724\u00a0051\u00a0765" }).success).toBe(true);
   });
 });
+
+// ─── Meal deadline modes (M63a) ───────────────────────────────────────────────
+describe("meal deadline modes", () => {
+  it("SINGLE without a mode keeps today's payloads valid", () => {
+    expect(parse({ mealRegistrationDeadline: "2026-04-28T23:59" }).success).toBe(true);
+  });
+
+  it("RELATIVE needs both its days and its time", () => {
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "14:00" }).success).toBe(true);
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2 }).success).toBe(false);
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "" }).success).toBe(false);
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineTime: "14:00" }).success).toBe(false);
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 8, mealDeadlineTime: "14:00" }).success).toBe(false);
+    expect(parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "24:00" }).success).toBe(false);
+  });
+
+  it("an empty time box is fine while it is not used", () => {
+    expect(parse({ mealDeadlineMode: "SINGLE", mealDeadlineTime: "" }).success).toBe(true);
+  });
+
+  it("a stale single value does not block the other modes", () => {
+    // 2026-01-01 is far outside the single deadline's window.
+    expect(
+      parse({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 1, mealDeadlineTime: "10:00", mealRegistrationDeadline: "2026-01-01T10:00" }).success,
+    ).toBe(true);
+    expect(parse({ mealDeadlineMode: "SINGLE", mealRegistrationDeadline: "2026-01-01T10:00" }).success).toBe(false);
+  });
+
+  it("PER_DAY: each day's deadline between a week before the start and its own day", () => {
+    const perDay = (entries: { date: string; deadline: string }[]) =>
+      parse({ mealDeadlineMode: "PER_DAY", mealDeadlinesPerDay: entries }).success;
+    expect(perDay([{ date: "2026-05-02", deadline: "2026-05-01T14:00" }])).toBe(true);
+    expect(perDay([{ date: "2026-05-02", deadline: "2026-05-02T08:00" }])).toBe(true);
+    expect(perDay([{ date: "2026-05-02", deadline: "2026-04-24T08:00" }])).toBe(true);
+    expect(perDay([{ date: "2026-05-02", deadline: "2026-05-03T08:00" }])).toBe(false); // after its day
+    expect(perDay([{ date: "2026-05-02", deadline: "2026-04-23T08:00" }])).toBe(false); // > a week before start
+    expect(perDay([{ date: "2026-05-09", deadline: "2026-05-01T08:00" }])).toBe(false); // not an event day
+    expect(
+      perDay([
+        { date: "2026-05-02", deadline: "2026-05-01T08:00" },
+        { date: "2026-05-02", deadline: "2026-05-01T09:00" },
+      ]),
+    ).toBe(false); // the same day twice
+  });
+});

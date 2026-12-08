@@ -10,6 +10,7 @@ import { resolveMealPrice } from '@/lib/utils/mealPrice'
 import { checkStayOrder } from '@/lib/utils/stayRules'
 import { useLeaveGuard } from '@/lib/utils/unsavedGuard'
 import { useDebounce } from '@/lib/utils/useDebounce'
+import { isMealDayClosed } from '@/lib/utils/mealDeadline'
 import { registrationFullUpdateSchema } from '@/lib/validation'
 import type { EventDateDTO, EventMealDTO, MealPricingRuleDTO } from '@/lib/types'
 import type { AdminRegistrationStatus } from '@/modules/registrations'
@@ -269,9 +270,20 @@ function EditorBody({
   const [statusPickedAt, setStatusPickedAt] = useState<string | null>(null)
   const newKey = useRef(0)
   // Read once: whether the meal cut-off has passed decides a notice, not access.
-  const [deadlinePassed] = useState(
-    () => ev.mealDeadline !== null && Date.now() >= Date.parse(ev.mealDeadline),
+  // Per day since M63a — each day carries its resolved deadline; a day without
+  // the field falls back to the event's single one (the pre-M63 rule).
+  const [closedDayIds] = useState(
+    () =>
+      new Set(
+        ev.dates
+          .filter((d) =>
+            isMealDayClosed(d.mealDeadline !== undefined ? d.mealDeadline : ev.mealDeadline),
+          )
+          .map((d) => d.id),
+      ),
   )
+  const deadlinePassed = closedDayIds.size > 0
+  const allDaysClosed = closedDayIds.size === ev.dates.length
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initialDraft)
   const working = busy || refreshing
@@ -705,7 +717,15 @@ function EditorBody({
 
         {deadlinePassed && (
           <p className="mt-4 rounded-lg border border-gold-300 bg-gold-50 p-3 text-sm text-neutral-800">
-            {t('registrationDetail.deadlinePassed')}
+            {allDaysClosed
+              ? t('registrationDetail.deadlinePassed')
+              : t('registrationDetail.deadlinePassedDays', {
+                  days: [...ev.dates]
+                    .sort((a, b) => a.sortOrder - b.sortOrder)
+                    .filter((d) => closedDayIds.has(d.id))
+                    .map((d) => (locale === 'cs' ? d.label_cs : d.label_en))
+                    .join(', '),
+                })}
           </p>
         )}
 

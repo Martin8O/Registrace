@@ -6,6 +6,10 @@ const eventStatusValues = ["DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"] as const;
 const ageCategoryValues = ["AGE_0_3", "AGE_4_7", "AGE_8_14", "AGE_15_PLUS"] as const;
 const pricingTypeValues = ["STANDARD", "SUPPORTED", "SURPLUS"] as const;
 const mealTypeValues = ["BREAKFAST", "LUNCH", "DINNER"] as const;
+const mealDeadlineModeValues = ["SINGLE", "PER_DAY", "RELATIVE"] as const;
+// "HH:MM" 00:00–23:59 (mirrors lib/utils/mealDeadline; kept literal here so this
+// file stays dependency-free).
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // One of the event's two tier sets (M40). Must be non-empty, and must contain
 // STANDARD: it is the DB default for a participant's tier and the fallback in
@@ -62,6 +66,26 @@ const eventFields = {
       z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Invalid datetime"),
       z.literal(""),
     ])
+    .optional(),
+  // How the meal deadline is defined (M63a): SINGLE = mealRegistrationDeadline
+  // above (the pre-M63 behaviour); PER_DAY = mealDeadlinesPerDay; RELATIVE =
+  // mealDeadlineDaysBefore + mealDeadlineTime. Absent on update = unchanged.
+  mealDeadlineMode: z.enum(mealDeadlineModeValues).optional(),
+  // RELATIVE: 0–7 days before each event day (7 = the same "a week before the
+  // start" floor the single deadline has), at a Prague wall-clock "HH:MM".
+  mealDeadlineDaysBefore: z.number().int().min(0).max(7).optional(),
+  // '' = not set (the wizard's empty time box), as for the single deadline.
+  mealDeadlineTime: z.union([z.string().regex(HHMM_RE, "Invalid time"), z.literal("")]).optional(),
+  // PER_DAY: one entry per event day that HAS a deadline (a day left out has
+  // none). Prague wall-clock "YYYY-MM-DDTHH:mm", like the single deadline.
+  mealDeadlinesPerDay: z
+    .array(
+      z.object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Invalid datetime"),
+      }),
+    )
+    .max(400)
     .optional(),
   // The two independent tier sets this event offers (M40): one for
   // participation/accommodation, one for meals. Optional — a payload that omits
@@ -135,10 +159,13 @@ function requireEndAfterStart(
 // end date, and not more than a week before its start (both make no sense). Date
 // granularity (the day component of the deadline vs the event days, all UTC).
 function requireDeadlineInWindow(
-  data: { startDate?: Date; endDate?: Date; mealRegistrationDeadline?: string },
+  data: { startDate?: Date; endDate?: Date; mealRegistrationDeadline?: string; mealDeadlineMode?: string },
   ctx: z.RefinementCtx
 ): void {
   if (!data.mealRegistrationDeadline || !data.startDate || !data.endDate) return;
+  // Only the SINGLE mode uses this value; the others ignore (and clear) it, so a
+  // leftover in the form must not block their save.
+  if (data.mealDeadlineMode !== undefined && data.mealDeadlineMode !== "SINGLE") return;
   const deadlineDay = new Date(`${data.mealRegistrationDeadline.slice(0, 10)}T00:00:00.000Z`);
   if (Number.isNaN(deadlineDay.getTime())) return;
   const minDay = new Date(data.startDate);
@@ -153,6 +180,53 @@ function requireDeadlineInWindow(
       path: ["mealRegistrationDeadline"],
     });
   }
+}
+
+// The two newer deadline modes (M63a). RELATIVE needs both its number of days and
+// its time. PER_DAY: each entry must name a day of the event, at most once, and
+// its deadline must sit between a week before the start and the end of that very
+// day — a deadline after the day it closes would close nothing. Date granularity,
+// as for the single deadline.
+function requireDeadlineModeFields(
+  data: {
+    startDate?: Date;
+    endDate?: Date;
+    mealDeadlineMode?: string;
+    mealDeadlineDaysBefore?: number;
+    mealDeadlineTime?: string;
+    mealDeadlinesPerDay?: { date: string; deadline: string }[];
+  },
+  ctx: z.RefinementCtx
+): void {
+  if (data.mealDeadlineMode === "RELATIVE") {
+    if (data.mealDeadlineDaysBefore === undefined) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Days before required", path: ["mealDeadlineDaysBefore"] });
+    }
+    if (!data.mealDeadlineTime) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Time required", path: ["mealDeadlineTime"] });
+    }
+  }
+  if (data.mealDeadlineMode !== "PER_DAY" || !data.mealDeadlinesPerDay) return;
+  const startIso = data.startDate ? data.startDate.toISOString().slice(0, 10) : undefined;
+  const endIso = data.endDate ? data.endDate.toISOString().slice(0, 10) : undefined;
+  const minIso = data.startDate
+    ? new Date(data.startDate.getTime() - 7 * 86_400_000).toISOString().slice(0, 10)
+    : undefined;
+  const seen = new Set<string>();
+  data.mealDeadlinesPerDay.forEach((entry, i) => {
+    const deadlineDay = entry.deadline.slice(0, 10);
+    const outsideEvent =
+      (startIso !== undefined && entry.date < startIso) || (endIso !== undefined && entry.date > endIso);
+    const outsideWindow = deadlineDay > entry.date || (minIso !== undefined && deadlineDay < minIso);
+    if (seen.has(entry.date) || outsideEvent || outsideWindow) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Day deadline must be within a week before the start and no later than its own day",
+        path: ["mealDeadlinesPerDay", i, "deadline"],
+      });
+    }
+    seen.add(entry.date);
+  });
 }
 
 // A price list may only quote tiers the event actually offers, and each list is
@@ -197,6 +271,7 @@ export const eventCreateSchema = z
   .superRefine((data, ctx) => {
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
+    requireDeadlineModeFields(data, ctx);
   });
 
 // Full create payload = the scalar fields (one shared definition) composed with
@@ -212,6 +287,7 @@ export const eventCreateWithRelationsSchema = z
   .superRefine((data, ctx) => {
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
+    requireDeadlineModeFields(data, ctx);
     requireRuleTiersInSets(data, ctx);
   });
 
@@ -230,6 +306,7 @@ export const eventUpdateSchema = z
   .superRefine((data, ctx) => {
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
+    requireDeadlineModeFields(data, ctx);
     requireRuleTiersInSets(data, ctx);
   });
 

@@ -148,6 +148,7 @@ describe("submitRegistration", () => {
       registrationId: "reg1",
       registrationNumber: "260020001",
       confirmationSent: true,
+      mealsDropped: false,
     });
     // Real engine: STANDARD, 3 days (sortOrder 0→2), morning (disc 0), + meal 80 = 380.
     expect(h.prisma.registration.create).toHaveBeenCalledWith(
@@ -277,6 +278,7 @@ describe("submitRegistration", () => {
       registrationId: "reg1",
       registrationNumber: "260020001",
       confirmationSent: false,
+      mealsDropped: false,
     });
     // confirmationSentAt is only written on success → no update call here.
     expect(h.prisma.registration.update).not.toHaveBeenCalled();
@@ -541,5 +543,78 @@ describe("isEventFull", () => {
     expect(h.prisma.registration.count).toHaveBeenLastCalledWith({
       where: { eventId: "e1", deletedAt: null, status: { in: ["REGISTERED", "PAID"] } },
     });
+  });
+});
+
+// ─── Meal deadline per day (M63a) ─────────────────────────────────────────────
+// Two meals on two days; the Friday one's day has closed, the Sunday one's not.
+describe("submitRegistration — meal deadline per day", () => {
+  const twoDayMeals = [
+    { id: "m_b", eventDateId: "d_fri", mealType: "BREAKFAST", price: 80, isClosed: false, label_cs: "Snídaně", label_en: "Breakfast" },
+    { id: "m_s", eventDateId: "d_sun", mealType: "BREAKFAST", price: 80, isClosed: false, label_cs: "Snídaně", label_en: "Breakfast" },
+  ];
+  const past = new Date("2020-01-01T00:00:00.000Z");
+  const future = new Date("2099-01-01T00:00:00.000Z");
+  const bothMeals = { ...validInput, participants: [{ ...validInput.participants[0]!, mealIds: ["m_b", "m_s"] }] };
+  const storedMealIds = () =>
+    (h.prisma.participantMeal.createMany.mock.calls[0]?.[0]?.data ?? []).map((r: { eventMealId: string }) => r.eventMealId);
+
+  it("PER_DAY: strips only the closed day's meals and says so", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({
+      ...fakeEvent,
+      meals: twoDayMeals,
+      mealDeadlineMode: "PER_DAY",
+      dates: [
+        { ...fakeEvent.dates[0]!, mealDeadline: past },
+        { ...fakeEvent.dates[1]!, mealDeadline: future },
+      ],
+    });
+    const res = await submitRegistration(bothMeals, meta);
+    expect(res.mealsDropped).toBe(true);
+    expect(storedMealIds()).toEqual(["m_s"]);
+  });
+
+  it("PER_DAY: a day without a deadline stays orderable", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({
+      ...fakeEvent,
+      meals: twoDayMeals,
+      mealDeadlineMode: "PER_DAY",
+      dates: [
+        { ...fakeEvent.dates[0]!, mealDeadline: null },
+        { ...fakeEvent.dates[1]!, mealDeadline: null },
+      ],
+    });
+    const res = await submitRegistration(bothMeals, meta);
+    expect(res.mealsDropped).toBe(false);
+    expect(storedMealIds()).toEqual(["m_b", "m_s"]);
+  });
+
+  it("RELATIVE: a day whose 'N days before' moment has passed is closed, a far one is not", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({
+      ...fakeEvent,
+      meals: twoDayMeals,
+      mealDeadlineMode: "RELATIVE",
+      mealDeadlineDaysBefore: 2,
+      mealDeadlineTime: "14:00",
+      dates: [
+        { ...fakeEvent.dates[0]!, date: new Date("2020-05-01"), mealDeadline: null },
+        { ...fakeEvent.dates[1]!, date: new Date("2099-05-03"), mealDeadline: null },
+      ],
+    });
+    const res = await submitRegistration(bothMeals, meta);
+    expect(res.mealsDropped).toBe(true);
+    expect(storedMealIds()).toEqual(["m_s"]);
+  });
+
+  it("SINGLE: a passed deadline still strips every meal, as before M63", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({
+      ...fakeEvent,
+      meals: twoDayMeals,
+      mealDeadlineMode: "SINGLE",
+      mealRegistrationDeadline: past,
+    });
+    const res = await submitRegistration(bothMeals, meta);
+    expect(res.mealsDropped).toBe(true);
+    expect(h.prisma.participantMeal.createMany).not.toHaveBeenCalled();
   });
 });

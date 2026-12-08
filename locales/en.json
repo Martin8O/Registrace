@@ -94,7 +94,9 @@
       "close": "Close"
     },
     "add_another_participant": "Add another participant",
-    "center_placeholder": "— choose your centre —"
+    "center_placeholder": "— choose your centre —",
+    "meals_closed_days_notice": "Meals for these days can no longer be ordered (the deadline has passed): {days}.",
+    "success_meals_dropped": "The meal-ordering deadline for one of the days passed before you sent the form. Meals for that day are therefore not in your registration, and the price is lower by them than the form showed."
   },
   "meta": {
     "siteName": "DWB Event Registration",
@@ -149,7 +151,9 @@
     },
     "registrationFormPlaceholder": "Registration form — coming next",
     "full": "This event is fully booked.",
-    "fullNote": "No further registrations can be made. If a place frees up, the form will appear here again."
+    "fullNote": "No further registrations can be made. If a place frees up, the form will appear here again.",
+    "mealDeadlineByDay": "Meal orders close day by day",
+    "mealDeadlineDayUntil": "until"
   },
   "admin": {
     "brand": "Administration",
@@ -408,7 +412,10 @@
         "price": "Price",
         "mealLabelCs": "Label (CZ)",
         "mealLabelEn": "Label (EN)",
-        "isClosed": "Closed"
+        "isClosed": "Closed",
+        "mealDeadlineMode": "Meal ordering deadline",
+        "mealDeadlineDaysBefore": "How many days before",
+        "mealDeadlineTime": "At what time"
       },
       "schedule": {
         "eventDays": "Event days",
@@ -434,7 +441,21 @@
       "settings": {
         "mealDeadlineNote": "After this time, meals can no longer be ordered for the event (participation and accommodation stay open). Optional — with no deadline (empty field) meal registration has no time limit. The time is Czech local time (SELČ/SEČ handled automatically).",
         "clearDeadline": "Clear deadline",
-        "noDeadline": "No deadline"
+        "noDeadline": "No deadline",
+        "mode": {
+          "SINGLE": "One deadline for the whole event",
+          "PER_DAY": "Each day separately",
+          "RELATIVE": "The same lead time for every day"
+        },
+        "modeNote": {
+          "SINGLE": "After one deadline, meals for all days close at once.",
+          "PER_DAY": "Pick a date and time for each day; a day without one stays open for orders.",
+          "RELATIVE": "E.g. 2 days before each day at 14:00 — the cooks then know the numbers for each day separately."
+        },
+        "perDayNote": "After a day's deadline, meals for that day can no longer be ordered (other days stay open). A deadline can be at most a week before the event starts and no later than that day. Times are Czech time.",
+        "relativeNote": "Meals for each day can be ordered only until the chosen time that many days before (0 = the same day). Times are Czech time.",
+        "relativeExample": "For example, meals for {day} can be ordered until {deadline}.",
+        "relativeSummary": "{days, plural, =0 {On the same day} one {# day before each day} other {# days before each day}} at {time}"
       },
       "meals": {
         "intro": "The meal price list is set once for the whole event. On each day, exclude any meal that is not served — that fixes the event's first and last meal.",
@@ -472,7 +493,10 @@
         "forbidden": "You are not allowed to create events for this centre.",
         "submitFailed": "Saving failed. Please try again.",
         "eventEnded": "This event has ended and can no longer be edited. Its registrations can still be edited.",
-        "unpublishRefused": "An event people have already registered for cannot go back to draft — it would disappear for everyone holding its link."
+        "unpublishRefused": "An event people have already registered for cannot go back to draft — it would disappear for everyone holding its link.",
+        "mealDeadlineDaysBefore": "Enter a number of days from 0 to 7.",
+        "mealDeadlineTime": "Enter a time.",
+        "mealDeadlinePerDay": "A day's deadline must be at most a week before the event starts and no later than that day."
       },
       "endedNote": "This event has ended (at 20:00 on its last day), so it is read-only. Its registrations can still be edited — for example to mark them paid.",
       "endedRegistrations": "Event registrations"
@@ -589,7 +613,8 @@
       "resendNeedsSave": "Save your changes first — the confirmation always sends the saved version of the registration.",
       "leaveWarning": "You have unsaved changes. Leave anyway?",
       "priceFailed": "The price could not be calculated.",
-      "priceRetry": "Calculate again"
+      "priceRetry": "Calculate again",
+      "deadlinePassedDays": "The meal ordering deadline has passed for these days: {days}. You can still edit meals — let the kitchen know about the change."
     },
     "centers": {
       "title": "Centers",

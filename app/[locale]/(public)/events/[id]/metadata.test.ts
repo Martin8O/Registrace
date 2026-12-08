@@ -52,6 +52,8 @@ const publishedEvent = {
   startDate: "2026-09-18",
   endDate: "2026-09-20",
   mealRegistrationDeadline: "2026-09-16T21:59:00.000Z",
+  mealDeadlineMode: "SINGLE",
+  dates: [],
   center: { id: "c1", name_cs: "Těnovice", name_en: "Tenovice" },
 };
 
@@ -152,5 +154,17 @@ describe("event page metadata", () => {
     await generateMetadata({ params: params("cs", "evt1") });
 
     expect(h.getPublicEventForDetail).toHaveBeenCalledWith("evt1");
+  });
+
+  // M63a: with a deadline per day, one date would be wrong for every other day.
+  it("says meal ordering closes day by day when the event has per-day deadlines", async () => {
+    h.getPublicEventForDetail.mockResolvedValue({
+      ...publishedEvent,
+      mealDeadlineMode: "PER_DAY",
+      mealRegistrationDeadline: null,
+      dates: [{ id: "d1", mealDeadline: "2026-09-17T12:00:00.000Z" }],
+    });
+    const meta = await generateMetadata({ params: params("cs") });
+    expect(meta.description).toBe(cs.event.mealDeadlineByDay);
   });
 });

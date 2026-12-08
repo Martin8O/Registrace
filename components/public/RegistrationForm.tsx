@@ -16,6 +16,7 @@ import {
   registrationSubmitSchema,
   type RegistrationSubmitInput,
 } from '@/lib/validation'
+import { isMealDayClosed } from '@/lib/utils/mealDeadline'
 import { getAvailableMealIds } from '@/lib/utils/mealAvailability'
 import { resolveMealPrice } from '@/lib/utils/mealPrice'
 import { useDebounce } from '@/lib/utils/useDebounce'
@@ -167,12 +168,36 @@ export default function RegistrationForm({
   )
   const mealTiers = useMemo(() => offeredTiers(mealPricingTypes), [mealPricingTypes])
 
-  // Meal ordering closed once the deadline has passed (computed at mount; the
-  // server re-checks and strips meals submitted after the cut-off).
-  const mealsClosed = useMemo(
-    () => mealRegistrationDeadline !== null && Date.now() >= Date.parse(mealRegistrationDeadline),
-    [mealRegistrationDeadline],
+  // Meal ordering closes per DAY (M63a): each date carries its resolved deadline
+  // (lib/utils/mealDeadline). A date without one — a bare list from an older
+  // caller — falls back to the event's single deadline, the pre-M63 rule.
+  // `now` ticks every 30 s, so a day whose deadline passes while the form is open
+  // closes on screen too (its ticked meals are unticked by the effect below and
+  // the price follows) instead of being dropped silently by the server on send.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const closedDayIds = useMemo(
+    () =>
+      new Set(
+        dates
+          .filter((d) =>
+            isMealDayClosed(d.mealDeadline !== undefined ? d.mealDeadline : mealRegistrationDeadline, now),
+          )
+          .map((d) => d.id),
+      ),
+    [dates, mealRegistrationDeadline, now],
   )
+  // Only days that serve something count: a day with no open meal slot (the
+  // Sunday after a weekend course) can never make "every day closed" false.
+  const servingDayIds = useMemo(
+    () => new Set(meals.filter((m) => !m.isClosed).map((m) => m.eventDateId)),
+    [meals],
+  )
+  const allDaysClosed =
+    servingDayIds.size > 0 && [...servingDayIds].every((id) => closedDayIds.has(id))
 
   const sortedDates = useMemo(
     () => [...dates].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -249,7 +274,7 @@ export default function RegistrationForm({
   // so the panel has to be able to say so — otherwise a Resend outage leaves the
   // registrant with no number, no email and no idea either happened.
   const [submitted, setSubmitted] = useState<
-    { registrationNumber: string | null; confirmationSent: boolean; email: string } | null
+    { registrationNumber: string | null; confirmationSent: boolean; mealsDropped: boolean; email: string } | null
   >(null)
   const [submitError, setSubmitError] = useState<'submit' | 'capacity' | 'rateLimited' | null>(null)
   const [gdprOpen, setGdprOpen] = useState(false)
@@ -268,17 +293,44 @@ export default function RegistrationForm({
   const departureDateId = watch('departureDateId')
   const earlyDeparture = watch('earlyDeparture')
 
+  // The meals the stay covers that the event serves (an excluded slot is not a
+  // meal at all), then those still orderable (their day not closed).
+  const stayMealIds = useMemo(() => {
+    const served = new Set(meals.filter((m) => !m.isClosed).map((m) => m.id))
+    return new Set(
+      [
+        ...getAvailableMealIds(
+          { arrivalDateId, arrivalTime, departureDateId, earlyDeparture },
+          dates,
+          meals,
+        ),
+      ].filter((id) => served.has(id)),
+    )
+  }, [arrivalDateId, arrivalTime, departureDateId, earlyDeparture, dates, meals])
+  const mealDayById = useMemo(() => new Map(meals.map((m) => [m.id, m.eventDateId])), [meals])
   const availableMealIds = useMemo(
     () =>
-      mealsClosed
-        ? new Set<string>()
-        : getAvailableMealIds(
-            { arrivalDateId, arrivalTime, departureDateId, earlyDeparture },
-            dates,
-            meals,
-          ),
-    [mealsClosed, arrivalDateId, arrivalTime, departureDateId, earlyDeparture, dates, meals],
+      new Set(
+        [...stayMealIds].filter((id) => !closedDayIds.has(mealDayById.get(id) ?? '')),
+      ),
+    [stayMealIds, closedDayIds, mealDayById],
   )
+  // Days of THIS stay whose meals can no longer be ordered (only days that
+  // serve something). "Meals closed" — the notice instead of the grid, and no
+  // diet question — when every day is closed, or when the stay has meals and
+  // all of them are on closed days; otherwise the closed days are named above
+  // the open ones.
+  const closedStayDayIds = useMemo(
+    () =>
+      new Set(
+        [...stayMealIds]
+          .map((id) => mealDayById.get(id) ?? '')
+          .filter((dayId) => closedDayIds.has(dayId)),
+      ),
+    [stayMealIds, mealDayById, closedDayIds],
+  )
+  const mealsClosed =
+    allDaysClosed || (closedStayDayIds.size > 0 && availableMealIds.size === 0)
 
   // ─── Stay-order constraints ───
   // Departure can never precede arrival; a same-day visit cannot arrive in the
@@ -391,11 +443,12 @@ export default function RegistrationForm({
         // The number and the send result come from the server; a body we cannot
         // read still counts as accepted — it just shows the plain confirmation.
         const outcome = (await res.json().catch(() => null)) as
-          | { registrationNumber?: string | null; confirmationSent?: boolean }
+          | { registrationNumber?: string | null; confirmationSent?: boolean; mealsDropped?: boolean }
           | null
         setSubmitted({
           registrationNumber: outcome?.registrationNumber ?? null,
           confirmationSent: outcome?.confirmationSent ?? false,
+          mealsDropped: outcome?.mealsDropped === true,
           email: data.email,
         })
         // The success panel is much shorter than the form — bring it into view.
@@ -435,6 +488,14 @@ export default function RegistrationForm({
                 {submitted.registrationNumber}
               </div>
             </div>
+            {submitted.mealsDropped && (
+              // A day's meal deadline passed between opening the form and
+              // sending it: those meals are not in the registration, and the
+              // stored price (and the e-mail) is lower than the one shown.
+              <p className="mx-auto mt-4 max-w-md rounded-lg border border-gold-300 bg-gold-50 p-3 text-sm text-gold-800">
+                {t('success_meals_dropped')}
+              </p>
+            )}
             {submitted.confirmationSent ? (
               <p className="mx-auto mt-4 max-w-md text-sm text-neutral-600">
                 {t('success_email_sent', { email: submitted.email })}
@@ -659,6 +720,16 @@ export default function RegistrationForm({
                     </p>
                   ) : (
                   <div className="space-y-5">
+                    {closedStayDayIds.size > 0 && (
+                      <p className="rounded-lg border border-neutral-200 bg-stone-50 px-3 py-2 text-sm text-neutral-500">
+                        {t('meals_closed_days_notice', {
+                          days: sortedDates
+                            .filter((d) => closedStayDayIds.has(d.id))
+                            .map((d) => dateLabelById[d.id])
+                            .join(', '),
+                        })}
+                      </p>
+                    )}
                     {sortedDates.map((d) => {
                       // A closed slot is one the event does not serve at all, so it
                       // is left out rather than shown disabled: an unclickable pill

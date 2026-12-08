@@ -58,6 +58,11 @@ export default async function EditEventPage({
     mealRegistrationDeadline: event.mealRegistrationDeadline
       ? formatPragueDateTimeLocal(new Date(event.mealRegistrationDeadline))
       : '',
+    // How the deadline is defined (M63a); the per-day values come from the
+    // dates in editData (each carries its resolved deadline).
+    mealDeadlineMode: event.mealDeadlineMode,
+    mealDeadlineDaysBefore: event.mealDeadlineDaysBefore ?? undefined,
+    mealDeadlineTime: event.mealDeadlineTime ?? '',
     status: event.status,
   }
 

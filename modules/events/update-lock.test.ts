@@ -23,18 +23,26 @@ import type { AdminContext } from "@/modules/auth";
 const h = vi.hoisted(() => ({
   eventFindFirst: vi.fn(),
   eventUpdate: vi.fn(),
+  eventDateUpdate: vi.fn(),
   transaction: vi.fn(),
   auditCreate: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
     event: { findFirst: h.eventFindFirst, update: h.eventUpdate },
+    eventDate: { update: h.eventDateUpdate },
     $transaction: h.transaction,
   },
 }));
 vi.mock("@/lib/audit", () => ({ logAuditEvent: h.auditCreate }));
 
-import { updateEvent, setEventStatus, EventEndedError, EventStatusTransitionError } from "./index";
+import {
+  updateEvent,
+  setEventStatus,
+  EventEndedError,
+  EventMealDeadlineInvalidError,
+  EventStatusTransitionError,
+} from "./index";
 
 const ctx = { role: "SUPER_ADMIN", userId: "u1", ip: null, centerIds: [] } as unknown as AdminContext;
 
@@ -72,6 +80,12 @@ function existingEvent(status: string, registrations: number, endDate: Date = FU
     maxRegistrations: null,
     status,
     endDate,
+    startDate: new Date("2026-12-30T00:00:00.000Z"),
+    mealRegistrationDeadline: null,
+    mealDeadlineMode: "SINGLE",
+    mealDeadlineDaysBefore: null,
+    mealDeadlineTime: null,
+    dates: [],
     _count: { registrations },
   };
 }
@@ -198,5 +212,93 @@ describe("going back to draft", () => {
     await updateEvent("e1", { ...fullPayload, status: "DRAFT" } as Parameters<typeof updateEvent>[1], ctx);
 
     expect(writtenData()).toMatchObject({ status: "DRAFT" });
+  });
+});
+
+// ─── Meal deadline on a locked event (M63a) ───────────────────────────────────
+// A locked save carries no dates, so the per-day values are checked against —
+// and written onto — the STORED days, together with the event row.
+describe("meal deadline on a locked event", () => {
+  const days = [
+    { id: "d1", date: new Date("2099-01-01T00:00:00.000Z"), mealDeadline: null },
+    { id: "d2", date: new Date("2099-01-02T00:00:00.000Z"), mealDeadline: new Date("2098-12-31T13:00:00.000Z") },
+  ];
+  const locked = () => ({
+    ...existingEvent("PUBLISHED", 3),
+    startDate: new Date("2099-01-01T00:00:00.000Z"),
+    dates: days,
+  });
+  const runTx = () =>
+    h.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
+      cb({ event: { update: h.eventUpdate }, eventDate: { update: h.eventDateUpdate } }),
+    );
+
+  beforeEach(() => {
+    h.eventDateUpdate.mockReset().mockResolvedValue({});
+  });
+
+  it("PER_DAY writes the mode and only the days that change, in one transaction", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    runTx();
+    await updateEvent(
+      "e1",
+      {
+        mealDeadlineMode: "PER_DAY",
+        // d1 gets one; d2 keeps exactly its stored instant (14:00 Prague, winter).
+        mealDeadlinesPerDay: [
+          { date: "2099-01-01", deadline: "2098-12-30T10:00" },
+          { date: "2099-01-02", deadline: "2098-12-31T14:00" },
+        ],
+      } as Parameters<typeof updateEvent>[1],
+      ctx,
+    );
+    expect(h.transaction).toHaveBeenCalledTimes(1);
+    expect(writtenData()).toMatchObject({ mealDeadlineMode: "PER_DAY", mealRegistrationDeadline: null });
+    expect(h.eventDateUpdate).toHaveBeenCalledTimes(1);
+    expect(h.eventDateUpdate.mock.calls[0]![0]).toEqual({
+      where: { id: "d1" },
+      data: { mealDeadline: new Date("2098-12-30T09:00:00.000Z") },
+    });
+  });
+
+  it("switching away from PER_DAY clears the days' values", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    runTx();
+    await updateEvent(
+      "e1",
+      { mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "14:00" } as Parameters<typeof updateEvent>[1],
+      ctx,
+    );
+    expect(writtenData()).toMatchObject({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "14:00" });
+    expect(h.eventDateUpdate.mock.calls.map((c) => c[0])).toEqual([{ where: { id: "d2" }, data: { mealDeadline: null } }]);
+  });
+
+  it("a day the event does not have is refused, and nothing is written", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    await expect(
+      updateEvent(
+        "e1",
+        { mealDeadlineMode: "PER_DAY", mealDeadlinesPerDay: [{ date: "2099-01-05", deadline: "2098-12-30T10:00" }] } as Parameters<typeof updateEvent>[1],
+        ctx,
+      ),
+    ).rejects.toBeInstanceOf(EventMealDeadlineInvalidError);
+    expect(h.eventUpdate).not.toHaveBeenCalled();
+  });
+
+  it("a deadline after its own day is refused", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    await expect(
+      updateEvent(
+        "e1",
+        { mealDeadlineMode: "PER_DAY", mealDeadlinesPerDay: [{ date: "2099-01-01", deadline: "2099-01-02T10:00" }] } as Parameters<typeof updateEvent>[1],
+        ctx,
+      ),
+    ).rejects.toBeInstanceOf(EventMealDeadlineInvalidError);
+  });
+
+  it("a payload without a mode (an old tab) cannot plant a single deadline under PER_DAY", async () => {
+    h.eventFindFirst.mockResolvedValue({ ...locked(), mealDeadlineMode: "PER_DAY" });
+    await updateEvent("e1", { title_cs: "X", mealRegistrationDeadline: "2098-12-31T10:00" } as Parameters<typeof updateEvent>[1], ctx);
+    expect(writtenData()).toEqual({ title_cs: "X" });
   });
 });

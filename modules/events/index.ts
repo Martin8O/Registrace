@@ -8,6 +8,20 @@ import type { Prisma } from "@/generated/prisma";
 import type { AdminContext } from "@/modules/auth";
 import type { EventCreateWithRelationsInput, EventUpdateInput } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import {
+  formatPragueDateTimeLocal,
+  pragueLocalToUtc,
+  pragueOffsetMinutes,
+} from "@/lib/utils/pragueTime";
+import {
+  isoDayMinus,
+  mealDeadlineConfigOf,
+  withMealDeadlines,
+  type MealDeadlineModeValue,
+} from "@/lib/utils/mealDeadline";
+
+// Re-exported: callers imported them from here before they moved to lib/utils.
+export { formatPragueDateTimeLocal, pragueLocalToUtc };
 
 // ─── DTO types (kept structurally identical to the mock scaffolding) ──────────
 
@@ -20,6 +34,11 @@ export type EventDateDTO = {
   label_cs: string;
   label_en: string;
   sortOrder: number;
+  // This day's meal-ordering deadline as a UTC ISO string, already RESOLVED from
+  // the event's deadline mode (lib/utils/mealDeadline) — null = none. Readers
+  // compare it with `now`; none of them re-derives it. Optional only because
+  // the stay helpers also take bare date lists; every event read fills it.
+  mealDeadline?: string | null;
 };
 
 export type EventMealDTO = {
@@ -80,6 +99,12 @@ export type EventDetailDTO = PublishedEventDTO & {
   // form compares it against `now` to close meal selection; the admin edit form
   // converts it to a Prague wall-clock datetime-local for display.
   mealRegistrationDeadline: string | null;
+  // How the deadline is defined (M63a) — SINGLE uses mealRegistrationDeadline,
+  // PER_DAY each date's own value, RELATIVE the two fields below. The resolved
+  // per-day result is on each date (EventDateDTO.mealDeadline).
+  mealDeadlineMode: MealDeadlineModeValue;
+  mealDeadlineDaysBefore: number | null;
+  mealDeadlineTime: string | null;
   // The two independent tier sets this event offers (M40): which tiers a person
   // may pick for their stay, and which for their meals. Both always contain
   // STANDARD; an event predating M40 offers all three in both, which is what it
@@ -101,27 +126,6 @@ function toIsoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-// Minutes that Europe/Prague is ahead of UTC at a given instant. Uses Intl to
-// read the zone's wall-clock components for that instant and diffs them against
-// the instant's UTC ms. Accurate for any fixed instant.
-function pragueOffsetMinutes(instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Europe/Prague",
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(instant);
-  const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  let hour = get("hour");
-  if (hour === 24) hour = 0; // Intl can emit "24" for midnight
-  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), hour, get("minute"), get("second"));
-  return Math.round((asUtc - instant.getTime()) / 60000);
-}
-
 // The UTC instant for a Prague wall-clock time. A single offset-correction pass
 // is exact at 20:00 because DST switches happen at night (~03:00), never at 20:00.
 // (Every lifecycle instant in this file goes through here; if an edge DST case
@@ -130,37 +134,6 @@ function pragueWallClockToUtc(year: number, month: number, day: number, hour: nu
   const naive = Date.UTC(year, month - 1, day, hour, 0, 0);
   const offset = pragueOffsetMinutes(new Date(naive));
   return new Date(naive - offset * 60000);
-}
-
-// Convert a Europe/Prague wall-clock "YYYY-MM-DDTHH:mm" (a <input
-// type="datetime-local"> value) into the matching UTC instant — handles SELČ/SEČ
-// automatically by reading the zone offset at that instant. Returns null for a
-// malformed string.
-export function pragueLocalToUtc(local: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
-  if (!m) return null;
-  const [, y, mo, d, h, mi] = m.map(Number) as [number, number, number, number, number, number];
-  const naive = Date.UTC(y, mo - 1, d, h, mi, 0);
-  const offset = pragueOffsetMinutes(new Date(naive));
-  return new Date(naive - offset * 60000);
-}
-
-// Inverse: a UTC instant → Europe/Prague wall-clock "YYYY-MM-DDTHH:mm" (for
-// prefilling the datetime-local input in the edit form).
-export function formatPragueDateTimeLocal(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Prague",
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
-  let hour = get("hour");
-  if (hour === "24") hour = "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
 }
 
 // The two instants that bound a published event's life, both 20:00 Europe/Prague:
@@ -281,6 +254,7 @@ type EventDetailRow = Prisma.EventGetPayload<{ include: typeof eventDetailInclud
 
 // Prisma row → EventDetailDTO (the shared mapper for both reads).
 function toEventDetailDTO(event: EventDetailRow): EventDetailDTO {
+  const deadlineConfig = mealDeadlineConfigOf(event);
   return {
     id: event.id,
     title_cs: event.title_cs,
@@ -295,19 +269,23 @@ function toEventDetailDTO(event: EventDetailRow): EventDetailDTO {
     mealRegistrationDeadline: event.mealRegistrationDeadline
       ? event.mealRegistrationDeadline.toISOString()
       : null,
+    mealDeadlineMode: event.mealDeadlineMode,
+    mealDeadlineDaysBefore: event.mealDeadlineDaysBefore,
+    mealDeadlineTime: event.mealDeadlineTime,
     participationPricingTypes: event.participationPricingTypes,
     mealPricingTypes: event.mealPricingTypes,
     startDate: toIsoDay(event.startDate),
     endDate: toIsoDay(event.endDate),
     status: event.status,
     center: { id: event.center.id, name_cs: event.center.name_cs, name_en: event.center.name_en },
-    dates: event.dates.map((d) => ({
+    dates: withMealDeadlines(deadlineConfig, event.dates.map((d) => ({
       id: d.id,
       date: toIsoDay(d.date),
       label_cs: d.label_cs,
       label_en: d.label_en,
       sortOrder: d.sortOrder,
-    })),
+      mealDeadline: d.mealDeadline,
+    }))),
     meals: event.meals.map((m) => ({
       id: m.id,
       eventDateId: m.eventDateId,
@@ -437,6 +415,116 @@ export class EventEndedError extends Error {
   }
 }
 
+// Thrown when a per-day meal deadline names a day the event does not have, or
+// sits outside its window. On a draft the schema checks this against the dates
+// in the payload; a locked event's save carries no dates, so the service checks
+// against the stored days instead. Handlers map it to HTTP 422.
+export class EventMealDeadlineInvalidError extends Error {
+  constructor(message = "Invalid per-day meal deadline") {
+    super(message);
+    this.name = "EventMealDeadlineInvalidError";
+  }
+}
+
+type DeadlineInput = Pick<
+  EventUpdateInput,
+  "mealRegistrationDeadline" | "mealDeadlineMode" | "mealDeadlineDaysBefore" | "mealDeadlineTime" | "mealDeadlinesPerDay"
+>;
+
+type MealDeadlinePlan = {
+  // Event columns to write (only the keys present are written).
+  event: {
+    mealDeadlineMode?: MealDeadlineModeValue;
+    mealDeadlineDaysBefore?: number | null;
+    mealDeadlineTime?: string | null;
+    mealRegistrationDeadline?: Date | null;
+  };
+  // Per event day ("YYYY-MM-DD") → its PER_DAY deadline; null = leave day rows.
+  perDay: Map<string, Date | null> | null;
+};
+
+// What a save writes for the meal deadline (M63a), from the payload and what is
+// stored. One mode is live at a time: switching mode clears the other modes'
+// values, so a dormant one can never come back. A payload without a mode (a tab
+// opened before M63) may only touch the single deadline, and only while the
+// event is still in the SINGLE mode — otherwise it would plant a value the
+// current mode ignores.
+function planMealDeadline(
+  input: DeadlineInput,
+  storedMode: MealDeadlineModeValue,
+  eventDays: string[],
+  startIso: string,
+): MealDeadlinePlan {
+  const single = (): Date | null | undefined =>
+    input.mealRegistrationDeadline === undefined
+      ? undefined
+      : input.mealRegistrationDeadline
+        ? pragueLocalToUtc(input.mealRegistrationDeadline)
+        : null;
+  const mode = input.mealDeadlineMode;
+  if (mode === undefined) {
+    const value = single();
+    return {
+      event: value !== undefined && storedMode === "SINGLE" ? { mealRegistrationDeadline: value } : {},
+      perDay: null,
+    };
+  }
+  const clearedDays = new Map(eventDays.map((d) => [d, null as Date | null]));
+  if (mode === "SINGLE") {
+    const value = single();
+    return {
+      event: {
+        mealDeadlineMode: "SINGLE",
+        mealDeadlineDaysBefore: null,
+        mealDeadlineTime: null,
+        ...(value !== undefined ? { mealRegistrationDeadline: value } : {}),
+      },
+      perDay: clearedDays,
+    };
+  }
+  if (mode === "RELATIVE") {
+    return {
+      event: {
+        mealDeadlineMode: "RELATIVE",
+        mealDeadlineDaysBefore: input.mealDeadlineDaysBefore ?? null,
+        mealDeadlineTime: input.mealDeadlineTime || null,
+        mealRegistrationDeadline: null,
+      },
+      perDay: clearedDays,
+    };
+  }
+  // PER_DAY: every entry must be a day of this event, once, its deadline no
+  // earlier than a week before the start and no later than its own day.
+  const minIso = isoDayMinus(startIso, 7);
+  const days = new Set(eventDays);
+  const perDay = new Map(clearedDays);
+  const seen = new Set<string>();
+  for (const entry of input.mealDeadlinesPerDay ?? []) {
+    const deadlineDay = entry.deadline.slice(0, 10);
+    const instant = pragueLocalToUtc(entry.deadline);
+    if (!days.has(entry.date) || seen.has(entry.date) || deadlineDay > entry.date || deadlineDay < minIso || !instant) {
+      throw new EventMealDeadlineInvalidError();
+    }
+    seen.add(entry.date);
+    perDay.set(entry.date, instant);
+  }
+  return {
+    event: {
+      mealDeadlineMode: "PER_DAY",
+      mealDeadlineDaysBefore: null,
+      mealDeadlineTime: null,
+      mealRegistrationDeadline: null,
+    },
+    perDay,
+  };
+}
+
+// The per-day map as a plain object for the audit row.
+function perDayForAudit(perDay: Map<string, Date | null> | null) {
+  if (!perDay) return undefined;
+  return Object.fromEntries([...perDay].map(([d, v]) => [d, v ? v.toISOString() : null]));
+}
+
 // The one manual transition that harms registrants: un-publishing a live event
 // (PUBLISHED/CLOSED/ARCHIVED → DRAFT) that already has registrations would hide
 // it from everyone holding its public link. Shared by the wizard's save and the
@@ -509,6 +597,12 @@ export async function createEvent(
 
   // Day label lookup for deriving meal labels.
   const dayLabels = new Map(input.dates.map((d) => [d.date, { cs: d.label_cs, en: d.label_en }]));
+  const deadline = planMealDeadline(
+    input,
+    "SINGLE",
+    input.dates.map((d) => d.date),
+    input.startDate.toISOString().slice(0, 10),
+  );
 
   // The @unique on numberPrefix is the real guard; a collision (two admins
   // creating in the same year at the same moment) re-reads the highest prefix
@@ -543,9 +637,8 @@ export async function createEvent(
         contactEmail: input.contactEmail || null,
         status: input.status,
         maxRegistrations: input.maxRegistrations ?? null,
-        mealRegistrationDeadline: input.mealRegistrationDeadline
-          ? pragueLocalToUtc(input.mealRegistrationDeadline)
-          : null,
+        mealRegistrationDeadline: null,
+        ...deadline.event,
         centerId: input.centerId,
         createdBy: ctx.userId,
         startDate: input.startDate,
@@ -569,6 +662,7 @@ export async function createEvent(
           label_cs: d.label_cs,
           label_en: d.label_en,
           sortOrder: d.sortOrder,
+          mealDeadline: deadline.perDay?.get(d.date) ?? null,
         },
       });
       dateIdByIso.set(d.date, created.id);
@@ -618,6 +712,11 @@ export async function createEvent(
         maxRegistrations: event.maxRegistrations,
         startDate: event.startDate.toISOString(),
         endDate: event.endDate.toISOString(),
+        mealDeadlineMode: event.mealDeadlineMode,
+        mealRegistrationDeadline: event.mealRegistrationDeadline?.toISOString() ?? null,
+        mealDeadlineDaysBefore: event.mealDeadlineDaysBefore,
+        mealDeadlineTime: event.mealDeadlineTime,
+        mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
       },
     };
   });
@@ -753,15 +852,34 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       maxRegistrations: true,
       status: true,
       endDate: true,
+      startDate: true,
+      mealRegistrationDeadline: true,
+      mealDeadlineMode: true,
+      mealDeadlineDaysBefore: true,
+      mealDeadlineTime: true,
+      dates: { select: { id: true, date: true, mealDeadline: true } },
       _count: { select: { registrations: true } },
     },
   });
   if (!event) throw new EventNotFoundError();
   if (ctx.role === "ADMIN" && !ctx.centerIds.includes(event.centerId)) throw new EventOwnershipError();
-  const { _count, endDate, ...before } = event;
+  const { _count, endDate, startDate, dates, ...before } = event;
   // An event that is over is read-only for every write that loads it here.
   if (!isEventEditable({ status: event.status, endDate })) throw new EventEndedError();
-  return { before, status: event.status, registrationCount: _count.registrations };
+  return {
+    before: {
+      ...before,
+      // The audit pre-image carries the deadline too (M63a), per-day included.
+      mealDeadlinesPerDay: Object.fromEntries(
+        dates.map((d) => [toIsoDay(d.date), d.mealDeadline?.toISOString() ?? null]),
+      ),
+    },
+    status: event.status,
+    registrationCount: _count.registrations,
+    storedMode: event.mealDeadlineMode,
+    storedDays: dates.map((d) => ({ id: d.id, iso: toIsoDay(d.date), mealDeadline: d.mealDeadline })),
+    startIso: toIsoDay(startDate),
+  };
 }
 
 // Update an existing event. A DRAFT with zero registrations is fully editable —
@@ -774,7 +892,8 @@ export async function updateEvent(
   input: EventUpdateInput,
   ctx: AdminContext,
 ): Promise<{ id: string }> {
-  const { before, status, registrationCount } = await loadEventForUpdate(id, ctx);
+  const { before, status, registrationCount, storedMode, storedDays, startIso } =
+    await loadEventForUpdate(id, ctx);
   if (input.status !== undefined) assertStatusChangeAllowed(status, input.status, registrationCount);
 
   // The full payload (with relation arrays) only takes effect for an editable
@@ -786,7 +905,7 @@ export async function updateEvent(
     input.mealPricingRules !== undefined &&
     input.meals !== undefined;
   if (relationsEditable && hasRelations) {
-    return replaceDraftEventRelations(id, input, before, ctx);
+    return replaceDraftEventRelations(id, input, before, storedMode, ctx);
   }
 
   // Whitelist: only these scalar columns are writable. Anything else in the
@@ -802,18 +921,41 @@ export async function updateEvent(
   if (input.contactPhone !== undefined) data.contactPhone = input.contactPhone || null;
   if (input.contactEmail !== undefined) data.contactEmail = input.contactEmail || null;
   if (input.maxRegistrations !== undefined) data.maxRegistrations = input.maxRegistrations;
-  if (input.mealRegistrationDeadline !== undefined) {
-    data.mealRegistrationDeadline = input.mealRegistrationDeadline
-      ? pragueLocalToUtc(input.mealRegistrationDeadline)
-      : null;
-  }
+  // The meal deadline stays editable on a locked event (as it always was). Its
+  // days are the STORED ones — a locked save carries no dates to check against.
+  const deadline = planMealDeadline(
+    input,
+    storedMode,
+    storedDays.map((d) => d.iso),
+    startIso,
+  );
+  Object.assign(data, deadline.event);
   if (input.status !== undefined) data.status = input.status;
+
+  // Only the days whose deadline actually changes are written.
+  const dayWrites = storedDays.flatMap((day) => {
+    if (!deadline.perDay?.has(day.iso)) return [];
+    const next = deadline.perDay.get(day.iso) ?? null;
+    return (next?.getTime() ?? null) === (day.mealDeadline?.getTime() ?? null)
+      ? []
+      : [{ id: day.id, mealDeadline: next }];
+  });
 
   // No writable field present (e.g. a payload of only immutable centerId/dates):
   // skip the no-op DB write AND the misleading empty-newData audit row.
-  if (Object.keys(data).length === 0) return { id };
+  if (Object.keys(data).length === 0 && dayWrites.length === 0) return { id };
 
-  await prisma.event.update({ where: { id }, data });
+  if (dayWrites.length === 0) {
+    await prisma.event.update({ where: { id }, data });
+  } else {
+    // The event row and its days' deadlines change together or not at all.
+    await prisma.$transaction(async (tx) => {
+      if (Object.keys(data).length > 0) await tx.event.update({ where: { id }, data });
+      for (const w of dayWrites) {
+        await tx.eventDate.update({ where: { id: w.id }, data: { mealDeadline: w.mealDeadline } });
+      }
+    });
+  }
 
   await logAuditEvent({
     userId: ctx.userId,
@@ -822,7 +964,8 @@ export async function updateEvent(
     entityType: "Event",
     entityId: id,
     oldData: before, // pre-image of the editable scalars (+ createdBy/status)
-    newData: data, // only the fields actually changed
+    // Only the fields actually changed (+ the per-day deadlines when written).
+    newData: { ...data, ...(deadline.perDay ? { mealDeadlinesPerDay: perDayForAudit(deadline.perDay) } : {}) },
   });
 
   return { id };
@@ -837,6 +980,7 @@ async function replaceDraftEventRelations(
   id: string,
   input: EventUpdateInput,
   before: { centerId: string },
+  storedMode: MealDeadlineModeValue,
   ctx: AdminContext,
 ): Promise<{ id: string }> {
   // An ADMIN may only move a draft to one of their own centres (SUPER_ADMIN: any).
@@ -849,6 +993,18 @@ async function replaceDraftEventRelations(
   const mealPricingRules = input.mealPricingRules ?? [];
   const meals = input.meals ?? [];
   const dayLabels = new Map(dates.map((d) => [d.date, { cs: d.label_cs, en: d.label_en }]));
+  // The draft's days are about to be recreated from the payload, so the per-day
+  // deadlines are checked against — and written onto — those new days.
+  const deadline = planMealDeadline(
+    input,
+    storedMode,
+    dates.map((d) => d.date),
+    // The window floor is the start date; a hand-made payload without one falls
+    // back to its earliest day (the wizard always sends it).
+    input.startDate
+      ? input.startDate.toISOString().slice(0, 10)
+      : (dates.map((d) => d.date).sort()[0] ?? "1970-01-01"),
+  );
 
   await prisma.$transaction(async (tx) => {
     // 1) Scalars + centre + dates + deadline.
@@ -867,11 +1023,7 @@ async function replaceDraftEventRelations(
     if (input.centerId !== undefined) data.center = { connect: { id: input.centerId } };
     if (input.startDate !== undefined) data.startDate = input.startDate;
     if (input.endDate !== undefined) data.endDate = input.endDate;
-    if (input.mealRegistrationDeadline !== undefined) {
-      data.mealRegistrationDeadline = input.mealRegistrationDeadline
-        ? pragueLocalToUtc(input.mealRegistrationDeadline)
-        : null;
-    }
+    Object.assign(data, deadline.event);
     // The two tier sets travel with the price lists they govern, so they are
     // writable exactly where those are: an editable draft with no registrations.
     // They deliberately do NOT appear in the scalar-only whitelist above — once
@@ -901,6 +1053,7 @@ async function replaceDraftEventRelations(
           label_cs: d.label_cs,
           label_en: d.label_en,
           sortOrder: d.sortOrder,
+          mealDeadline: deadline.perDay?.get(d.date) ?? null,
         },
       });
       dateIdByIso.set(d.date, created.id);
@@ -948,6 +1101,9 @@ async function replaceDraftEventRelations(
       startDate: input.startDate?.toISOString(),
       endDate: input.endDate?.toISOString(),
       status: input.status,
+      ...deadline.event,
+      mealRegistrationDeadline: deadline.event.mealRegistrationDeadline?.toISOString(),
+      mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
       replacedRelations: true,
     },
   });

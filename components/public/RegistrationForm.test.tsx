@@ -355,6 +355,18 @@ describe("the panel shown after a successful submit", () => {
     expect(screen.getByText(/jan@example\.cz/)).toBeTruthy();
   });
 
+  // M63a: a day's meal deadline passed between opening the form and sending it.
+  it("says when meals were dropped because a day's deadline passed meanwhile", async () => {
+    await submitValidForm({ registrationNumber: "260090009", confirmationSent: true, mealsDropped: true });
+    await waitFor(() => expect(screen.getByText(cs.form.success_meals_dropped)).toBeTruthy());
+  });
+
+  it("says nothing about dropped meals when none were", async () => {
+    await submitValidForm({ registrationNumber: "260090009", confirmationSent: true, mealsDropped: false });
+    await waitFor(() => expect(screen.getByText("260090009")).toBeTruthy());
+    expect(screen.queryByText(cs.form.success_meals_dropped)).not.toBeTruthy();
+  });
+
   // Invariant 6: the registration stands, so this is the only place the person
   // can learn no email is coming — and the number becomes the only handle they
   // have on it.
@@ -494,5 +506,58 @@ describe("a one-day event", () => {
   it("still asks on an event of more than one day", () => {
     renderForm();
     expect(document.getElementById("accommodation-yes")).toBeTruthy();
+  });
+});
+
+// ─── Meal deadline per day (M63a) ─────────────────────────────────────────────
+// Each date carries its resolved deadline. Meals sit on d2 and d3 here.
+describe("meal deadline per day", () => {
+  const PAST = "2020-01-01T00:00:00.000Z";
+  const FUTURE = "2099-01-01T00:00:00.000Z";
+  const twoDayMeals = [
+    { id: "m_b2", eventDateId: "d2", mealType: "BREAKFAST" as const, price: 80, isClosed: false },
+    { id: "m_b3", eventDateId: "d3", mealType: "BREAKFAST" as const, price: 80, isClosed: false },
+  ];
+  const withDeadlines = (d2: string | null, d3: string | null) =>
+    dates.map((d) => ({ ...d, mealDeadline: d.id === "d2" ? d2 : d.id === "d3" ? d3 : null }));
+  const pickStay = () => {
+    click("arrivalDateId-d1");
+    click("arrivalTime-MORNING");
+    click("departureDateId-d3");
+    click("participants.0.ageCategory-AGE_15_PLUS");
+  };
+
+  it("hides only the closed day's meals and names that day", () => {
+    renderForm({ meals: twoDayMeals, dates: withDeadlines(PAST, FUTURE) });
+    pickStay();
+    expect(document.getElementById("meal-0-m_b2")).toBeNull();
+    expect(document.getElementById("meal-0-m_b3")).not.toBeNull();
+    expect(screen.getByText(/Jídla na tyto dny už objednat nejde.*Sobota 12\.9\./)).toBeTruthy();
+    // The diet question stays — there is still something to order.
+    expect(radios("participants.0.mealType").length).toBe(2);
+  });
+
+  it("every day closed → the closed notice and no diet question, as before", () => {
+    renderForm({ meals: twoDayMeals, dates: withDeadlines(PAST, PAST) });
+    pickStay();
+    expect(screen.getByText(cs.form.meals_closed_notice)).toBeTruthy();
+    expect(radios("participants.0.mealType")).toEqual([]);
+  });
+
+  it("a day that serves nothing does not keep the form open when every serving day is closed", () => {
+    // d3's only slot is excluded, d2 is closed: there is nothing left to order.
+    const excludedOnD3 = [twoDayMeals[0]!, { ...twoDayMeals[1]!, isClosed: true }];
+    renderForm({ meals: excludedOnD3, dates: withDeadlines(PAST, null) });
+    pickStay();
+    expect(screen.getByText(cs.form.meals_closed_notice)).toBeTruthy();
+    expect(radios("participants.0.mealType")).toEqual([]);
+  });
+
+  it("no day closed → nothing changes", () => {
+    renderForm({ meals: twoDayMeals, dates: withDeadlines(FUTURE, null) });
+    pickStay();
+    expect(document.getElementById("meal-0-m_b2")).not.toBeNull();
+    expect(document.getElementById("meal-0-m_b3")).not.toBeNull();
+    expect(screen.queryByText(/Jídla na tyto dny už objednat nejde/)).toBeNull();
   });
 });

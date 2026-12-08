@@ -631,3 +631,113 @@ describe("a discount larger than the day rate", () => {
     expect(document.body.textContent).not.toContain("Pozor: u řádků");
   });
 });
+
+// ─── Meal deadline modes (M63a) ───────────────────────────────────────────────
+describe("the meal deadline, three ways", () => {
+  const sent = () => JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1].body);
+  const modeRadio = (mode: string) =>
+    document.querySelector<HTMLInputElement>(`input[name="mealDeadlineMode"][value="${mode}"]`)!;
+  const STORED_DAYS = [
+    { id: "d1", date: "2026-09-18", label_cs: "Pátek 18.9.", label_en: "Fri", sortOrder: 1, mealDeadline: null },
+    { id: "d2", date: "2026-09-19", label_cs: "Sobota 19.9.", label_en: "Sat", sortOrder: 2, mealDeadline: "2026-09-18T12:00:00.000Z" },
+    { id: "d3", date: "2026-09-20", label_cs: "Neděle 20.9.", label_en: "Sun", sortOrder: 3, mealDeadline: null },
+  ];
+  const renderLocked = (initial: Record<string, unknown>) =>
+    render(
+      <NextIntlClientProvider locale="cs" messages={cs}>
+        <EventStepper
+          centers={centers}
+          mode="edit"
+          initial={{ ...STORED, status: "PUBLISHED", ...initial }}
+          editData={{ ...EDIT_DATA, dates: STORED_DAYS }}
+          canEditRelations={false}
+          canUnpublish={false}
+        />
+      </NextIntlClientProvider>,
+    );
+
+  it("prefills each day from a stored PER_DAY event and sends only the days that have one", async () => {
+    renderLocked({ mealDeadlineMode: "PER_DAY" });
+    goToStep(F.steps.settings);
+    expect(modeRadio("PER_DAY").checked).toBe(true);
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')];
+    expect(inputs.map((i) => i.value)).toEqual(["", "2026-09-18T14:00", ""]);
+    fireEvent.change(inputs[2]!, { target: { value: "2026-09-19T18:30" } });
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({
+      mealDeadlineMode: "PER_DAY",
+      mealRegistrationDeadline: "",
+      mealDeadlinesPerDay: [
+        { date: "2026-09-19", deadline: "2026-09-18T14:00" },
+        { date: "2026-09-20", deadline: "2026-09-19T18:30" },
+      ],
+    });
+  });
+
+  it("refuses a day's deadline after that day on its own step, before sending", async () => {
+    renderLocked({ mealDeadlineMode: "PER_DAY" });
+    goToStep(F.steps.settings);
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')];
+    fireEvent.change(inputs[0]!, { target: { value: "2026-09-19T10:00" } });
+    expect(document.body.textContent).toContain(F.errors.mealDeadlinePerDay);
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(modeRadio("PER_DAY")).toBeTruthy());
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("RELATIVE: shows what it means on the calendar and sends its two values", async () => {
+    renderLocked({ mealDeadlineMode: "SINGLE" });
+    goToStep(F.steps.settings);
+    fireEvent.click(modeRadio("RELATIVE"));
+    fireEvent.change(document.querySelector('input[name="mealDeadlineDaysBefore"]')!, { target: { value: "2" } });
+    fireEvent.change(document.querySelector('input[name="mealDeadlineTime"]')!, { target: { value: "14:00" } });
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("Například jídla na den Pátek 18.9. půjde objednat do 16. 9. 2026 14:00"),
+    );
+    goToStep(F.steps.preview);
+    expect(previewValue(F.fields.mealRegistrationDeadline)!.textContent).toBe("2 dny před každým dnem v 14:00");
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ mealDeadlineMode: "RELATIVE", mealDeadlineDaysBefore: 2, mealDeadlineTime: "14:00" });
+    expect(sent().mealDeadlinesPerDay).toBeUndefined();
+  });
+
+  it("a bad number left in the hidden 'days before' field does not block another mode's save", async () => {
+    renderLocked({ mealDeadlineMode: "SINGLE" });
+    goToStep(F.steps.settings);
+    fireEvent.click(modeRadio("RELATIVE"));
+    fireEvent.change(document.querySelector('input[name="mealDeadlineDaysBefore"]')!, { target: { value: "9" } });
+    fireEvent.click(modeRadio("SINGLE"));
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ mealDeadlineMode: "SINGLE" });
+  });
+
+  it("a stored new-event draft from before the modes existed still comes back", async () => {
+    // The shape the wizard wrote until M63a: no per-day map, no mode in values.
+    renderWizard();
+    fireEvent.change(document.querySelector('input[name="title_cs"]')!, { target: { value: "Starý koncept" } });
+    await waitFor(() => expect(window.localStorage.length).toBe(1));
+    const key = window.localStorage.key(0)!;
+    const draft = JSON.parse(window.localStorage.getItem(key)!);
+    const data = JSON.parse(draft.data);
+    delete data.perDayDeadlines;
+    delete data.values.mealDeadlineMode;
+    delete data.values.mealDeadlineDaysBefore;
+    delete data.values.mealDeadlineTime;
+    window.localStorage.setItem(key, JSON.stringify({ ...draft, data: JSON.stringify(data) }));
+    cleanup();
+
+    renderWizard();
+    await waitFor(() =>
+      expect(document.querySelector<HTMLInputElement>('input[name="title_cs"]')!.value).toBe("Starý koncept"),
+    );
+    goToStep(F.steps.settings);
+    expect(modeRadio("SINGLE").checked).toBe(true);
+  });
+});

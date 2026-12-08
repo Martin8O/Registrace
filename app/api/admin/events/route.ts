@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminContext } from "@/app/api/_lib/guard";
 import { validationError } from "@/app/api/_lib/http";
 import { eventCreateWithRelationsSchema } from "@/lib/validation";
-import { createEvent, listAdminEvents, EventOwnershipError } from "@/modules/events";
+import {
+  createEvent,
+  listAdminEvents,
+  EventMealDeadlineInvalidError,
+  EventOwnershipError,
+} from "@/modules/events";
 
 // GET — events the caller may see (ADMIN: own; SUPER_ADMIN: all). Thin (inv. 8).
 export async function GET() {
@@ -29,6 +34,9 @@ export async function POST(req: NextRequest) {
     const { id } = await createEvent(result.data, guard.ctx);
     return NextResponse.json({ id }, { status: 201 });
   } catch (err) {
+    if (err instanceof EventMealDeadlineInvalidError) {
+      return NextResponse.json({ error: "meal_deadline_invalid" }, { status: 422 });
+    }
     if (err instanceof EventOwnershipError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

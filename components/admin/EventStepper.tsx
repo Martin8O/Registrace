@@ -15,6 +15,14 @@ import {
   writeNewEventDraft,
   type NewEventDraft,
 } from '@/lib/utils/newEventDraft'
+import {
+  dayMealDeadline,
+  isoDayMinus,
+  MEAL_DEADLINE_MODES,
+  type MealDeadlineModeValue,
+} from '@/lib/utils/mealDeadline'
+import { formatPragueDateTimeLocal } from '@/lib/utils/pragueTime'
+import { formatDeadlineDateTime } from '@/lib/utils/formatDate'
 import type {
   EventDateDTO,
   EventMealDTO,
@@ -51,6 +59,12 @@ type EventFormValues = {
   // Europe/Prague wall-clock "YYYY-MM-DDTHH:mm" (datetime-local). Empty → no
   // deadline. Converted to a UTC instant in the service.
   mealRegistrationDeadline?: string
+  // How the meal deadline is defined (M63a): one for the whole event (the field
+  // above), each day its own (perDayDeadlines state below), or "N days before
+  // each day at HH:MM" (the two fields after this one).
+  mealDeadlineMode: MealDeadlineModeValue
+  mealDeadlineDaysBefore?: number
+  mealDeadlineTime?: string
   status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
 }
 
@@ -172,6 +186,9 @@ const FIELD_STEP: Record<keyof EventFormValues, number> = {
   endDate: 1,
   maxRegistrations: 4,
   mealRegistrationDeadline: 4,
+  mealDeadlineMode: 4,
+  mealDeadlineDaysBefore: 4,
+  mealDeadlineTime: 4,
   status: 4,
 }
 
@@ -220,12 +237,9 @@ const ZERO_ROW: PricingRow = {
 
 const mealKey = (date: string, meal: MealType) => `${date}|${meal}`
 
-// Shift an ISO yyyy-mm-dd by n days (UTC), for the meal-deadline min bound.
-function isoMinusDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00.000Z`)
-  d.setUTCDate(d.getUTCDate() - n)
-  return d.toISOString().slice(0, 10)
-}
+// Shift an ISO yyyy-mm-dd by n days (UTC), for the meal-deadline min bound —
+// the same helper the deadline resolver uses.
+const isoMinusDays = isoDayMinus
 
 // ── Prefill the editable pricing/meal state from a stored event (draft edit) ──
 // A draft with no registrations is fully editable (§0 decision 1 revised): the
@@ -296,6 +310,20 @@ function initialMealPrices(
 }
 
 // Per-day availability only — the price moved to the event-wide list above.
+// PER_DAY deadlines of a stored event, as Prague wall-clock inputs keyed by day.
+// The dates carry the RESOLVED deadline, which in PER_DAY is the stored one.
+function initialPerDayDeadlines(
+  editData: EventStepperEditData | undefined,
+  mode: MealDeadlineModeValue | undefined,
+): Record<string, string> {
+  if (!editData || mode !== 'PER_DAY') return {}
+  const out: Record<string, string> = {}
+  for (const d of editData.dates) {
+    if (d.mealDeadline) out[d.date] = formatPragueDateTimeLocal(new Date(d.mealDeadline))
+  }
+  return out
+}
+
 function initialMealExcluded(editData?: EventStepperEditData): Record<string, boolean> {
   const out: Record<string, boolean> = {}
   if (!editData) return out
@@ -416,6 +444,12 @@ export default function EventStepper({
   const [mealTiers, setMealTiers] = useState<TierFlags>(() =>
     initialTierFlags(editData?.mealPricingTypes),
   )
+  // PER_DAY meal deadlines (M63a), Prague wall-clock "YYYY-MM-DDTHH:mm" keyed by
+  // the event day "YYYY-MM-DD"; an empty or missing entry = no deadline that day.
+  // Prefilled from the stored event's resolved per-day deadlines.
+  const [perDayDeadlines, setPerDayDeadlines] = useState<Record<string, string>>(() =>
+    initialPerDayDeadlines(editData, initial?.mealDeadlineMode),
+  )
 
   const {
     register,
@@ -448,6 +482,9 @@ export default function EventStepper({
       endDate: initial?.endDate ?? '',
       maxRegistrations: initial?.maxRegistrations,
       mealRegistrationDeadline: initial?.mealRegistrationDeadline ?? '',
+      mealDeadlineMode: initial?.mealDeadlineMode ?? 'SINGLE',
+      mealDeadlineDaysBefore: initial?.mealDeadlineDaysBefore,
+      mealDeadlineTime: initial?.mealDeadlineTime ?? '',
       status: initial?.status ?? 'DRAFT',
     },
   })
@@ -530,6 +567,8 @@ export default function EventStepper({
     if (name === 'startDate') return t('eventForm.errors.date')
     if (name === 'maxRegistrations') return t('eventForm.errors.maxRegistrations')
     if (name === 'mealRegistrationDeadline') return t('eventForm.errors.mealDeadline')
+    if (name === 'mealDeadlineDaysBefore') return t('eventForm.errors.mealDeadlineDaysBefore')
+    if (name === 'mealDeadlineTime') return t('eventForm.errors.mealDeadlineTime')
     return t('eventForm.errors.required')
   }
 
@@ -538,6 +577,7 @@ export default function EventStepper({
   function buildPayload(data: EventCreateInput) {
     return {
       ...data,
+      ...deadlinePayload(data),
       // What the event offers. Sent explicitly so the stored event records the
       // admin's actual choice; all three ticked writes exactly the set the
       // column already defaults to, which is what every event carried before.
@@ -597,6 +637,22 @@ export default function EventStepper({
     }
   }
 
+  // The meal-deadline part of a save (M63a): the mode, and only the values that
+  // mode uses. PER_DAY sends the event's CURRENT days only, so a day removed by
+  // shortening the dates in step 2 cannot linger and fail the save.
+  function deadlinePayload(data: EventCreateInput) {
+    const mode = data.mealDeadlineMode ?? 'SINGLE'
+    return {
+      mealDeadlineMode: mode,
+      mealDeadlineDaysBefore: mode === 'RELATIVE' ? data.mealDeadlineDaysBefore : undefined,
+      mealDeadlineTime: mode === 'RELATIVE' ? data.mealDeadlineTime : undefined,
+      mealDeadlinesPerDay:
+        mode === 'PER_DAY'
+          ? days.flatMap((d) => (perDayDeadlines[d.date] ? [{ date: d.date, deadline: perDayDeadlines[d.date]! }] : []))
+          : undefined,
+    }
+  }
+
   const onValid = async (data: EventCreateInput) => {
     setSubmitError(null)
     setSubmitting(true)
@@ -615,7 +671,10 @@ export default function EventStepper({
       if (!isEdit) {
         body = JSON.stringify(buildPayload(data))
       } else if (canEditRelations) {
-        body = JSON.stringify({ ...buildPayload(data), mealRegistrationDeadline: deadline })
+        body = JSON.stringify({
+          ...buildPayload(data),
+          mealRegistrationDeadline: data.mealDeadlineMode === 'SINGLE' ? deadline : '',
+        })
       } else {
         body = JSON.stringify({
           title_cs: data.title_cs,
@@ -626,7 +685,10 @@ export default function EventStepper({
           contactPhone: data.contactPhone ?? '',
           contactEmail: data.contactEmail,
           maxRegistrations: data.maxRegistrations,
-          mealRegistrationDeadline: deadline,
+          // The meal deadline stays editable on a locked event — all three modes
+          // (M63a); the server checks per-day values against the stored days.
+          ...deadlinePayload(data),
+          mealRegistrationDeadline: data.mealDeadlineMode === 'SINGLE' ? deadline : '',
           // Only a status the admin CHANGED is sent. The form holds the status
           // from when the page was opened; echoing it back on every save let a
           // form opened before another admin closed the event silently publish
@@ -658,6 +720,16 @@ export default function EventStepper({
         // work is still here — and, for a new event, kept in this browser too.
         setSubmitError(t('eventForm.errors.sessionExpired'))
         return
+      }
+      if (res.status === 422) {
+        const refusal = (await res.clone().json().catch(() => null)) as { error?: string } | null
+        if (refusal?.error === 'meal_deadline_invalid') {
+          // A per-day meal deadline the server refused (a day the event does not
+          // have, or outside its window) — say which setting, on its step.
+          setSubmitError(t('eventForm.errors.mealDeadlinePerDay'))
+          setStep(FIELD_STEP.mealDeadlineMode)
+          return
+        }
       }
       if (res.status === 409) {
         const refusal = (await res.json().catch(() => null)) as { error?: string } | null
@@ -703,6 +775,12 @@ export default function EventStepper({
       setStep(1)
       return
     }
+    // A per-day deadline outside its window is caught here, on its own step,
+    // rather than as a refusal from the server.
+    if (getValues('mealDeadlineMode') === 'PER_DAY' && perDayInvalid.size > 0) {
+      setStep(FIELD_STEP.mealDeadlineMode)
+      return
+    }
     if (forcePublish) {
       setStatusBeforePublish(getValues('status'))
       setValue('status', 'PUBLISHED')
@@ -743,6 +821,55 @@ export default function EventStepper({
   }
 
   const values = watch()
+  const deadlineMode = values.mealDeadlineMode ?? 'SINGLE'
+  // The "N days before" fields are hidden outside their mode, but the form would
+  // still validate what was left in them — a 9 typed there and then a switch to
+  // another mode blocked every save with no visible field to fix. Leaving the
+  // mode clears them.
+  useEffect(() => {
+    if (deadlineMode === 'RELATIVE') return
+    if (getValues('mealDeadlineDaysBefore') !== undefined) {
+      setValue('mealDeadlineDaysBefore', undefined, { shouldValidate: false })
+    }
+    if (getValues('mealDeadlineTime')) setValue('mealDeadlineTime', '', { shouldValidate: false })
+  }, [deadlineMode, getValues, setValue])
+  // RELATIVE: the first event day's resulting deadline, so the admin sees what
+  // "2 days before at 14:00" means on the calendar before saving.
+  const relativeExample = (() => {
+    if (deadlineMode !== 'RELATIVE' || days.length === 0) return null
+    const n = values.mealDeadlineDaysBefore
+    const time = values.mealDeadlineTime
+    if (n === undefined || Number.isNaN(n) || !time) return null
+    const first = days[0]!
+    const at = dayMealDeadline(
+      { mode: 'RELATIVE', single: null, daysBefore: n, time },
+      { date: first.date, mealDeadline: null },
+    )
+    if (!at) return null
+    return { day: locale === 'cs' ? first.label_cs : first.label_en, deadline: formatDeadlineDateTime(at.toISOString()) }
+  })()
+  // The review step's one line for the deadline, in the words of its mode.
+  const deadlineSummary = (() => {
+    if (deadlineMode === 'RELATIVE') {
+      return values.mealDeadlineDaysBefore !== undefined && values.mealDeadlineTime
+        ? t('eventForm.settings.relativeSummary', {
+            days: values.mealDeadlineDaysBefore,
+            time: values.mealDeadlineTime,
+          })
+        : t('eventForm.settings.noDeadline')
+    }
+    if (deadlineMode === 'PER_DAY') {
+      const set = days.filter((d) => perDayDeadlines[d.date])
+      return set.length > 0
+        ? set
+            .map((d) => `${locale === 'cs' ? d.label_cs : d.label_en}: ${perDayDeadlines[d.date]!.replace('T', ' ')}`)
+            .join('\n')
+        : t('eventForm.settings.noDeadline')
+    }
+    return values.mealRegistrationDeadline
+      ? values.mealRegistrationDeadline.replace('T', ' ')
+      : t('eventForm.settings.noDeadline')
+  })()
   const selectedCenter = sortedCenters.find((c) => c.id === values.centerId)
 
   // Everything the admin can type, as one string: stored as the create draft and
@@ -750,7 +877,19 @@ export default function EventStepper({
   // the comparison an empty field reads the same whether it holds '' or nothing:
   // registering the e-mail field turns its '' into undefined right after the
   // first render, which must not count as a change nobody made.
-  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers }
+  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers, perDayDeadlines }
+  // Per-day deadlines outside their window: not before a week ahead of the start,
+  // not after their own day (the server checks the same).
+  const perDayInvalid = new Set(
+    days
+      .filter((d) => {
+        const v = perDayDeadlines[d.date]
+        if (!v) return false
+        const day = v.slice(0, 10)
+        return day > d.date || (!!values.startDate && day < isoMinusDays(values.startDate, 7))
+      })
+      .map((d) => d.date),
+  )
   const snapshot = JSON.stringify(wizardState)
   const comparable = JSON.stringify(wizardState, (_key, v: unknown) => (v === '' ? undefined : v))
   const [pristineSnapshot] = useState(snapshot)
@@ -765,6 +904,7 @@ export default function EventStepper({
       mealExcluded: Record<string, boolean>
       participationTiers: TierFlags
       mealTiers: TierFlags
+      perDayDeadlines?: Record<string, string>
     }
     reset(d.values)
     setPricingRules(d.pricingRules)
@@ -772,6 +912,7 @@ export default function EventStepper({
     setMealExcluded(d.mealExcluded)
     setParticipationTiers(d.participationTiers)
     setMealTiers(d.mealTiers)
+    setPerDayDeadlines(d.perDayDeadlines ?? {})
   }
 
   // Bring back a stored new-event draft once, after hydration (storage is
@@ -786,7 +927,21 @@ export default function EventStepper({
         // be missing) and fills what is missing from its defaults; a field that
         // IS there must be of its default's kind. Everything else is rendered as
         // stored and must have the fresh state's shape.
-        const restored = JSON.parse(stored.data) as Record<string, unknown> | null
+        // A draft written before per-day meal deadlines existed (M63a) has no
+        // such map; it gets an empty one rather than being thrown away.
+        // Its values likewise get the SINGLE mode it was written under.
+        const parsed = JSON.parse(stored.data) as Record<string, unknown> | null
+        const parsedValues = parsed?.values
+        const restored: Record<string, unknown> | null = parsed
+          ? {
+              perDayDeadlines: {},
+              ...parsed,
+              values:
+                parsedValues && typeof parsedValues === 'object' && !Array.isArray(parsedValues)
+                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', ...parsedValues }
+                  : parsedValues,
+            }
+          : null
         const fresh = JSON.parse(pristineSnapshot) as Record<string, unknown>
         const freshValues = (fresh.values ?? {}) as Record<string, unknown>
         const restoredValues = restored?.values as Record<string, unknown> | undefined
@@ -801,7 +956,7 @@ export default function EventStepper({
         ) {
           throw new Error('draft shape')
         }
-        applySnapshot(stored.data)
+        applySnapshot(JSON.stringify(restored))
         ownsDraft.current = true
         setStep(Math.min(Math.max(0, stored.step), STEP_KEYS.length - 1))
         setRestoredAt(stored.savedAt)
@@ -1395,36 +1550,141 @@ export default function EventStepper({
             </TextField>
           </div>
 
-          {/* Meal-ordering deadline (optional). Prague wall-clock; min = a week
-              before the start, max = the end day (the engine stores UTC). */}
-          <TextField
-            label={t('eventForm.fields.mealRegistrationDeadline')}
-            error={fieldError('mealRegistrationDeadline')}
-          >
-            <input
-              type="datetime-local"
-              className="bdc-input"
-              min={startDate ? `${isoMinusDays(startDate, 7)}T00:00` : undefined}
-              max={endDate ? `${endDate}T23:59` : undefined}
-              {...register('mealRegistrationDeadline', {
-                setValueAs: (v) => (v === '' || v == null ? undefined : v),
-              })}
-            />
-            {watch('mealRegistrationDeadline') ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setValue('mealRegistrationDeadline', '', { shouldValidate: false })
-                }
-                className="mt-2 text-sm font-medium text-danger-600 hover:text-danger-700"
+          {/* Meal-ordering deadline (optional, M63a: three ways to set it).
+              Prague wall-clock throughout; the server stores UTC. */}
+          <div className="space-y-4 rounded-xl border border-neutral-200 bg-stone-50 p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-neutral-900">
+                {t('eventForm.fields.mealDeadlineMode')}
+              </h3>
+              <div className="mt-3 flex flex-col gap-2">
+                {MEAL_DEADLINE_MODES.map((mode) => (
+                  <label key={mode} className="flex cursor-pointer items-start gap-2 text-sm text-neutral-800">
+                    <input
+                      type="radio"
+                      value={mode}
+                      className="mt-0.5 h-4 w-4 accent-primary-600"
+                      {...register('mealDeadlineMode')}
+                    />
+                    <span>
+                      <span className="font-medium">{t(`eventForm.settings.mode.${mode}`)}</span>
+                      <span className="block text-xs text-neutral-500">
+                        {t(`eventForm.settings.modeNote.${mode}`)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {deadlineMode === 'SINGLE' && (
+              <TextField
+                label={t('eventForm.fields.mealRegistrationDeadline')}
+                error={fieldError('mealRegistrationDeadline')}
               >
-                {t('eventForm.settings.clearDeadline')}
-              </button>
-            ) : null}
-            <p className="mt-1 text-xs text-neutral-500">
-              {t('eventForm.settings.mealDeadlineNote')}
-            </p>
-          </TextField>
+                <input
+                  type="datetime-local"
+                  className="bdc-input"
+                  min={startDate ? `${isoMinusDays(startDate, 7)}T00:00` : undefined}
+                  max={endDate ? `${endDate}T23:59` : undefined}
+                  {...register('mealRegistrationDeadline', {
+                    setValueAs: (v) => (v === '' || v == null ? undefined : v),
+                  })}
+                />
+                {watch('mealRegistrationDeadline') ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue('mealRegistrationDeadline', '', { shouldValidate: false })
+                    }
+                    className="mt-2 text-sm font-medium text-danger-600 hover:text-danger-700"
+                  >
+                    {t('eventForm.settings.clearDeadline')}
+                  </button>
+                ) : null}
+                <p className="mt-1 text-xs text-neutral-500">
+                  {t('eventForm.settings.mealDeadlineNote')}
+                </p>
+              </TextField>
+            )}
+
+            {deadlineMode === 'RELATIVE' && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <TextField
+                    label={t('eventForm.fields.mealDeadlineDaysBefore')}
+                    error={fieldError('mealDeadlineDaysBefore')}
+                  >
+                    <input
+                      type="number"
+                      min={0}
+                      max={7}
+                      className="bdc-input"
+                      {...register('mealDeadlineDaysBefore', {
+                        setValueAs: (v) => (v === '' || v == null ? undefined : Number(v)),
+                      })}
+                    />
+                  </TextField>
+                  <TextField
+                    label={t('eventForm.fields.mealDeadlineTime')}
+                    error={fieldError('mealDeadlineTime')}
+                  >
+                    <input type="time" className="bdc-input" {...register('mealDeadlineTime')} />
+                  </TextField>
+                </div>
+                <p className="text-xs text-neutral-500">{t('eventForm.settings.relativeNote')}</p>
+                {relativeExample && (
+                  <p className="text-sm text-neutral-700">
+                    {t('eventForm.settings.relativeExample', relativeExample)}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {deadlineMode === 'PER_DAY' && (
+              <div className="space-y-3">
+                <p className="text-xs text-neutral-500">{t('eventForm.settings.perDayNote')}</p>
+                {days.length === 0 ? (
+                  <p className="text-sm text-neutral-500">{t('eventForm.meals.noDates')}</p>
+                ) : (
+                  days.map((d) => (
+                    <div key={d.date} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[10rem_1fr_auto]">
+                      <span className="text-sm font-medium text-neutral-700">
+                        {locale === 'cs' ? d.label_cs : d.label_en}
+                      </span>
+                      <input
+                        type="datetime-local"
+                        aria-label={`${t('eventForm.fields.mealRegistrationDeadline')} — ${locale === 'cs' ? d.label_cs : d.label_en}`}
+                        className="bdc-input"
+                        min={startDate ? `${isoMinusDays(startDate, 7)}T00:00` : undefined}
+                        max={`${d.date}T23:59`}
+                        value={perDayDeadlines[d.date] ?? ''}
+                        onChange={(e) =>
+                          setPerDayDeadlines((cur) => ({ ...cur, [d.date]: e.target.value }))
+                        }
+                      />
+                      {perDayDeadlines[d.date] ? (
+                        <button
+                          type="button"
+                          onClick={() => setPerDayDeadlines((cur) => ({ ...cur, [d.date]: '' }))}
+                          className="text-sm font-medium text-danger-600 hover:text-danger-700"
+                        >
+                          {t('eventForm.settings.clearDeadline')}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-neutral-400">{t('eventForm.settings.noDeadline')}</span>
+                      )}
+                      {perDayInvalid.has(d.date) && (
+                        <p className="text-sm text-danger-600 sm:col-span-3">
+                          {t('eventForm.errors.mealDeadlinePerDay')}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -1463,11 +1723,7 @@ export default function EventStepper({
             )}
             <PreviewRow
               label={t('eventForm.fields.mealRegistrationDeadline')}
-              value={
-                values.mealRegistrationDeadline
-                  ? values.mealRegistrationDeadline.replace('T', ' ')
-                  : t('eventForm.settings.noDeadline')
-              }
+              value={deadlineSummary}
             />
           </PreviewBlock>
 

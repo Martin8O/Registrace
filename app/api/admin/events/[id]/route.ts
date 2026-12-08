@@ -9,6 +9,7 @@ import {
   EventOwnershipError,
   EventEndedError,
   EventStatusTransitionError,
+  EventMealDeadlineInvalidError,
 } from "@/modules/events";
 
 // GET — load one event for editing, ownership-scoped (ADMIN: own only). Missing
@@ -48,6 +49,9 @@ export async function PUT(
     await updateEvent(id, result.data, guard.ctx);
     return NextResponse.json({ data: { id } });
   } catch (err) {
+    if (err instanceof EventMealDeadlineInvalidError) {
+      return NextResponse.json({ error: "meal_deadline_invalid" }, { status: 422 });
+    }
     if (err instanceof EventOwnershipError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

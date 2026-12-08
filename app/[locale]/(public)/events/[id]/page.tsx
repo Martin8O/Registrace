@@ -57,9 +57,16 @@ export async function generateMetadata({
   // at all — and subtitle_* is a field the admin wizard cannot fill, so a card
   // line built on it would appear for seeded events and never for real ones.
   // Everything a registrant needs is on the page, one click away.
-  const description = event.mealRegistrationDeadline
-    ? `${tEvent('mealDeadline')} ${formatDeadlineDateTime(event.mealRegistrationDeadline)}`
-    : tMeta('description')
+  // With a deadline per day (M63a) one date would be wrong for every other day,
+  // so the card only says that ordering closes day by day — no admin text either.
+  const description =
+    event.mealDeadlineMode !== 'SINGLE'
+      ? event.dates.some((d) => d.mealDeadline)
+        ? tEvent('mealDeadlineByDay')
+        : tMeta('description')
+      : event.mealRegistrationDeadline
+        ? `${tEvent('mealDeadline')} ${formatDeadlineDateTime(event.mealRegistrationDeadline)}`
+        : tMeta('description')
 
   const siteName = tMeta('siteName')
   const path = `/${locale}/events/${id}`
@@ -108,6 +115,11 @@ export default async function EventPage({
   const description = locale === 'cs' ? event.description_cs : event.description_en
   const centerName = locale === 'cs' ? event.center.name_cs : event.center.name_en
   const dateRange = formatDateRangeShort(event.startDate, event.endDate)
+  // Days that serve a meal and carry a deadline, in calendar order (M63a).
+  const dayDeadlines = event.dates
+    .filter((d) => d.mealDeadline && event.meals.some((m) => m.eventDateId === d.id && !m.isClosed))
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((d) => ({ ...d, deadline: d.mealDeadline as string }))
 
   // Contact details are language-neutral (one name, one number, one address for
   // both locales), so they are built here rather than picked per locale like the
@@ -196,7 +208,7 @@ export default async function EventPage({
           so this hangs off nothing and the spacing holds in all four cases.
           The string is the SAME one the link preview's description carries,
           from the same formatter. */}
-      {event.mealRegistrationDeadline !== null && (
+      {event.mealDeadlineMode === 'SINGLE' && event.mealRegistrationDeadline !== null && (
         <div className="mt-6">
           <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">
             {t('mealDeadline')}
@@ -204,6 +216,25 @@ export default async function EventPage({
           <p className="mt-1.5 text-neutral-600">
             {formatDeadlineDateTime(event.mealRegistrationDeadline)}
           </p>
+        </div>
+      )}
+
+      {/* A deadline per day (M63a, per-day or "N days before"): every day that
+          serves a meal and has a deadline, with that day's cut-off — the same
+          resolved instants the form closes on, from the same formatter. */}
+      {event.mealDeadlineMode !== 'SINGLE' && dayDeadlines.length > 0 && (
+        <div className="mt-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">
+            {t('mealDeadlineByDay')}
+          </p>
+          <ul className="mt-1.5 space-y-0.5 text-neutral-600">
+            {dayDeadlines.map((d) => (
+              <li key={d.id}>
+                {pickLocale(locale, d.label_cs, d.label_en)}: {t('mealDeadlineDayUntil')}{' '}
+                {formatDeadlineDateTime(d.deadline)}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

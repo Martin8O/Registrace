@@ -94,7 +94,9 @@
       "close": "Zavřít"
     },
     "add_another_participant": "Přidat dalšího účastníka",
-    "center_placeholder": "— vyberte své centrum —"
+    "center_placeholder": "— vyberte své centrum —",
+    "meals_closed_days_notice": "Jídla na tyto dny už objednat nejde (uzávěrka proběhla): {days}.",
+    "success_meals_dropped": "Uzávěrka objednávek jídla pro některý den proběhla dřív, než jste formulář odeslali. Jídla na ten den proto v registraci nejsou a cena je o ně nižší, než ukazoval formulář."
   },
   "meta": {
     "siteName": "Registrace na akce BDC",
@@ -149,7 +151,9 @@
     },
     "registrationFormPlaceholder": "Registrační formulář — připravuje se",
     "full": "Akce je plně obsazená.",
-    "fullNote": "Další registrace už nejsou možné. Pokud se místo uvolní, formulář se tu znovu objeví."
+    "fullNote": "Další registrace už nejsou možné. Pokud se místo uvolní, formulář se tu znovu objeví.",
+    "mealDeadlineByDay": "Přihlášení ke stravě se uzavírá po dnech",
+    "mealDeadlineDayUntil": "do"
   },
   "admin": {
     "brand": "Administrace",
@@ -408,7 +412,10 @@
         "price": "Cena",
         "mealLabelCs": "Označení (CZ)",
         "mealLabelEn": "Označení (EN)",
-        "isClosed": "Uzavřeno"
+        "isClosed": "Uzavřeno",
+        "mealDeadlineMode": "Uzávěrka objednávek jídla",
+        "mealDeadlineDaysBefore": "Kolik dní předem",
+        "mealDeadlineTime": "V kolik hodin"
       },
       "schedule": {
         "eventDays": "Dny akce",
@@ -434,7 +441,21 @@
       "settings": {
         "mealDeadlineNote": "Po tomto termínu už nepůjde u akce objednat jídlo (účast a ubytování zůstávají otevřené). Nepovinné — bez termínu (prázdné pole) je registrace na jídlo bez časového omezení. Čas je v českém čase (automaticky SELČ/SEČ).",
         "clearDeadline": "Vymazat termín",
-        "noDeadline": "Bez termínu"
+        "noDeadline": "Bez termínu",
+        "mode": {
+          "SINGLE": "Jedna uzávěrka pro celou akci",
+          "PER_DAY": "Každý den zvlášť",
+          "RELATIVE": "Stejný předstih pro všechny dny"
+        },
+        "modeNote": {
+          "SINGLE": "Po jednom termínu se zavřou jídla na všechny dny najednou.",
+          "PER_DAY": "U každého dne zvolíte vlastní datum a čas; den bez termínu má objednávky otevřené.",
+          "RELATIVE": "Např. 2 dny před každým dnem ve 14:00 — kuchaři tak znají počty na každý den zvlášť."
+        },
+        "perDayNote": "Po termínu dne už nepůjde objednat jídla na ten den (ostatní dny zůstávají otevřené). Termín může být nejdřív týden před začátkem akce a nejpozději v daný den. Čas je v českém čase.",
+        "relativeNote": "Jídla na každý den půjde objednat jen do zvoleného času tolik dní předem (0 = v ten samý den). Čas je v českém čase.",
+        "relativeExample": "Například jídla na den {day} půjde objednat do {deadline}.",
+        "relativeSummary": "{days, plural, =0 {V ten samý den} one {# den před každým dnem} few {# dny před každým dnem} other {# dní před každým dnem}} v {time}"
       },
       "meals": {
         "intro": "Ceník jídla se zadává jednou pro celou akci. U jednotlivých dnů pak vyřaďte jídlo, které se nepodává — tím se určí počáteční a koncové jídlo akce.",
@@ -472,7 +493,10 @@
         "forbidden": "Nemáte oprávnění vytvářet akce pro toto centrum.",
         "submitFailed": "Uložení se nezdařilo. Zkuste to prosím znovu.",
         "eventEnded": "Akce už skončila, proto ji nelze upravit. Registrace u ní upravovat můžete dál.",
-        "unpublishRefused": "Akci, na kterou se už někdo přihlásil, nelze vrátit do konceptu — zmizela by lidem, kteří na ni mají odkaz."
+        "unpublishRefused": "Akci, na kterou se už někdo přihlásil, nelze vrátit do konceptu — zmizela by lidem, kteří na ni mají odkaz.",
+        "mealDeadlineDaysBefore": "Zadejte počet dní 0 až 7.",
+        "mealDeadlineTime": "Zadejte čas.",
+        "mealDeadlinePerDay": "Termín dne musí být nejdřív týden před začátkem akce a nejpozději v daný den."
       },
       "endedNote": "Tato akce už skončila (ve 20:00 v poslední den), proto je jen ke čtení. Registrace u ní upravovat můžete dál — třeba nastavit Zaplaceno.",
       "endedRegistrations": "Registrace akce"
@@ -589,7 +613,8 @@
       "resendNeedsSave": "Nejdřív uložte změny — potvrzení vždy posílá uloženou verzi registrace.",
       "leaveWarning": "Máte neuložené změny. Opravdu odejít?",
       "priceFailed": "Cenu se nepodařilo spočítat.",
-      "priceRetry": "Spočítat znovu"
+      "priceRetry": "Spočítat znovu",
+      "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro tyto dny: {days}. Jídla můžete přesto upravit — o změně dejte vědět kuchyni."
     },
     "centers": {
       "title": "Centra",
@@ -911,10 +936,17 @@
               "h": "Uzávěrka objednávek jídla"
             },
             {
-              "p": "V kroku Nastavení je to pole <i>Možnost registrovat se na jídlo do</i>. Nepovinné. Když ho vyplníš, po tomto okamžiku už si <b>nikdo neobjedná jídlo</b>, ale <b>účast a ubytování zůstávají otevřené</b>. Je to termín pro kuchyni, ne konec registrací. Zadává se v českém čase. Nejdřív týden před začátkem, nejpozději v den konce akce. Prázdné pole znamená bez omezení."
+              "p": "V kroku Nastavení vybereš, <b>jak se uzávěrka určí</b>. Je nepovinná. Po uzávěrce si <b>nikdo neobjedná jídlo</b> na dotčené dny, ale <b>účast a ubytování zůstávají otevřené</b>. Je to termín pro kuchyni, ne konec registrací. Vše se zadává v českém čase:"
             },
             {
-              "p": "Uzávěrka je vidět i <b>na veřejné stránce akce</b> a v náhledu sdíleného odkazu, takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce."
+              "ul": [
+                "<b>Jedna uzávěrka pro celou akci</b> — po jednom termínu se zavřou jídla na všechny dny najednou. Nejdřív týden před začátkem, nejpozději v den konce akce; prázdné pole znamená bez omezení.",
+                "<b>Každý den zvlášť</b> — u každého dne vlastní datum a čas (nejdřív týden před začátkem, nejpozději v ten den). Den bez termínu má objednávky otevřené.",
+                "<b>Stejný předstih pro všechny dny</b> — např. 2 dny před každým dnem ve 14:00. Hodí se pro delší kurzy, kdy kuchaři potřebují počty na každý den, ne už před začátkem akce."
+              ]
+            },
+            {
+              "p": "Uzávěrka je vidět i <b>na veřejné stránce akce</b> (u uzávěrky po dnech seznam dnů s jejich termíny) a v náhledu sdíleného odkazu, takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce. Ve formuláři zmizí jen jídla dnů, jejichž uzávěrka proběhla; ostatní dny jdou objednat dál."
             },
             {
               "p": "Kolik čeho uvařit zjistíš u konkrétní akce, viz návod <b>Seznam, statistiky a export</b>."

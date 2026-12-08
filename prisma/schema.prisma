@@ -53,6 +53,17 @@ enum MealCategory {
   VEGETARIAN
 }
 
+// How an event's meal-ordering deadline is defined (M63a). SINGLE = one instant
+// for the whole event (Event.mealRegistrationDeadline, the pre-M63 behaviour);
+// PER_DAY = each day its own instant (EventDate.mealDeadline, empty = none);
+// RELATIVE = "N days before each day at HH:MM" Prague wall-clock. Every reader
+// resolves a day's deadline through lib/utils/mealDeadline.ts.
+enum MealDeadlineMode {
+  SINGLE
+  PER_DAY
+  RELATIVE
+}
+
 enum RegistrationStatus {
   REGISTERED
   CANCELLED
@@ -126,6 +137,13 @@ model Event {
   // (participation/accommodation stay open). Stored UTC; entered/displayed as
   // Europe/Prague wall-clock (invariant 11 — handles SELČ/SEČ automatically).
   mealRegistrationDeadline DateTime?
+  // Which of the three deadline definitions applies (M63a). Every event created
+  // before M63 is SINGLE, so its one deadline keeps working unchanged.
+  mealDeadlineMode       MealDeadlineMode @default(SINGLE)
+  // RELATIVE only: how many days before each event day, and at what Prague
+  // wall-clock time ("HH:MM"), that day's meals stop being orderable.
+  mealDeadlineDaysBefore Int?
+  mealDeadlineTime       String?
   // Human-readable registration-number support. `numberPrefix` = frozen YYEEE
   // (event's year + its per-year ordinal, e.g. "26002"); `registrationSeq` is an
   // atomically-incremented per-event registrant counter. A registration's full
@@ -166,6 +184,10 @@ model EventDate {
   label_cs  String
   label_en  String
   sortOrder Int      @default(0)
+  // PER_DAY meal deadlines only (M63a): after this instant (UTC) this day's meals
+  // can no longer be ordered. Null = no deadline for this day. Ignored in the
+  // other modes.
+  mealDeadline DateTime?
 
   event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
   mealSlots      EventMeal[]

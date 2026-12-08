@@ -9,6 +9,12 @@ import { prisma } from "@/lib/db";
 import { calculatePricing, participationByDay } from "@/modules/pricing";
 import { resolveMealPrice, effectiveMealPricingType } from "@/lib/utils/mealPrice";
 import { getAvailableMealIds } from "@/lib/utils/mealAvailability";
+import {
+  dayMealDeadline,
+  isDeadlinePassed,
+  mealDeadlineConfigOf,
+  withMealDeadlines,
+} from "@/lib/utils/mealDeadline";
 import { checkStayOrder, STAY_RULE_MESSAGES, type StayRuleViolation } from "@/lib/utils/stayRules";
 import {
   isPubliclyVisible,
@@ -126,6 +132,11 @@ export type SubmitResult = {
   // name: the honeypot's fake success, and legacy rows predating the numbering.
   registrationNumber: string | null;
   confirmationSent: boolean;
+  // True when a meal the registrant ticked was dropped because its day's
+  // ordering deadline passed between opening the form and sending it (M63a), so
+  // the success panel can say the stored price is lower than the one shown.
+  // Absent on the honeypot and replay paths, which priced nothing new.
+  mealsDropped?: boolean;
 };
 
 const HONEYPOT_SENTINEL = "bot-detected";
@@ -225,16 +236,26 @@ export async function submitRegistration(
   // ParticipantMeal has @@unique([participantId, eventMealId]).
   const mealById = new Map(event.meals.map((m) => [m.id, m]));
 
-  // Meal-ordering deadline (server-authoritative): once it has passed, no meals
-  // may be booked for this event. Strip every participant's meal selection so the
-  // pricing, persisted ParticipantMeal rows, and email all agree (the public form
-  // also disables the checkboxes, but the server is the gate).
-  const mealsClosed =
-    event.mealRegistrationDeadline !== null &&
-    Date.now() >= event.mealRegistrationDeadline.getTime();
+  // Meal-ordering deadline (server-authoritative), per DAY since M63a: a meal
+  // whose day's deadline has passed is stripped from every participant's
+  // selection, so the pricing, persisted ParticipantMeal rows and email all agree
+  // (the public form also hides those days, but the server is the gate). In the
+  // SINGLE mode every day shares one deadline — exactly the old all-or-nothing.
+  // The day's deadline comes from the one resolver the event DTO uses.
+  const deadlineConfig = mealDeadlineConfigOf(event);
+  const nowMs = Date.now();
+  const closedDayIds = new Set(
+    event.dates.filter((d) => isDeadlinePassed(dayMealDeadline(deadlineConfig, d), nowMs)).map((d) => d.id),
+  );
+  const isMealOrderable = (mealId: string) => {
+    const meal = mealById.get(mealId);
+    return meal === undefined || !closedDayIds.has(meal.eventDateId);
+  };
+  const mealsDropped = input.participants.some((p) => !p.mealIds.every(isMealOrderable));
   const participantsInput = input.participants.map((p) => ({
     ...p,
-    mealIds: mealsClosed ? [] : p.mealIds,
+    // Unknown ids are left for the check below, which drops them as before.
+    mealIds: p.mealIds.filter(isMealOrderable),
     // The tier that prices THIS person's meals, resolved once here so the engine,
     // the stored participant row and every per-meal price snapshot cannot drift
     // apart. A payload that carries no meal tier predates M40, when one tier
@@ -480,7 +501,7 @@ export async function submitRegistration(
     console.error(`[registrations] confirmation email failed for ${registrationId}: ${email.error}`);
   }
 
-  return { registrationId, registrationNumber, confirmationSent: email.sent };
+  return { registrationId, registrationNumber, confirmationSent: email.sent, mealsDropped };
 }
 
 // Duck-typed P2002 check — avoids importing generated-client error classes.
@@ -655,7 +676,8 @@ export type AdminRegistrationDetailDTO = {
   // and the row's updatedAt — the token the save is guarded by.
   arrivalDateId: string;
   departureDateId: string;
-  eventDates: { id: string; date: string; label_cs: string; label_en: string; sortOrder: number }[];
+  // Each day carries its RESOLVED meal deadline (M63a, lib/utils/mealDeadline).
+  eventDates: { id: string; date: string; label_cs: string; label_en: string; sortOrder: number; mealDeadline: string | null }[];
   eventMealDeadline: string | null;
   totalPrice: number;
   updatedAt: string;
@@ -784,13 +806,17 @@ export async function getRegistrationForDetail(
     eventMealPricingTypes: r.event.mealPricingTypes,
     arrivalDateId: r.arrivalDateId,
     departureDateId: r.departureDateId,
-    eventDates: r.event.dates.map((d) => ({
-      id: d.id,
-      date: d.date.toISOString().slice(0, 10),
-      label_cs: d.label_cs,
-      label_en: d.label_en,
-      sortOrder: d.sortOrder,
-    })),
+    eventDates: withMealDeadlines(
+      mealDeadlineConfigOf(r.event),
+      r.event.dates.map((d) => ({
+        id: d.id,
+        date: d.date.toISOString().slice(0, 10),
+        label_cs: d.label_cs,
+        label_en: d.label_en,
+        sortOrder: d.sortOrder,
+        mealDeadline: d.mealDeadline,
+      })),
+    ),
     eventMealDeadline: r.event.mealRegistrationDeadline?.toISOString() ?? null,
     totalPrice: r.totalPrice,
     updatedAt: r.updatedAt.toISOString(),
@@ -944,11 +970,14 @@ async function loadRegistrationForFullEdit(id: string) {
           centerId: true,
           maxRegistrations: true,
           mealRegistrationDeadline: true,
+          mealDeadlineMode: true,
+          mealDeadlineDaysBefore: true,
+          mealDeadlineTime: true,
           participationPricingTypes: true,
           mealPricingTypes: true,
           dates: {
             orderBy: { sortOrder: "asc" },
-            select: { id: true, date: true, sortOrder: true, label_cs: true, label_en: true },
+            select: { id: true, date: true, sortOrder: true, label_cs: true, label_en: true, mealDeadline: true },
           },
           meals: {
             select: { id: true, eventDateId: true, mealType: true, price: true, isClosed: true },
@@ -1163,8 +1192,10 @@ async function prepareFullUpdate(
     participants,
     removed,
     totalPrice: priced.totalPrice,
-    mealDeadlinePassed:
-      ev.mealRegistrationDeadline !== null && Date.now() >= ev.mealRegistrationDeadline.getTime(),
+    // Whether ANY day's deadline has passed (per day since M63a; in the SINGLE
+    // mode all days share one). The admin may still book (D1) — this only
+    // tells the editor to say so.
+    mealDeadlinePassed: ev.dates.some((d) => isDeadlinePassed(dayMealDeadline(mealDeadlineConfigOf(ev), d))),
     hasAccommodation: input.hasAccommodation && ev.dates.length > 1,
   };
 }

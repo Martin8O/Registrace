@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-568%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-607%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -247,7 +247,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 568 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 607 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -670,7 +670,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **568 Vitest tests** across 40 files, with **no database required**:
+`npm test` runs **607 Vitest tests** across 41 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -692,17 +692,23 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 - **Stay rules** (6) — the three stay-order rules (departure never before arrival; a same-day
   stay never arrives in the evening; leaving after breakfast on the same day needs a morning
   arrival), one shared definition for the public submit and the admin full edit.
-- **Event configuration** (13) — that an event's two tier sets must each be non-empty and contain
+- **Meal deadline per day** (11) — the one resolver of a day's meal-ordering deadline in its three
+  modes (one for the whole event, each day its own, "N days before each day at HH:MM"), the
+  Prague wall-clock converted exactly inside the hour around both DST switches, and an event row
+  read without a mode resolving as the single deadline every older event has.
+- **Event configuration** (18) — that an event's two tier sets must each be non-empty and contain
   the standard tier, and that neither price list may quote a tier the event does not offer —
   each list checked against its own set, never the other's. Plus the contact phone: digits with an
   optional leading `+` and the usual separators (spaces, `-`, `/`, `.`, brackets), nine to fifteen digits — free text is refused, a number
-  pasted with non-breaking spaces is not.
+  pasted with non-breaking spaces is not. Plus the deadline modes: "N days before" needs both its
+  number and its time, a per-day deadline must lie between a week before the start and its own
+  day, and a leftover single deadline does not block the other modes.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
   one past the highest issued for the event's year, so a draft moved to another year cannot make
   the next create re-issue a taken prefix (it used to fail on the unique index on every retry);
   a new year starts at `001`; a collision with a concurrent create is retried once with a fresh
   prefix, and only a unique collision is.
-- **Submit service** (29) — control-flow with a **mocked Prisma** (`vi.mock('@/lib/db')`) while
+- **Submit service** (33) — control-flow with a **mocked Prisma** (`vi.mock('@/lib/db')`) while
   keeping the real engine, so `totalPrice` is asserted end-to-end; plus the two tiers pricing
   the two halves independently, both being persisted, each meal snapshotted at the meal tier's
   price, a tier the event does not offer being refused before anything is written, and both
@@ -714,7 +720,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   pin the "fully booked" check the event page shows instead of the form: it counts exactly the
   live registrations the submit counts, so the page never offers a form the submit refuses.
   Two more pin that a one-day event stores no accommodation whatever the payload claims, while a
-  longer one keeps the registrant's choice.
+  longer one keeps the registrant's choice. Four more pin the meal deadline per day: only the
+  meals of a day whose deadline has passed are dropped (and the result says so), a day without a
+  deadline stays orderable, and a passed single deadline still drops every meal.
 - **Admin full edit** (48) — the registration team's on-site fix of a stored booking: a family
   member removed (soft-deleted, the total drops by exactly their price, their meal rows kept for
   the audit), a person added, meals swapped, the stay moved, accommodation and early departure,
@@ -765,8 +773,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   the opposite of the truth — on the one surface the guest keeps. The test asserts the *absence*
   of a send rather than a thrown error, because reporting the send as failed afterwards would
   look the same from the outside and would still have delivered the mail.
-- **Link previews** (8 + 2) — what a shared event link shows in a chat. The card carries the
-  centre, the event's name and its dates, and the meal cut-off as its description; a **draft or
+- **Link previews** (9 + 2) — what a shared event link shows in a chat. The card carries the
+  centre, the event's name and its dates, and the meal cut-off as its description (or, with a
+  deadline per day, only that ordering closes day by day); a **draft or
   finished** event gets the neutral site card instead, with its name absent from the whole
   response. Both halves are checked, because the metadata and the card image are two separate
   reads and the gate has to hold in each: the image is where a leak would be hardest to notice,
@@ -817,7 +826,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (28 + 50 + 39 + 5 + 3 + 3) — the two islands that move money, rendered for real in
+- **Component rendering** (34 + 52 + 44 + 5 + 3 + 3) — the two islands that move money, rendered for real in
   jsdom with the actual locale file as messages (so a missing key fails here rather than showing
   a raw key to a registrant). The public form: which tier selector each of the four offer-variants
   renders, meal labels priced from the **meal** tier and repainted by it and by age but never by
@@ -918,7 +927,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   form row and the breakdown's total — because the stay half is a daily rate AND a rate per
   night, and naming only one of them is how 400 CZK ended up under a heading that never
   mentioned nights.
-- **Event edit lock** (14) — that an event stops accepting relation edits the moment anything
+- **Event edit lock** (19) — that an event stops accepting relation edits the moment anything
   references it (a DRAFT with a registration is as locked as a published one — the lock is not
   about publishing), and that neither tier set is ever written by the scalar path. This is what
   makes a stranded tier unreachable through the product, and it used to be argued only in a
@@ -926,7 +935,11 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   guards on the event itself: an event that is over refuses every write (the wizard's save and
   the status endpoint alike) with nothing written or audited, while one closed by hand before its
   end can still be published again; and a live event cannot go back to draft once anyone has
-  registered, while one nobody registered for can.
+  registered, while one nobody registered for can. Five more pin the meal deadline on a locked
+  event, whose save carries no dates: per-day values are written onto the stored days in one
+  transaction with the event row, only the days that change, a switch of mode clears the old
+  values, a day the event does not have is refused with nothing written, and a tab without a
+  mode cannot plant a single deadline under the per-day one.
 - **Admin gate** (10 + 6) — that the admin panel does not depend on `proxy.ts` alone. Its matcher
   skips every path containing a dot and `[locale]` accepts any string, so `/a.b/admin/help`
   reached a page that had no check of its own and rendered for anyone. Pinned: an unknown locale

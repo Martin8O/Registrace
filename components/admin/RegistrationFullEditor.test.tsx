@@ -233,6 +233,21 @@ describe("the stored registration, shown as it is", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
+  it("per-day deadlines (M63a): the notice names only the closed days", () => {
+    const dates = DATES.map((d, i) => ({ ...d, mealDeadline: i === 0 ? "2020-01-01T00:00:00.000Z" : "2099-01-01T00:00:00.000Z" }));
+    renderEditor(data({ event: { dates } }));
+    expect(screen.queryByText(RD.deadlinePassed)).toBeNull();
+    const notice = screen.getByText(/Uzávěrka objednávek stravy už proběhla pro tyto dny/);
+    expect(notice.textContent).toContain(DATES[0]!.label_cs);
+    expect(notice.textContent).not.toContain(DATES[1]!.label_cs);
+  });
+
+  it("per-day deadlines all in the past read as the plain notice", () => {
+    const dates = DATES.map((d) => ({ ...d, mealDeadline: "2020-01-01T00:00:00.000Z" }));
+    renderEditor(data({ event: { dates } }));
+    expect(screen.getByText(RD.deadlinePassed)).toBeTruthy();
+  });
+
   it("after the meal deadline: a notice, and the meals stay editable", () => {
     renderEditor(data({ event: { mealDeadline: "2020-01-01T00:00:00.000Z" } }));
     expect(screen.getByText(RD.deadlinePassed)).toBeTruthy();
