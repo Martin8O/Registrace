@@ -11,6 +11,7 @@ import { resolveMealPrice, effectiveMealPricingType } from "@/lib/utils/mealPric
 import { getAvailableMealIds } from "@/lib/utils/mealAvailability";
 import { mealHelpIdsOf, mealHelpRows, sanitizeMealHelp, type MealHelpIds } from "@/lib/utils/mealHelp";
 import { doorPinsForStay } from "@/lib/utils/doorPins";
+import { formatDateRangeWithYear } from "@/lib/utils/formatDate";
 import {
   dayMealDeadline,
   isDeadlinePassed,
@@ -2307,8 +2308,10 @@ async function buildSettlementSheet(
   return { sheetName: L.sheet, headers, rows, totalRow: true };
 }
 
-// The event's "Centre — Title" label, ownership-scoped, for the per-event sheet
-// titles. Undefined if the event isn't found / not owned.
+// The event's "Centre — Title (dates)" label, ownership-scoped, for the
+// per-event sheet titles — the dates with the year, so a printed sheet or a file
+// kept for years still says which run of a recurring course it is. Undefined if
+// the event isn't found / not owned.
 async function scopedEventLabel(
   eventId: string,
   ctx: AdminContext,
@@ -2319,12 +2322,18 @@ async function scopedEventLabel(
     select: {
       title_cs: true,
       title_en: true,
+      startDate: true,
+      endDate: true,
       center: { select: { name_cs: true, name_en: true } },
     },
   });
   if (!ev) return undefined;
   const pick = (cs: string, en: string) => (lang === "cs" ? cs : en);
-  return `${pick(ev.center.name_cs, ev.center.name_en)} — ${pick(ev.title_cs, ev.title_en)}`;
+  const dates = formatDateRangeWithYear(
+    ev.startDate.toISOString().slice(0, 10),
+    ev.endDate.toISOString().slice(0, 10),
+  );
+  return `${pick(ev.center.name_cs, ev.center.name_en)} — ${pick(ev.title_cs, ev.title_en)} (${dates})`;
 }
 
 // The full multi-sheet workbook for the (Excel-only) export, always scoped to one

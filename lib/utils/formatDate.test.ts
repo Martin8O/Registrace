@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatDateRangeShort, formatDeadlineDateTime } from "./formatDate";
+import { formatDateRangeShort, formatDateRangeWithYear, formatDeadlineDateTime } from "./formatDate";
 
 // The meal cut-off is stored in UTC and read in Prague. That conversion is the
 // whole point of the formatter: printed in UTC, the live Kolíňáci deadline reads
@@ -35,5 +35,16 @@ describe("formatDateRangeShort", () => {
 
   it("prints a one-day event as its single date", () => {
     expect(formatDateRangeShort("2026-11-07", "2026-11-07")).toBe("7.11.");
+  });
+});
+
+describe("formatDateRangeWithYear", () => {
+  it("repeats the month and year only when the days do not share them", () => {
+    expect(formatDateRangeWithYear("2026-11-13", "2026-11-15")).toBe("13.–15. 11. 2026");
+    expect(formatDateRangeWithYear("2026-11-28", "2026-12-02")).toBe("28. 11. – 2. 12. 2026");
+    expect(formatDateRangeWithYear("2026-12-30", "2027-01-02")).toBe("30. 12. 2026 – 2. 1. 2027");
+  });
+  it("a one-day event is its single date", () => {
+    expect(formatDateRangeWithYear("2026-11-07", "2026-11-07")).toBe("7. 11. 2026");
   });
 });

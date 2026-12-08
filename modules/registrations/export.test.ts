@@ -285,6 +285,8 @@ describe("buildRegistrationExportWorkbook — unknown / out-of-scope event", () 
       id: "e1",
       title_cs: "Letní kurz",
       title_en: "Summer course",
+      startDate: new Date("2026-07-10T00:00:00.000Z"),
+      endDate: new Date("2026-07-12T00:00:00.000Z"),
       center: { name_cs: "Praha", name_en: "Prague" },
       dates: [],
       pricingRules: [],
@@ -297,7 +299,11 @@ describe("buildRegistrationExportWorkbook — unknown / out-of-scope event", () 
 
     const { sheets } = await buildRegistrationExportWorkbook({ eventId: "e1" }, ctx, "cs");
     expect(sheets).toHaveLength(5);
-    expect(sheets.every((s) => s.title === "Praha — Letní kurz")).toBe(true);
+    // The dates with the year: a kept file still says which run of the course it is.
+    expect(sheets.every((s) => s.title === "Praha — Letní kurz (10.–12. 7. 2026)")).toBe(true);
+    // English labels, the same numeric dates (as on the public page).
+    const en = await buildRegistrationExportWorkbook({ eventId: "e1" }, ctx, "en");
+    expect(en.sheets[0]!.title).toBe("Prague — Summer course (10.–12. 7. 2026)");
   });
 });
 
@@ -306,6 +312,7 @@ describe("the Jídlo sheet's kitchen-help columns", () => {
   it("names the helpers of each meal, preparing and cooking apart", async () => {
     h.eventFindFirst.mockResolvedValue({
       id: "e1", title_cs: "Kurz", title_en: "Course", center: { name_cs: "Praha", name_en: "Prague" },
+      startDate: new Date("2026-07-10T00:00:00.000Z"), endDate: new Date("2026-07-12T00:00:00.000Z"),
       dates: [], pricingRules: [], registrations: [],
     });
     h.findMany.mockResolvedValue([]);
@@ -351,6 +358,8 @@ describe("the settlement sheet", () => {
     id: "e1",
     title_cs: "Letní kurz",
     title_en: "Summer course",
+    startDate: new Date("2026-05-01T00:00:00.000Z"),
+    endDate: new Date("2026-05-03T00:00:00.000Z"),
     center: { name_cs: "Praha", name_en: "Prague" },
     dates: [date("fri", 0, "Pá"), date("sat", 1, "So"), date("sun", 2, "Ne")],
     pricingRules: [rule("AGE_15_PLUS", "STANDARD", 100, 200), rule("AGE_15_PLUS", "SURPLUS", 150, 300)],

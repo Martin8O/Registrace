@@ -40,3 +40,20 @@ export function formatDeadlineDateTime(iso: string): string {
   const hour = get('hour') === '24' ? '00' : get('hour')
   return `${Number(get('day'))}. ${Number(get('month'))}. ${get('year')} ${hour}:${get('minute')}`
 }
+
+// An event's dates WITH the year, for places read away from the site — the
+// export's sheet titles ("Praha — Letní kurz (13.–15. 11. 2026)"). Numeric in
+// both languages, like formatDateRangeShort, and only as long as it has to be:
+// the month and year are not repeated when both days share them.
+export function formatDateRangeWithYear(startDate: string, endDate: string): string {
+  const parts = (iso: string) => {
+    const [y = '', m = '', d = ''] = iso.split('-')
+    return { y: Number(y), m: Number(m), d: Number(d) }
+  }
+  const s = parts(startDate)
+  const e = parts(endDate)
+  if (startDate === endDate) return `${s.d}. ${s.m}. ${s.y}`
+  if (s.y === e.y && s.m === e.m) return `${s.d}.–${e.d}. ${e.m}. ${e.y}`
+  if (s.y === e.y) return `${s.d}. ${s.m}. – ${e.d}. ${e.m}. ${e.y}`
+  return `${s.d}. ${s.m}. ${s.y} – ${e.d}. ${e.m}. ${e.y}`
+}

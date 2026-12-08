@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-655%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-657%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -247,7 +247,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 655 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 657 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -670,7 +670,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **655 Vitest tests** across 44 files, with **no database required**:
+`npm test` runs **657 Vitest tests** across 44 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -790,12 +790,14 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   must **not** reach a meta tag — the description (operational instructions whose first 160
   characters are a price table) and the subtitle (a field the wizard cannot fill) — and that the
   card falls back to the other language rather than previewing a nameless event.
-- **Public date formatting** (6) — the two strings the public side renders dates with. The meal
+- **Public date formatting** (8) — the two strings the public side renders dates with. The meal
   cut-off is stored in UTC and read in **Europe/Prague**: the live event's deadline is 21:59Z,
   which is 23:59 there, so a UTC render would state the one number whose purpose is a cut-off two
   hours early — and at 22:00Z it would name the wrong day entirely. One formatter, because the
   same string is rendered on the event page and inside the link preview. A one-day event is
   printed as its single date, not as a range from a day to itself.
+  Two more pin the dates the export's sheet titles carry, with the year: month and year written
+  once when both days share them, a one-day event as one date.
 - **CSRF origin gate** (13) — that the admin origin check accepts the canonical origin and a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing
   Origin + Referer, localhost in production, and — the regression that matters — a `vercel.app`
