@@ -113,6 +113,18 @@ These are enforced across the codebase — do not violate them to make something
   it produced. A **meal**-tier edit
   must also rewrite every `ParticipantMeal.price` — accommodation never can, so the "an edit never
   touches those rows" rule is about accommodation only, not a general one.
+- **The programme is part of the participation price, and it has no tier.** An event may
+  switch its day rate off and/or price its programme per day and part of the day
+  (`EventDate.program*Price`, `null` = none). The switches (`Event.dailyRateEnabled` /
+  `programEnabled`) are only the wizard's state: the service enforces them **on save** (no day
+  rate → `dailyRate` and the four discounts stored as `0`, night rate kept; no programme → every
+  session `null`), so the engine reads the price data alone and every display that already hides
+  a `0` needs no switch. Which sessions a person pays follows from the stay
+  (`lib/utils/programSessions.ts` — the meals' arrival gates, nothing on a departure day left
+  after breakfast), for the ages in `Event.programPayingAges` (data, never an age branch), the
+  same for every tier, added **after** the floor and owed even with no matching `PricingRule`.
+  Session prices are written only where the price lists are (create, a draft nobody registered
+  for) — never on a live event, whose stored `participationPrice` could then no longer be split.
 - **A meal outside the stay is not always refused.** The full edit refuses a meal outside the
   new stay — except one the participant **already holds** while the stay itself does not move
   (the meal twin of the stranded tier). Such rows exist because the public submit never checked

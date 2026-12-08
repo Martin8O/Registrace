@@ -210,8 +210,10 @@ single source of orientation for anyone joining the project.
 
 - **Role-based access** — `SUPER_ADMIN` sees everything; `ADMIN` is scoped to their assigned
   centre(s); an **owner tier** guards super-admin management.
-- **7-step event wizard** — bilingual titles/descriptions, dates, pricing rules per age & tier,
-  meals per day, capacity, the meal deadline in any of its three modes, the kitchen-help offer,
+- **7-step event wizard** — bilingual titles/descriptions, dates (the app's own Czech calendar:
+  Monday-first weeks, day-first dates, 24-hour times, whatever the browser's language), what the
+  event charges — a **day rate** and/or its **programme** priced per day and part of the day —
+  pricing rules per age & tier, meals per day, capacity, the meal deadline in any of its three modes, the kitchen-help offer,
   and door PINs (each PIN with the days it is valid for — editable on a live event too). The
   pricing and meals steps each carry their own **independent** row of offered tiers, so an event
   can price the stay across three tiers while quoting a single meal price — only the ticked
@@ -371,10 +373,22 @@ participation = dailyRate × days
               − early-departure discount
               + nightRate × (days − 1)   (only when accommodation is chosen)
               floored at 0
+              + programme             (the sessions the stay covers, for a paying age)
 
 meals         = Σ price of each unique, open, known selected meal
 subtotal      = participation + meals
 ```
+
+An event may switch its **day rate** off — the service then stores the rate and the four
+discounts as `0` and keeps the night rate — and may price its **programme**: a session price per
+event day for the morning, afternoon and evening (`EventDate.program*Price`, `null` = none).
+The programme is part of the participation price but tier-independent: a participant pays the
+sessions their stay covers (arrival day by arrival time — morning all three, afternoon from the
+afternoon, evening only the evening; nothing on a departure day left after breakfast; every
+day between), if their age is in the event's `programPayingAges` (adults by default). It is
+added after the floor and owed even without a matching price rule. The switches themselves are
+only the wizard's state; the engine reads the price data alone
+(`lib/utils/programSessions.ts`, shared with the public price popup and the settlement split).
 
 Pricing is **data-driven**: every age is charged by its matching `PricingRule.dailyRate` — no
 age is hard-coded to `0`. Young children carry a `0`-rate rule, but an event may charge, say,
@@ -398,7 +412,7 @@ included.
 
 ### Data model
 
-13 Prisma models, 12 enums, 14 applied migrations. The source of truth is
+13 Prisma models, 12 enums, 15 applied migrations. The source of truth is
 [`prisma/schema.prisma`](prisma/schema.prisma).
 
 <details>

@@ -815,12 +815,12 @@
                 {
                   "title": "Termín",
                   "chip": "locked",
-                  "text": "Datum začátku a konce, začátek nesmí být v minulosti. Jednotlivé dny akce se z nich odvodí samy, nezadáváš je."
+                  "text": "Datum začátku a konce: napíšeš ho (třeba 15. 1. 2027), nebo vybereš v kalendáři vedle pole. Začátek nesmí být v minulosti. Jednotlivé dny akce se z nich odvodí samy, nezadáváš je."
                 },
                 {
                   "title": "Ceník",
                   "chip": "locked",
-                  "text": "Které cenové hladiny akce nabízí za účast a ubytování a kolik v každé z nich stojí pobyt, po věkových kategoriích. Ceník je předvyplněný ukázkovými částkami: <b>přepiš je</b>, jinak se uloží."
+                  "text": "Co akce účtuje: <b>denní sazbu</b>, <b>program</b> po dnech, nebo obojí. Pak které cenové hladiny nabízí za účast a ubytování a kolik v každé z nich stojí pobyt, po věkových kategoriích. Ceník je předvyplněný ukázkovými částkami: <b>přepiš je</b>, jinak se uloží."
                 },
                 {
                   "title": "Strava",
@@ -941,6 +941,52 @@
               ]
             },
             {
+              "h": "Denní sazba, nebo program"
+            },
+            {
+              "p": "Nahoře v kroku Ceník zaškrtneš, co akce účtuje: <b>denní sazbu</b>, <b>program</b>, nebo obojí. Cena za noc (ubytování) se zadává vždycky. Bez denní sazby zmizí z ceníku denní sazba i slevy za příjezd a odjezd a uloží se jako nula. To se hodí centrům, která za den účtují jen přednášky."
+            },
+            {
+              "p": "Program zadáváš <b>u každého dne zvlášť</b>: zaškrtneš dopoledne, odpoledne nebo večer a napíšeš cenu za osobu, předvyplněno je 100 Kč. Program, který končí obědem, zadáš tak, že ten den zaškrtneš jen dopoledne."
+            },
+            {
+              "callout": "<b>Které části programu kdo platí, se počítá samo z příjezdu a odjezdu.</b> Kdo přijede odpoledne, neplatí dopolední program prvního dne. Kdo přijede večer, platí ten den jen večerní. Kdo odjede po snídani, neplatí program posledního dne. Platí dospělí (15+), děti mají program zdarma, a cena je pro všechny hladiny stejná. Ve formuláři se proto nikdo na program neptá."
+            },
+            {
+              "cards": [
+                {
+                  "title": "Program · pá–ne, standardní",
+                  "rows": [
+                    [
+                      "příjezd v pátek večer",
+                      ""
+                    ],
+                    [
+                      "program pá večer",
+                      "120 Kč"
+                    ],
+                    [
+                      "program so dopoledne, odpoledne, večer",
+                      "300 Kč"
+                    ],
+                    [
+                      "program ne dopoledne",
+                      "80 Kč"
+                    ],
+                    [
+                      "noc 150 × 2 noci",
+                      "300 Kč"
+                    ]
+                  ],
+                  "sum": [
+                    "účast a noc",
+                    "800 Kč"
+                  ],
+                  "note": "Akce bez denní sazby. Kdyby přijel v pátek odpoledne, přibude páteční odpolední program a zaplatí 900 Kč."
+                }
+              ]
+            },
+            {
               "h": "Půldny se řeší slevami"
             },
             {
@@ -1034,7 +1080,7 @@
               "h": "Pomoc v kuchyni"
             },
             {
-              "p": "V kroku Strava zaškrtni <i>Nabídnout registrujícím pomoc s jídlem</i>. Ve formuláři pak u každého jídla svého pobytu uvidí <b>každý účastník zvlášť</b> volby <b>Pomohu s přípravou</b> a <b>Uvařím</b>. Pomoc nesouvisí s objednáním: kdo vaří večeři, nemusí ji jíst, a nabídnout ji jde i po uzávěrce objednávek."
+              "p": "V kroku Strava zaškrtni <i>Nabídnout registrujícím pomoc s jídlem</i>. Ve formuláři pak u <b>každého účastníka zvlášť</b> přibude sbalený řádek <b>Pomoc v kuchyni</b>; kdo ho rozklikne, uvidí u každého jídla svého pobytu volby <b>Pomohu s přípravou</b> a <b>Uvařím</b>. Kdo pomáhat nechce, vidí jen ten jeden řádek. Pomoc nesouvisí s objednáním: kdo vaří večeři, nemusí ji jíst, a nabídnout ji jde i po uzávěrce objednávek."
             },
             {
               "ul": [
@@ -1290,7 +1336,7 @@
         "topic": "denní sazba a cena za noc",
         "body": [
           "<b>Denní sazba</b> se násobí počtem dnů <i>včetně dne příjezdu i odjezdu</i>. <b>Cena za noc</b> počtem nocí, tedy o jeden méně, a jen tomu, kdo má v registraci ubytování.",
-          "Když je pobyt naceněný jen ubytováním, nech denní sazbu na nule. Kdo přijede jen na den a nepřespí, zaplatí pak jen jídlo. Pozor na slevy za příjezd a odjezd: odečítají se i z ceny za noci, takže je v takovém případě přepiš na nuly."
+          "Když centrum za den nic neúčtuje, nebo účtuje jen program, vypni nahoře v kroku Ceník <i>Denní sazba</i>. Denní sazba i slevy za příjezd a odjezd z ceníku zmizí a uloží se jako nula; cena za noc zůstane. Kdo přijede jen na den a nepřespí, zaplatí pak jen program a jídlo."
         ],
         "more": {
           "anchor": "ceny",
