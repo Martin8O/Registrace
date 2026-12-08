@@ -351,6 +351,16 @@
         "actions": "Actions"
       }
     },
+    "dateInput": {
+      "calendar": "Calendar",
+      "openCalendar": "Open calendar",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "datePlaceholder": "e.g. 8/12/2026",
+      "timePlaceholder": "hh:mm",
+      "date": "date",
+      "time": "time"
+    },
     "eventForm": {
       "newTitle": "New event",
       "noCenters": "You have no assigned centre. Ask a super-admin to assign you one before creating an event.",

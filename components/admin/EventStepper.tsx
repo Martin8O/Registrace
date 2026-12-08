@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useForm, type FieldErrors, type Resolver } from 'react-hook-form'
+import { Controller, useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocale, useTranslations } from 'next-intl'
 import { eventCreateSchema, type EventCreateInput } from '@/lib/validation'
@@ -41,6 +41,8 @@ import {
   todayISO,
   type MealType,
 } from '@/lib/utils/eventDays'
+import { formatIsoDate, formatIsoDateTime } from '@/lib/utils/dateInput'
+import { DateInput, DateTimeInput, TimeInput } from './DateTimeInputs'
 
 // Scalar fields covered by eventCreateSchema. centerId + description_* are now
 // real schema fields (B7c). Pricing and meals stay UI-only state (assembled into
@@ -396,6 +398,7 @@ export default function EventStepper({
 }) {
   const t = useTranslations('admin')
   const locale = useLocale()
+  const dateLocale = locale === 'cs' ? 'cs' : 'en'
   const router = useRouter()
   const isEdit = mode === 'edit'
   // Was this event already public before the admin opened this form? Everything
@@ -479,6 +482,7 @@ export default function EventStepper({
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     getValues,
@@ -912,12 +916,12 @@ export default function EventStepper({
       const set = days.filter((d) => perDayDeadlines[d.date])
       return set.length > 0
         ? set
-            .map((d) => `${locale === 'cs' ? d.label_cs : d.label_en}: ${perDayDeadlines[d.date]!.replace('T', ' ')}`)
+            .map((d) => `${locale === 'cs' ? d.label_cs : d.label_en}: ${formatIsoDateTime(perDayDeadlines[d.date]!, dateLocale)}`)
             .join('\n')
         : t('eventForm.settings.noDeadline')
     }
     return values.mealRegistrationDeadline
-      ? values.mealRegistrationDeadline.replace('T', ' ')
+      ? formatIsoDateTime(values.mealRegistrationDeadline, dateLocale)
       : t('eventForm.settings.noDeadline')
   })()
   const selectedCenter = sortedCenters.find((c) => c.id === values.centerId)
@@ -1238,21 +1242,41 @@ export default function EventStepper({
                   : fieldError('startDate')
               }
             >
-              <input
-                type="date"
-                min={todayISO()}
-                readOnly={relationsLocked}
-                className={`bdc-input ${relationsLocked ? 'bg-neutral-50 text-neutral-600' : ''}`}
-                {...register('startDate')}
+              <Controller
+                control={control}
+                name="startDate"
+                render={({ field }) => (
+                  <DateInput
+                    name={field.name}
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    locale={dateLocale}
+                    min={todayISO()}
+                    readOnly={relationsLocked}
+                    ariaLabel={t('eventForm.fields.startDate')}
+                    className={relationsLocked ? 'bg-neutral-50 text-neutral-600' : ''}
+                  />
+                )}
               />
             </TextField>
             <TextField label={t('eventForm.fields.endDate')} error={fieldError('endDate')}>
-              <input
-                type="date"
-                min={startDate || todayISO()}
-                readOnly={relationsLocked}
-                className={`bdc-input ${relationsLocked ? 'bg-neutral-50 text-neutral-600' : ''}`}
-                {...register('endDate')}
+              <Controller
+                control={control}
+                name="endDate"
+                render={({ field }) => (
+                  <DateInput
+                    name={field.name}
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    locale={dateLocale}
+                    min={startDate || todayISO()}
+                    readOnly={relationsLocked}
+                    ariaLabel={t('eventForm.fields.endDate')}
+                    className={relationsLocked ? 'bg-neutral-50 text-neutral-600' : ''}
+                  />
+                )}
               />
             </TextField>
           </div>
@@ -1663,14 +1687,21 @@ export default function EventStepper({
                 label={t('eventForm.fields.mealRegistrationDeadline')}
                 error={fieldError('mealRegistrationDeadline')}
               >
-                <input
-                  type="datetime-local"
-                  className="bdc-input"
-                  min={startDate ? `${isoMinusDays(startDate, 7)}T00:00` : undefined}
-                  max={endDate ? `${endDate}T23:59` : undefined}
-                  {...register('mealRegistrationDeadline', {
-                    setValueAs: (v) => (v === '' || v == null ? undefined : v),
-                  })}
+                <Controller
+                  control={control}
+                  name="mealRegistrationDeadline"
+                  render={({ field }) => (
+                    <DateTimeInput
+                      name={field.name}
+                      value={field.value ?? ''}
+                      onChange={(v) => field.onChange(v === '' ? undefined : v)}
+                      onBlur={field.onBlur}
+                      locale={dateLocale}
+                      min={startDate ? isoMinusDays(startDate, 7) : undefined}
+                      max={endDate || undefined}
+                      ariaLabel={t('eventForm.fields.mealRegistrationDeadline')}
+                    />
+                  )}
                 />
                 {watch('mealRegistrationDeadline') ? (
                   <button
@@ -1710,7 +1741,19 @@ export default function EventStepper({
                     label={t('eventForm.fields.mealDeadlineTime')}
                     error={fieldError('mealDeadlineTime')}
                   >
-                    <input type="time" className="bdc-input" {...register('mealDeadlineTime')} />
+                    <Controller
+                      control={control}
+                      name="mealDeadlineTime"
+                      render={({ field }) => (
+                        <TimeInput
+                          name={field.name}
+                          value={field.value ?? ''}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ariaLabel={t('eventForm.fields.mealDeadlineTime')}
+                        />
+                      )}
+                    />
                   </TextField>
                 </div>
                 <p className="text-xs text-neutral-500">{t('eventForm.settings.relativeNote')}</p>
@@ -1733,16 +1776,14 @@ export default function EventStepper({
                       <span className="text-sm font-medium text-neutral-700">
                         {locale === 'cs' ? d.label_cs : d.label_en}
                       </span>
-                      <input
-                        type="datetime-local"
-                        aria-label={`${t('eventForm.fields.mealRegistrationDeadline')} — ${locale === 'cs' ? d.label_cs : d.label_en}`}
-                        className="bdc-input"
-                        min={startDate ? `${isoMinusDays(startDate, 7)}T00:00` : undefined}
-                        max={`${d.date}T23:59`}
+                      <DateTimeInput
+                        name={`perDayDeadline.${d.date}`}
+                        ariaLabel={`${t('eventForm.fields.mealRegistrationDeadline')} — ${locale === 'cs' ? d.label_cs : d.label_en}`}
+                        locale={dateLocale}
+                        min={startDate ? isoMinusDays(startDate, 7) : undefined}
+                        max={d.date}
                         value={perDayDeadlines[d.date] ?? ''}
-                        onChange={(e) =>
-                          setPerDayDeadlines((cur) => ({ ...cur, [d.date]: e.target.value }))
-                        }
+                        onChange={(v) => setPerDayDeadlines((cur) => ({ ...cur, [d.date]: v }))}
                       />
                       {perDayDeadlines[d.date] ? (
                         <button
@@ -1882,8 +1923,14 @@ export default function EventStepper({
           </PreviewBlock>
 
           <PreviewBlock title={t('eventForm.preview.schedule')}>
-            <PreviewRow label={t('eventForm.fields.startDate')} value={values.startDate} />
-            <PreviewRow label={t('eventForm.fields.endDate')} value={values.endDate} />
+            <PreviewRow
+              label={t('eventForm.fields.startDate')}
+              value={values.startDate && formatIsoDate(values.startDate, dateLocale)}
+            />
+            <PreviewRow
+              label={t('eventForm.fields.endDate')}
+              value={values.endDate && formatIsoDate(values.endDate, dateLocale)}
+            />
             {days.length > 0 && (
               <PreviewRow
                 label={t('eventForm.schedule.eventDays')}

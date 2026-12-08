@@ -345,7 +345,7 @@ describe("an event that is over, opened read-only", () => {
 
     // The stored event is on the screen without a single click…
     expect(previewValue(F.fields.title_cs)?.textContent).toBe("Kolíňáci v Těnovicích");
-    expect(previewValue(F.fields.startDate)?.textContent).toBe("2026-09-18");
+    expect(previewValue(F.fields.startDate)?.textContent).toBe("18. 9. 2026");
     expect(previewValue(F.fields.contactEmail)?.textContent).toBe("martin@example.cz");
     expect(document.body.textContent).toContain(F.preview.pricing);
     expect(document.body.textContent).toContain(F.preview.settings);
@@ -637,6 +637,10 @@ describe("the meal deadline, three ways", () => {
   const sent = () => JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1].body);
   const modeRadio = (mode: string) =>
     document.querySelector<HTMLInputElement>(`input[name="mealDeadlineMode"][value="${mode}"]`)!;
+  // One day's half of the PER_DAY deadline fields, in calendar order.
+  const perDayInputs = (part: "date" | "time") => [
+    ...document.querySelectorAll<HTMLInputElement>(`input[name^="perDayDeadline."][name$=".${part}"]`),
+  ];
   const STORED_DAYS = [
     { id: "d1", date: "2026-09-18", label_cs: "Pátek 18.9.", label_en: "Fri", sortOrder: 1, mealDeadline: null },
     { id: "d2", date: "2026-09-19", label_cs: "Sobota 19.9.", label_en: "Sat", sortOrder: 2, mealDeadline: "2026-09-18T12:00:00.000Z" },
@@ -660,9 +664,11 @@ describe("the meal deadline, three ways", () => {
     renderLocked({ mealDeadlineMode: "PER_DAY" });
     goToStep(F.steps.settings);
     expect(modeRadio("PER_DAY").checked).toBe(true);
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')];
-    expect(inputs.map((i) => i.value)).toEqual(["", "2026-09-18T14:00", ""]);
-    fireEvent.change(inputs[2]!, { target: { value: "2026-09-19T18:30" } });
+    const dates = perDayInputs("date");
+    expect(dates.map((i) => i.value)).toEqual(["", "18. 9. 2026", ""]);
+    expect(perDayInputs("time").map((i) => i.value)).toEqual(["", "14:00", ""]);
+    fireEvent.change(dates[2]!, { target: { value: "19. 9. 2026" } });
+    fireEvent.change(perDayInputs("time")[2]!, { target: { value: "18:30" } });
     goToStep(F.steps.save);
     fireEvent.click(buttonNamed(F.saveChanges)!);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -679,8 +685,8 @@ describe("the meal deadline, three ways", () => {
   it("refuses a day's deadline after that day on its own step, before sending", async () => {
     renderLocked({ mealDeadlineMode: "PER_DAY" });
     goToStep(F.steps.settings);
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')];
-    fireEvent.change(inputs[0]!, { target: { value: "2026-09-19T10:00" } });
+    fireEvent.change(perDayInputs("date")[0]!, { target: { value: "19.9.2026" } });
+    fireEvent.change(perDayInputs("time")[0]!, { target: { value: "10:00" } });
     expect(document.body.textContent).toContain(F.errors.mealDeadlinePerDay);
     goToStep(F.steps.save);
     fireEvent.click(buttonNamed(F.saveChanges)!);

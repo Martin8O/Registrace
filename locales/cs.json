@@ -351,6 +351,16 @@
         "actions": "Akce"
       }
     },
+    "dateInput": {
+      "calendar": "Kalendář",
+      "openCalendar": "Otevřít kalendář",
+      "previousMonth": "Předchozí měsíc",
+      "nextMonth": "Další měsíc",
+      "datePlaceholder": "např. 8. 12. 2026",
+      "timePlaceholder": "hh:mm",
+      "date": "datum",
+      "time": "čas"
+    },
     "eventForm": {
       "newTitle": "Nová akce",
       "noCenters": "Nemáte přiřazené žádné centrum. Než založíte akci, požádejte super-admina o přiřazení centra.",
