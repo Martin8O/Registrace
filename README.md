@@ -110,7 +110,7 @@ single source of orientation for anyone joining the project.
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/public-event-detail.png" alt="Event detail with the organiser contact, the per-day meal cut-offs and the stay section of the registration form" /></td>
-    <td width="50%"><img src="docs/screenshots/public-registration-form.png" alt="Participant card with age category, both price tiers, diet, priced meals and the help-in-the-kitchen offer" /></td>
+    <td width="50%"><img src="docs/screenshots/public-registration-form.png" alt="Participant card with age category, both price tiers, diet, priced meals and the help-in-the-kitchen offer folded to its title" /></td>
   </tr>
   <tr>
     <td align="center"><em>Event detail — organiser contact, the meal cut-off for each day, then the stay</em></td>
@@ -119,8 +119,8 @@ single source of orientation for anyone joining the project.
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/public-pricing-modal.png" width="70%" alt="Price overview modal with an age by tier table for the stay and one for the meals" /><br/>
-  <em>Transparent, data-driven price overview — one age &times; tier table for the stay, one for the meals, and the arrival / early-departure discounts per tier.</em>
+  <img src="docs/screenshots/public-pricing-modal.png" width="70%" alt="Price overview modal with an age by tier table for the stay, the programme by day, the meals and the discounts per tier" /><br/>
+  <em>Transparent, data-driven price overview — one age &times; tier table for the stay, the programme by day (who pays, which parts of the day), one table for the meals, and the arrival / early-departure discounts per tier.</em>
 </p>
 
 ### Admin side
@@ -128,11 +128,11 @@ single source of orientation for anyone joining the project.
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-events.png" alt="Event management list with lifecycle badges; finished events have a greyed-out Edit" /></td>
-    <td width="50%"><img src="docs/screenshots/admin-event-form.png" alt="Event wizard on its pricing step, showing the age by tier price list and help hints" /></td>
+    <td width="50%"><img src="docs/screenshots/admin-event-form.png" alt="Event wizard on its pricing step: what the event charges (day rate, programme), the age by tier price list and the programme grid by day" /></td>
   </tr>
   <tr>
     <td align="center"><em>Event management — status badges, edit, details and a per-event export</em></td>
-    <td align="center"><em>7-step bilingual event wizard — here a booked event's locked price list, per age &times; tier, with its "?" hints</em></td>
+    <td align="center"><em>7-step bilingual event wizard — here the pricing step: a day rate and/or a programme, the price list per age &times; tier, and the programme by day</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-registrations.png" alt="Registrations list with filters, search and status badges" /></td>
@@ -153,8 +153,8 @@ single source of orientation for anyone joining the project.
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/admin-event-settings.png" width="80%" alt="Event wizard settings step: capacity and status, the meal deadline in one of three modes with its calendar example, and door PINs with the days each is valid for" /><br/>
-  <em>The wizard's settings — the meal deadline (one cut-off, each day its own, or "N days before each day at HH:MM", here 2 days at 14:00 with its calendar example) and door PINs, each with the days it opens the doors on.</em>
+  <img src="docs/screenshots/admin-event-settings.png" width="80%" alt="Event wizard settings step: capacity and status, the meal deadline in one of three modes with the app's own date and 24-hour time fields, and the door PIN switch" /><br/>
+  <em>The wizard's settings — the meal deadline (one cut-off, each day its own, or "N days before each day at HH:MM"; here one cut-off, in the app's own date field with its calendar and a 24-hour time) and door PINs, each with the days it opens the doors on.</em>
 </p>
 
 <p align="center">
