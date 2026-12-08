@@ -56,6 +56,10 @@ export default async function HelpPage({
   }
   const rich = (path: string) => t.rich(path, tags)
   const recipes = t.raw('recipes') as Recipe[]
+  // The address admins write to with a question. It comes from the deployment's
+  // environment, not the message files, so the public repository does not carry it;
+  // unset, the line is left out rather than pointing nowhere.
+  const contactEmail = process.env.HELP_CONTACT_EMAIL?.trim() || null
 
   const chip = (kind: Step['chip']) => (
     <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${CHIP_CLASS[kind]}`}>
@@ -211,15 +215,18 @@ export default async function HelpPage({
               </li>
             ))}
           </ol>
-          <p className="mt-4 border-t border-neutral-200 pt-3.5 text-[13px] text-neutral-500">
-            {t.rich('tocAfter', {
-              mail: (chunks) => (
-                <a href={`mailto:${chunks}`} className="inline-block text-primary-600 underline underline-offset-2 hover:text-primary-700">
-                  {chunks}
-                </a>
-              ),
-            })}
-          </p>
+          {contactEmail && (
+            <p className="mt-4 border-t border-neutral-200 pt-3.5 text-[13px] text-neutral-500">
+              {t.rich('tocAfter', {
+                email: contactEmail,
+                mail: (chunks) => (
+                  <a href={`mailto:${contactEmail}`} className="inline-block text-primary-600 underline underline-offset-2 hover:text-primary-700">
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
         </nav>
 
         <div className="min-w-0 space-y-14">

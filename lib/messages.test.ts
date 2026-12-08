@@ -54,7 +54,7 @@ describe("the Czech-only admin help", () => {
     const paths = leaves(cs.help, "help").filter((p) => typeof pick(p) === "string");
     expect(paths.length).toBeGreaterThan(100);
     for (const path of paths) {
-      const out = t.rich(path as never, { b: tag, i: tag, k: tag, mail: tag, topic: "x" } as never);
+      const out = t.rich(path as never, { b: tag, i: tag, k: tag, mail: tag, topic: "x", email: "x@example.cz" } as never);
       expect(String(out)).not.toMatch(/<\/?[a-z]+>/);
     }
   });

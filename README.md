@@ -629,6 +629,7 @@ noted.
 | `CRON_SECRET` | Bearer token Vercel sends with the daily `/api/cron/event-lifecycle` call (Vercel adds the header itself once the variable exists on the project). Any random string of 32+ chars. Unset → the endpoint refuses to run (503) and event statuses stay manual. |
 | `OWNER_USER_IDS` | Comma-separated Supabase Auth **user UUIDs** allowed to manage super-admins (preferred, immutable). Find them in Supabase → Authentication → Users. |
 | `OWNER_EMAILS` | Legacy fallback — verified emails allowed to manage super-admins. Both owner lists empty → nobody can manage super-admins. |
+| `HELP_CONTACT_EMAIL` | *Optional.* The address the admin help page offers for questions it does not answer. Server-only; unset → that line is left out. |
 | `SUPER_ADMIN_EMAIL` | *Optional, tooling only.* Fallback address for `prisma/promote-super-admin.ts` when no argument is passed. Not read by the app. |
 
 > `NEXT_PUBLIC_*` values are inlined at **build** time; on Vercel they must be present when the

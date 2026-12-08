@@ -730,7 +730,7 @@
         "p2": "Dál jde měnit název a popis, kontakt na pořadatele, maximální počet registrací, uzávěrku objednávek jídla, nabídku pomoci s jídlem, PINy ke dveřím a stav akce. Po skončení akce už nic z toho."
       },
       "tocTitle": "Návody",
-      "tocAfter": "Chybí ti tu odpověď? Napiš na <mail>svoboda.m@protonmail.com</mail>",
+      "tocAfter": "Chybí ti tu odpověď? Napiš na <mail>{email}</mail>",
       "chips": {
         "open": "jde měnit i potom",
         "locked": "zamkne se",
