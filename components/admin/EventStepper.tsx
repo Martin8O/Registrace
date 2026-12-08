@@ -1540,7 +1540,7 @@ export default function EventStepper({
                     return (
                       <div
                         key={d.date}
-                        className="grid grid-cols-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white p-3 sm:grid-cols-[9rem_repeat(3,minmax(0,1fr))]"
+                        className="grid grid-cols-1 items-start gap-x-4 gap-y-2 rounded-lg border border-neutral-200 bg-white p-3 sm:grid-cols-[9rem_repeat(3,minmax(0,1fr))]"
                       >
                         <span className="text-sm font-medium text-neutral-700">{dayLabel}</span>
                         {PROGRAM_PARTS.map((part) => {
@@ -1552,7 +1552,7 @@ export default function EventStepper({
                               {partLabel}: {held ? `${programPrices[key]} Kč` : '—'}
                             </span>
                           ) : (
-                            <div key={part} className="flex items-center gap-2">
+                            <div key={part} className="flex min-h-[4.25rem] flex-col items-start gap-1.5">
                               <label className="flex cursor-pointer items-center gap-1.5 text-sm text-neutral-800">
                                 <input
                                   type="checkbox"
