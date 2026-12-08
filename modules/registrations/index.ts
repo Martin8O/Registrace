@@ -2114,10 +2114,29 @@ const SELECTION_COLUMN_INDICES = [
   REGISTRATION_COLUMN_KEYS.length + PARTICIPANT_COLUMN_KEYS.indexOf("pName"),
 ];
 
+// Its last row (M63e) sums the money and the people of the registrations that
+// still count — a cancelled one is listed but not added, or the total would
+// promise money nobody owes. The label says so.
+const SELECTION_TOTAL_LABEL: Record<ExportLang, string> = {
+  cs: "Celkem (bez zrušených)",
+  en: "Total (excluding cancelled)",
+};
+
 function buildSelectionSheet(main: ExportTable, lang: ExportLang): ExportTable {
   const headers = SELECTION_COLUMN_INDICES.map((i) => main.headers[i] ?? "");
   const rows = main.rows.map((r) => SELECTION_COLUMN_INDICES.map((i) => r[i] ?? ""));
-  return { headers, rows, sheetName: EXPORT_SHEETS[lang].selection };
+  if (rows.length === 0) return { headers, rows, sheetName: EXPORT_SHEETS[lang].selection };
+
+  const col = (k: (typeof SELECTION_COLUMN_KEYS)[number]) => SELECTION_COLUMN_KEYS.indexOf(k);
+  const cancelled = REG_STATUS_LABELS[lang].CANCELLED;
+  const counting = rows.filter((r) => r[col("status")] !== cancelled);
+  const sum = (k: (typeof SELECTION_COLUMN_KEYS)[number]) =>
+    counting.reduce((acc, r) => acc + (typeof r[col(k)] === "number" ? (r[col(k)] as number) : 0), 0);
+  const totalRow: (string | number)[] = headers.map(() => "");
+  totalRow[0] = SELECTION_TOTAL_LABEL[lang];
+  totalRow[col("total")] = sum("total");
+  totalRow[col("count")] = sum("count");
+  return { headers, rows: [...rows, totalRow], sheetName: EXPORT_SHEETS[lang].selection, totalRow: true };
 }
 
 // "Jídlo" + "Ubytování": the kitchen meal-prep and on-site bed-count tables for the

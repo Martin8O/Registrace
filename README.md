@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-657%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-659%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -216,8 +216,8 @@ single source of orientation for anyone joining the project.
   Plus resend confirmations (refused for a cancelled registration, since the mail says the
   booking stands), and **kitchen** (meat / veg totals) and **accommodation** (per-night
   headcount) tables.
-- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: full
-  a trimmed selection, kitchen and bed counts, a day-by-day **settlement** (people,
+- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: a
+  trimmed selection ending in the money and people totals, kitchen and bed counts, a day-by-day **settlement** (people,
   accommodation, day rate, meals — all active registrations beside the paid ones) and the full
   data last.
 - **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
@@ -247,7 +247,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 657 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 659 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -670,7 +670,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **657 Vitest tests** across 44 files, with **no database required**:
+`npm test` runs **659 Vitest tests** across 44 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -802,7 +802,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing
   Origin + Referer, localhost in production, and — the regression that matters — a `vercel.app`
   origin while running in **production**.
-- **Export & auth** (18 + 4) — the registration-export scoping (including the cross-centre IDOR
+- **Export & auth** (20 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
   picks its columns out of the full sheet **by name**, so its last column is provably participant
@@ -812,6 +812,8 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   accommodation, day-rate and meal amounts, every active registration beside the paid ones, with
   totals equal to the stored prices — a stored stay or meal price the split does not reproduce is
   booked on the arrival day rather than lost. One more pins the meals sheet's helper columns: the names of who will help prepare and who will cook each meal, active people only.
+  Two more pin the overview sheet's last row: the money and the people of the registrations that
+  still count (a cancelled one listed but not added), and no totals row on an empty export.
 - **Email wording and its meal summary** (20) — the confirmation email's own labels, held
   against the locale files, and the by-day summary that only exists inside the template.
   It is the least observable surface in the app: a wrong label in the admin panel is seen the

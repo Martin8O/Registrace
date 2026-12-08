@@ -237,6 +237,34 @@ describe("buildRegistrationExportWorkbook", () => {
     ]);
   });
 
+  // M63e: the overview ends with the money and people of what still counts.
+  it("the selection sheet's last row totals price and people, leaving cancelled out", async () => {
+    const [reg] = fakeRows();
+    h.findMany.mockResolvedValue([
+      reg,
+      { ...reg, id: "r2", registrationNumber: "260020002", totalPrice: 500, status: "PAID" },
+      { ...reg, id: "r3", registrationNumber: "260020003", totalPrice: 900, status: "CANCELLED" },
+    ]);
+    h.eventFindMany.mockResolvedValue([]);
+    const { sheets } = await buildRegistrationExportWorkbook({}, ctx, "cs");
+    const sel = sheets[0]!;
+    expect(sel.rows).toHaveLength(4);
+    expect(sel.rows.at(-1)).toEqual(["Celkem (bez zrušených)", "", "", "", "", "", "", 800, 4, ""]);
+    expect(sel.totalRow).toBe(true);
+    // The full data stays one row per registration.
+    expect(sheets.at(-1)!.rows).toHaveLength(3);
+    // The English export recognises its own "Cancelled" the same way.
+    const en = await buildRegistrationExportWorkbook({}, ctx, "en");
+    expect(en.sheets[0]!.rows.at(-1)!.slice(0, 1).concat(en.sheets[0]!.rows.at(-1)!.slice(7, 9))).toEqual(["Total (excluding cancelled)", 800, 4]);
+  });
+
+  it("an empty overview gets no totals row", async () => {
+    h.findMany.mockResolvedValue([]);
+    h.eventFindMany.mockResolvedValue([]);
+    const { sheets } = await buildRegistrationExportWorkbook({}, ctx, "en");
+    expect(sheets[0]!.rows).toEqual([]);
+  });
+
   // The selection sheet picks its columns BY NAME out of the full sheet. This
   // pins the mapping itself: the last selected column must be the FIRST
   // participant's name, i.e. the column right after the registration-level block

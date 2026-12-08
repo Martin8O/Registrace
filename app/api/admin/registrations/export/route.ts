@@ -44,7 +44,9 @@ export async function POST(req: NextRequest) {
     action: "registration.export",
     entityType: "Registration",
     entityId: "export",
-    newData: { format, lang, count: sheets[0]?.rows.length ?? 0, filters },
+    // Counted on the full-data sheet (always last): the selection sheet now ends
+    // with a totals row, which is not a registration.
+    newData: { format, lang, count: sheets.at(-1)?.rows.length ?? 0, filters },
   });
 
   // Filename date = today in Europe/Prague (en-CA → YYYY-MM-DD).

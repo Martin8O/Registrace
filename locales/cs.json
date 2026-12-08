@@ -1097,7 +1097,7 @@
                 "rows": [
                   [
                     "Data – výběr",
-                    "Zkrácená verze na místo, to podstatné při příjezdu."
+                    "Zkrácená verze na místo, to podstatné při příjezdu. Poslední řádek sečte peníze a osoby (zrušené registrace se nepočítají)."
                   ],
                   [
                     "Jídlo",
@@ -1226,7 +1226,7 @@
       "export": {
         "topic": "export",
         "body": [
-          "Stáhne sešit s pěti listy: <b>Data – výběr</b> (zkrácené na místo), <b>Jídlo</b> (počty po dnech, masitá / vege), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (po dnech osoby a částky za ubytování, denní sazbu a stravu — vedle sebe všichni přihlášení a jen ti označení jako zaplacení) a <b>Data – vše</b> (kompletní registrace).",
+          "Stáhne sešit s pěti listy: <b>Data – výběr</b> (zkrácené na místo, dole součet peněz), <b>Jídlo</b> (počty po dnech, masitá / vege), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (po dnech osoby a částky za ubytování, denní sazbu a stravu — vedle sebe všichni přihlášení a jen ti označení jako zaplacení) a <b>Data – vše</b> (kompletní registrace).",
           "Vždy jen za tuhle akci. Zapnutý filtr zúží jen dva listy s daty; <b>Jídlo</b>, <b>Ubytování</b> a <b>Vyúčtování</b> jsou vždy za celou akci. Stažení se <b>zapíše do auditu</b>."
         ],
         "more": {
