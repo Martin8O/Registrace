@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
-// The ten "?" hints of the admin help, keyed by topic. Their texts live in
+// The "?" hints of the admin help, keyed by topic. Their texts live in
 // `help.hints` (Czech only, see i18n/request.ts).
 export const HELP_HINTS = [
   'description',
@@ -12,10 +12,14 @@ export const HELP_HINTS = [
   'rates',
   'discounts',
   'mealExclude',
+  'mealHelpOffer',
   'maxRegistrations',
   'status',
+  'mealDeadline',
+  'doorPins',
   'resend',
   'export',
+  'paymentMethod',
 ] as const
 export type HelpHintTopic = (typeof HELP_HINTS)[number]
 

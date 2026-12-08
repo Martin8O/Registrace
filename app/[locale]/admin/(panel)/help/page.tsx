@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { getAdminContext } from '@/modules/auth'
 
-// The admin help page: six task recipes, in Czech only (a product decision —
+// The admin help page: eight task recipes, in Czech only (a product decision —
 // see i18n/request.ts). The texts are the `help.page` messages; this file only
 // lays them out. Each recipe is an ordered list of blocks, and every string in
 // it may carry <b>, <i> and <k> (a UI label, drawn as a key cap).

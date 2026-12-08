@@ -723,7 +723,7 @@
   "help": {
     "page": {
       "title": "Nápověda",
-      "lede": "Šest návodů podle toho, co právě potřebuješ udělat. Nic z toho není potřeba číst dopředu. Většina otazníků u polí vede rovnou sem.",
+      "lede": "Osm návodů podle toho, co právě potřebuješ udělat. Nic z toho není potřeba číst dopředu. Většina otazníků u polí vede rovnou sem.",
       "lock": {
         "title": "Nejdůležitější věta: akce se zamyká",
         "p1": "Dokud je akce <b>koncept a nikdo se nepřihlásil</b>, jde na ní změnit úplně všechno. Jakmile ji <b>publikuješ</b>, nebo dorazí první registrace, zamknou se <b>centrum, termín, ceník a strava</b>: počítají se z nich ceny všech, kdo se přihlásí. <b>Dokud se nikdo nepřihlásil, jde to ještě vrátit</b>: přepni akci zpátky na <i>Koncept</i>, ulož a otevři ji znovu. S první registrací se zamkne natrvalo, i kdyby ta registrace byla později zrušená.",
@@ -789,12 +789,12 @@
                 {
                   "title": "Strava",
                   "chip": "locked",
-                  "text": "Které cenové hladiny akce nabízí u stravy, ceník jídla pro celou akci (také předvyplněný ukázkovými částkami, jen děti 0–3 roky mají předvyplněnou 0) a u každého dne to, co se ten den podává. Navíc je tu zaškrtávátko <i>Nabídnout registrujícím pomoc s jídlem</i>, které jde měnit i u zveřejněné akce."
+                  "text": "Které cenové hladiny akce nabízí u stravy, ceník jídla pro celou akci (také předvyplněný ukázkovými částkami, jen děti 0–3 roky mají předvyplněnou 0) a u každého dne to, co se ten den podává. Nahoře je zaškrtávátko <i>Nabídnout registrujícím pomoc s jídlem</i>; to jediné z tohoto kroku jde měnit i u zveřejněné akce."
                 },
                 {
                   "title": "Nastavení",
                   "chip": "open",
-                  "text": "Maximální počet registrací, uzávěrka objednávek jídla (jedna pro celou akci, každý den zvlášť, nebo stejný předstih pro všechny dny), PINy ke dveřím a stav akce."
+                  "text": "Maximální počet registrací, stav akce, <b>uzávěrka objednávek jídla</b> (jedna pro celou akci, každý den zvlášť, nebo stejný předstih pro všechny dny) a <b>PINy ke dveřím</b>. Tohle všechno jde měnit i u zveřejněné akce, až do jejího konce."
                 },
                 {
                   "title": "Náhled",
@@ -964,32 +964,67 @@
               "h": "Uzávěrka objednávek jídla"
             },
             {
-              "p": "V kroku Nastavení vybereš, <b>jak se uzávěrka určí</b>. Je nepovinná. Po uzávěrce si <b>nikdo neobjedná jídlo</b> na dotčené dny, ale <b>účast a ubytování zůstávají otevřené</b>. Je to termín pro kuchyni, ne konec registrací. Vše se zadává v českém čase:"
+              "p": "Uzávěrka je <b>termín pro kuchyni, ne konec registrací</b>: po ní si nikdo neobjedná jídlo na dotčené dny, ale <b>účast a ubytování zůstávají otevřené</b>. Je nepovinná a v kroku Nastavení vybereš, jak se určí. Vše se zadává v českém čase:"
             },
             {
               "ul": [
-                "<b>Jedna uzávěrka pro celou akci</b> — po jednom termínu se zavřou jídla na všechny dny najednou. Nejdřív týden před začátkem, nejpozději v den konce akce; prázdné pole znamená bez omezení.",
-                "<b>Každý den zvlášť</b> — u každého dne vlastní datum a čas (nejdřív týden před začátkem, nejpozději v ten den). Den bez termínu má objednávky otevřené.",
-                "<b>Stejný předstih pro všechny dny</b> — např. 2 dny před každým dnem ve 14:00. Hodí se pro delší kurzy, kdy kuchaři potřebují počty na každý den, ne už před začátkem akce."
+                "<b>Jedna uzávěrka pro celou akci</b>: po jednom termínu se zavřou jídla na všechny dny najednou. Termín může být nejdřív týden před začátkem a nejpozději v den konce akce. Prázdné pole znamená bez omezení.",
+                "<b>Každý den zvlášť</b>: u každého dne vlastní datum a čas, nejdřív týden před začátkem akce a nejpozději v ten den. Den bez termínu má objednávky otevřené.",
+                "<b>Stejný předstih pro všechny dny</b>: zadáš počet dní (0 až 7) a čas, třeba 2 dny ve 14:00. Jídla na každý den pak jdou objednat do 14:00 dva dny předem; průvodce ti hned ukáže, co to znamená u prvního dne."
               ]
             },
             {
-              "p": "Uzávěrka je vidět i <b>na veřejné stránce akce</b> (u uzávěrky po dnech seznam dnů s jejich termíny) a v náhledu sdíleného odkazu (u uzávěrky po dnech jen věta, že se uzavírá po dnech), takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce. Ve formuláři zmizí jen jídla dnů, jejichž uzávěrka proběhla; ostatní dny jdou objednat dál."
+              "callout": "<b>Na delší kurzy se hodí uzávěrka po dnech.</b> Kuchaři nepotřebují znát počty na celý týden už před začátkem; nakupují průběžně. S předstihem 2 dny ve 14:00 mají v úterý odpoledne jistý počet na čtvrtek."
             },
             {
-              "h": "PIN ke dveřím"
+              "p": "Ve formuláři zmizí jen jídla dnů, jejichž uzávěrka proběhla, a registrující uvidí, které dny už objednat nejde; ostatní dny objedná dál. Když uzávěrka proběhne ve chvíli, kdy má formulář otevřený, jídla toho dne mu z formuláře zmizí; kdyby je stihl odeslat těsně po uzávěrce, do registrace se nedostanou a po odeslání se to dozví."
             },
             {
-              "p": "V kroku Nastavení zaškrtni <i>Přidat PIN ke dveřím</i>, zadej PIN a zaškrtni dny, kdy platí; když se PIN během akce mění, přidej další. Registrovaný dostane v potvrzovacím e-mailu PINy pro dny svého pobytu i s daty platnosti. <b>Kdo se zaregistroval dřív, než jsi PIN zadal(a) nebo změnil(a), ho nemá, nebo má starý</b> — v detailu jeho registrace mu pošli potvrzení znovu. PIN se na veřejném webu ani v exportu nikde neukazuje. Vypnutím <i>Přidat PIN ke dveřím</i> se PINy nesmažou, jen se přestanou posílat."
+              "p": "Uzávěrka je vidět <b>na veřejné stránce akce</b> (u uzávěrky po dnech seznam dnů s jejich termíny) a v náhledu sdíleného odkazu (u uzávěrky po dnech jen věta, že se uzavírá po dnech), takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce."
+            },
+            {
+              "p": "V detailu registrace můžeš jídla měnit i po uzávěrce, viz <b>Někdo chce něco změnit</b>. Kolik čeho uvařit, najdeš v <b>Seznam, statistiky a export</b>."
+            }
+          ]
+        },
+        {
+          "id": "kuchyne",
+          "title": "Pomoc v kuchyni a PIN ke dveřím",
+          "blocks": [
+            {
+              "p": "Dvě nepovinné věci, které jdou u akce zapnout, změnit i vypnout kdykoli, i u zveřejněné akce: <b>nabídka pomoci s jídlem</b> a <b>PIN ke dveřím</b>. Ani jedna nemá vliv na cenu."
             },
             {
               "h": "Pomoc v kuchyni"
             },
             {
-              "p": "V kroku Strava můžeš zaškrtnout <i>Nabídnout registrujícím pomoc s jídlem</i>. Pak ve formuláři u každého jídla pobytu uvidí každý účastník volby <b>Pomohu s přípravou</b> a <b>Uvařím</b>. Kdo co nabídl, najdeš v přehledu jídel u registrací akce a v exportu (list Jídlo); nabídka je i v potvrzovacím e-mailu a v detailu registrace ji můžeš změnit. Na cenu nemá vliv a jde zapnout i u zveřejněné akce. Když ji vypneš, už nabídnutá pomoc zůstane zachovaná."
+              "p": "V kroku Strava zaškrtni <i>Nabídnout registrujícím pomoc s jídlem</i>. Ve formuláři pak u každého jídla svého pobytu uvidí <b>každý účastník zvlášť</b> volby <b>Pomohu s přípravou</b> a <b>Uvařím</b>. Pomoc nesouvisí s objednáním: kdo vaří večeři, nemusí ji jíst, a nabídnout ji jde i po uzávěrce objednávek."
             },
             {
-              "p": "Kolik čeho uvařit zjistíš u konkrétní akce, viz návod <b>Seznam, statistiky a export</b>."
+              "ul": [
+                "<b>Přehled jídel</b> u registrací akce (<k>Akce</k> → <k>Detaily</k>) má sloupce <i>Pomohou s přípravou</i> a <i>Uvaří</i> se jmény.",
+                "Totéž je v exportu na listu <i>Jídlo</i>.",
+                "Registrující má svou nabídku v <b>potvrzovacím e-mailu</b>.",
+                "V <b>detailu registrace</b> ji můžeš změnit; u jídel mimo pobyt se nabídka označí a odškrtnout ji musíš ručně."
+              ]
+            },
+            {
+              "p": "Když nabídku u akce vypneš, formulář se přestane ptát, ale <b>už nabídnutá pomoc zůstane</b> v přehledu, v exportu i v detailu registrace."
+            },
+            {
+              "h": "PIN ke dveřím"
+            },
+            {
+              "p": "V kroku Nastavení zaškrtni <i>Přidat PIN ke dveřím</i>, klikni na <i>Přidat PIN</i>, napiš PIN a zaškrtni dny, kdy platí. Když se PIN během akce mění (třeba v úterý), přidej <i>další PIN</i> a dej mu zbylé dny. Jeden den může mít jen jeden PIN; den zabraný jiným PINem je u ostatních zašedlý."
+            },
+            {
+              "p": "Registrovaný dostane v <b>potvrzovacím e-mailu</b> PINy pro dny svého pobytu i s daty, kdy platí, třeba <i>4826# platí úterý 10. 11. – neděle 15. 11.</i> Kdo je na akci týden přes úterní změnu, dostane dva PINy."
+            },
+            {
+              "callout": "<b>Kdo se zaregistroval dřív, než jsi PIN zadal(a) nebo změnil(a), ho nemá, nebo má starý.</b> V detailu jeho registrace klikni na <i>Znovu odeslat potvrzení</i> a přijde mu aktuální."
+            },
+            {
+              "p": "PIN se <b>nikde veřejně neukazuje</b>: ani na stránce akce, ani v náhledu odkazu, ani v exportu. V historii změn je vidět jen to, u kterých dnů se PIN změnil, nikdy PIN samotný. Vypnutím <i>Přidat PIN ke dveřím</i> se PINy nesmažou, jen se přestanou posílat."
             }
           ]
         },
@@ -1010,7 +1045,7 @@
                 "<b>Jídla po dnech</b> u každého člověka zvlášť. Jídlo, které se ten den nepodává, zaškrtnout nejde. Když pobyt zkrátíš, jídla mimo nový pobyt zůstanou zaškrtnutá a červeně označená <i>mimo pobyt</i>. Jedním kliknutím je odškrtneš všechna; dokud tam jsou, změny uložit nejde.",
                 "<b>Pomoc v kuchyni</b> (když ji akce nabízí nebo ji už někdo nabídl): u každého jídla pobytu volby <i>pomůže s přípravou</i> a <i>uvaří</i>. Vypnutím nabídky u akce se už nabídnutá pomoc nesmaže.",
                 "<b>Přidat nebo odebrat člověka</b>, nejvýš deset v jedné registraci. Posledního odebrat nejde. Když nepřijede nikdo, nastav stav <i>Zrušeno</i>. Odebraného člověka po uložení už nejde vrátit, jen přidat znovu jako nového (před uložením ho vrátí <k>Zahodit změny</k>). Nově přidaný začíná jako dospělý (15+) se standardními cenami, masitou stravou a bez jídel.",
-                "<b>Stav:</b> Registrován/a, Zaplaceno, nebo Zrušeno. U <i>Zaplaceno</i> vybereš i <b>způsob platby</b>: hotově, nebo kartou / QR kódem / převodem (vše kromě hotovosti). Bez něj se zaplacená registrace neuloží; podle něj se rozdělí list Vyúčtování v exportu. Registrace označená jako zaplacená dřív, než se způsob platby začal zadávat, se na něj zeptá při příštím uložení."
+                "<b>Stav:</b> Registrován/a, Zaplaceno, nebo Zrušeno. U <i>Zaplaceno</i> vybereš i způsob platby, viz <b>Platby a vyúčtování</b>."
               ]
             },
             {
@@ -1029,11 +1064,11 @@
               "cards": [
                 {
                   "title": "Zaplacená registrace a nová cena",
-                  "note": "Když se změní cena registrace, která je <i>Zaplaceno</i>, nahoru i dolů, vrátí se sama na <i>Registrován/a</i>. Až se to na místě vyrovná, nastav <i>Zaplaceno</i>, vyber znovu způsob platby a ulož. Oprava překlepu ve jméně cenu nemění, takže stav zůstane."
+                  "note": "Když se změní cena registrace, která je <i>Zaplaceno</i>, nahoru i dolů, vrátí se sama na <i>Registrován/a</i>. Až se to na místě vyrovná, nastav znovu <i>Zaplaceno</i>, vyber způsob platby a ulož. Oprava překlepu ve jméně cenu nemění, takže stav zůstane."
                 },
                 {
                   "title": "Jídla po uzávěrce",
-                  "note": "Po uzávěrce objednávek jídla si je účastník z webu neobjedná, ale ty je v detailu změnit můžeš. Aplikace tě upozorní. Dej vědět kuchyni."
+                  "note": "Po uzávěrce objednávek jídla si je účastník z webu neobjedná, ale ty je v detailu změnit můžeš. Aplikace napíše, u kterých dnů uzávěrka proběhla. Dej vědět kuchyni."
                 }
               ]
             },
@@ -1064,7 +1099,53 @@
               "h": "Znovu odeslat potvrzení"
             },
             {
-              "p": "Pošle potvrzovací e-mail znovu, s tím, co je právě uložené. Hodí se, když se první ztratil, nebo po změně. Tlačítko je vypnuté, dokud máš neuložené změny, a u <b>zrušené registrace nejde vůbec</b>: potvrzoval by rezervaci a částku, které už neplatí."
+              "p": "Pošle potvrzovací e-mail znovu, s tím, co je právě uložené: pobyt, lidi, jídla, nabídku pomoci, PINy ke dveřím a ceny. Hodí se, když se první ztratil, po změně, nebo když jsi u akce zadal(a) či změnil(a) PIN. Tlačítko je vypnuté, dokud máš neuložené změny, a u <b>zrušené registrace nejde vůbec</b>: potvrzoval by rezervaci a částku, které už neplatí."
+            }
+          ]
+        },
+        {
+          "id": "platby",
+          "title": "Platby a vyúčtování",
+          "blocks": [
+            {
+              "p": "Aplikace peníze nevybírá. Platí se na místě nebo převodem a ty v detailu registrace zapíšeš, že je zaplaceno a <b>jak</b>. Z toho pak vzniká vyúčtování v exportu."
+            },
+            {
+              "h": "Označit registraci jako zaplacenou"
+            },
+            {
+              "ul": [
+                "V <k>Registrace</k> klikni na číslo registrace.",
+                "Ve výběru stavu zvol <i>Zaplaceno</i>. Hned pod ním se objeví <b>Způsob platby</b>.",
+                "Vyber <b>Hotově</b>, nebo <b>Kartou / QR kódem / převodem</b>; to druhé znamená všechno kromě hotovosti. Bez volby se zaplacená registrace neuloží.",
+                "Klikni na <k>Uložit změny</k>. Způsob platby se zapíše i do historie změn."
+              ]
+            },
+            {
+              "p": "Jedna registrace má jeden způsob platby. Pokaždé, když zvolíš <i>Zaplaceno</i>, se aplikace zeptá znovu; když zvolíš jiný stav, způsob platby se smaže. Registrace označená jako zaplacená dřív, než se způsob platby začal zadávat, se na něj zeptá při příštím uložení."
+            },
+            {
+              "callout": "<b>Doplatek po změně ceny:</b> když se zaplacené registraci změní cena, vrátí se sama na <i>Registrován/a</i>. Až rozdíl vybereš, zvol znovu <i>Zaplaceno</i> a způsob platby. Část hotově a část kartou zapsat nejde. Vyber ten způsob, kterým přišla větší část."
+            },
+            {
+              "h": "Vyúčtování v exportu"
+            },
+            {
+              "p": "List <i>Vyúčtování</i> má nadpis <b>„Vyúčtování meditační akce“</b> s názvem a termínem akce. Po dnech ukazuje počet osob a částky za ubytování, denní sazbu a stravu, ve skupinách sloupců vedle sebe:"
+            },
+            {
+              "ul": [
+                "<b>Zaplaceno hotově</b>: kolik má být v pokladně.",
+                "<b>Zaplaceno kartou / QR / převodem</b>: všechno ostatní, co přišlo.",
+                "<b>Zaplaceno – způsob neuveden</b>: jen když jsou u akce starší zaplacené registrace bez zadaného způsobu.",
+                "<b>Všichni přihlášení (i nezaplacení)</b>: kolik by mělo přijít celkem."
+              ]
+            },
+            {
+              "p": "Dole je řádek <b>Celkem</b> za celou akci. Zaplaceno hotově plus kartou (a případně bez způsobu) je všechno, co přišlo; rozdíl proti poslední skupině je, co ještě chybí. Zrušené registrace se nepočítají nikam."
+            },
+            {
+              "p": "Rychlý součet je i na prvním listu <i>Data – výběr</i>: poslední řádek <b>Celkem (bez zrušených)</b> sečte peníze a osoby."
             }
           ]
         },
@@ -1080,7 +1161,7 @@
             },
             {
               "ul": [
-                "<b>Počty jídel k přípravě</b>: po dnech a jídlech, celkem / masitá / vege.",
+                "<b>Počty jídel k přípravě</b>: po dnech a jídlech, celkem / masitá / vege, a když někdo nabídl pomoc, i se jmény, kdo pomůže s přípravou a kdo uvaří.",
                 "<b>Počet ubytovaných na místě</b>: po jednotlivých nocích."
               ]
             },
@@ -1094,7 +1175,7 @@
               "p": "<b>Export je vždycky u konkrétní akce</b>: tlačítko přímo v řádku v seznamu akcí, nebo v jejích Detailech. Souhrnný seznam přes všechny akce export nemá, a to schválně: exportuje se to, co se předává kuchyni a na recepci, tedy jedna akce."
             },
             {
-              "p": "Stáhne se sešit s pěti listy, v tomto pořadí:"
+              "p": "Stáhne se sešit s pěti listy, v tomto pořadí. Na prvním řádku každého listu je centrum, název akce a její <b>termín</b>, třeba <i>Těnovice — Kolíňáci v Těnovicích (18.–20. 9. 2026)</i>."
             },
             {
               "table": {
@@ -1106,11 +1187,11 @@
                 "rows": [
                   [
                     "Data – výběr",
-                    "Zkrácená verze na místo, to podstatné při příjezdu. Poslední řádek sečte peníze a osoby (zrušené registrace se nepočítají)."
+                    "Zkrácená verze na místo, to podstatné při příjezdu. Poslední řádek Celkem (bez zrušených) sečte peníze a osoby."
                   ],
                   [
                     "Jídlo",
-                    "Počty jídel po dnech: celkem, masitá, vege — a kdo pomůže s přípravou a kdo uvaří."
+                    "Počty jídel po dnech: celkem, masitá, vege, a kdo pomůže s přípravou a kdo uvaří."
                   ],
                   [
                     "Ubytování",
@@ -1118,7 +1199,7 @@
                   ],
                   [
                     "Vyúčtování",
-                    "Nadpis „Vyúčtování meditační akce“ s názvem a termínem. Po dnech počet osob a částky za ubytování, denní sazbu a stravu, ve skupinách vedle sebe: zaplaceno hotově, zaplaceno kartou / QR kódem / převodem, u starších zaplacených registrací bez zadaného způsobu ještě „způsob neuveden“, a nakonec všichni přihlášení (i nezaplacení); dole součty. Způsob platby se vybírá v detailu registrace při označení Zaplaceno."
+                    "Peníze po dnech podle způsobu platby: zaplaceno hotově, kartou / QR / převodem a všichni přihlášení. Podrobně v Platby a vyúčtování."
                   ],
                   [
                     "Data – vše",
@@ -1203,6 +1284,17 @@
           "label": "Víc: Strava a uzávěrka"
         }
       },
+      "mealHelpOffer": {
+        "topic": "pomoc s jídlem",
+        "body": [
+          "Registrující pak u každého jídla svého pobytu uvidí <b>Pomohu s přípravou</b> a <b>Uvařím</b>, každý účastník zvlášť. Na cenu to nemá vliv.",
+          "Kdo co nabídl, uvidíš u registrací akce i v exportu se jmény. Jde to zapnout i vypnout kdykoli; vypnutím se nic nabídnutého nesmaže."
+        ],
+        "more": {
+          "anchor": "kuchyne",
+          "label": "Víc: Pomoc v kuchyni a PIN ke dveřím"
+        }
+      },
       "maxRegistrations": {
         "topic": "maximální počet registrací",
         "body": [
@@ -1221,10 +1313,32 @@
           "label": "Víc: Jak založím akci"
         }
       },
+      "mealDeadline": {
+        "topic": "uzávěrka objednávek jídla",
+        "body": [
+          "Termín pro kuchyni: po něm si nikdo neobjedná jídlo na dotčené dny, <b>účast a ubytování zůstávají otevřené</b>.",
+          "<b>Jedna uzávěrka</b> zavře všechny dny najednou, <b>každý den zvlášť</b> má vlastní termín, <b>stejný předstih</b> je třeba 2 dny ve 14:00 před každým dnem. Čas je český."
+        ],
+        "more": {
+          "anchor": "strava",
+          "label": "Víc: Strava a uzávěrka"
+        }
+      },
+      "doorPins": {
+        "topic": "PIN ke dveřím",
+        "body": [
+          "Ke každému PINu zaškrtni dny, kdy platí; jeden den má nejvýš jeden PIN. Registrovaný dostane v e-mailu PINy pro dny svého pobytu i s daty.",
+          "Kdo se přihlásil dřív, než jsi PIN zadal(a) nebo změnil(a), ho nemá: pošli mu potvrzení znovu. Veřejně se PIN nikde neukazuje."
+        ],
+        "more": {
+          "anchor": "kuchyne",
+          "label": "Víc: Pomoc v kuchyni a PIN ke dveřím"
+        }
+      },
       "resend": {
         "topic": "znovu odeslat potvrzení",
         "body": [
-          "Pošle znovu <b>potvrzovací e-mail</b> s tím, co je právě uložené, včetně všech částek, nabídky pomoci v kuchyni a PINů ke dveřím. Hodí se, když se první ztratil, nebo po změně. Neuložené změny v něm nebudou, proto je tlačítko do uložení vypnuté.",
+          "Pošle znovu <b>potvrzovací e-mail</b> s tím, co je právě uložené, včetně částek, nabídky pomoci v kuchyni a PINů ke dveřím. Hodí se, když se první ztratil, po změně, nebo po zadání PINu. Neuložené změny v něm nebudou, proto je tlačítko do uložení vypnuté.",
           "U <b>zrušené registrace to nejde</b>: potvrzoval by rezervaci a částku, které už neplatí. E-mail o zrušení aplikace neposílá vůbec."
         ],
         "more": {
@@ -1235,12 +1349,23 @@
       "export": {
         "topic": "export",
         "body": [
-          "Stáhne sešit s pěti listy: <b>Data – výběr</b> (zkrácené na místo, dole součet peněz a osob), <b>Jídlo</b> (počty po dnech, masitá / vege, kdo pomůže a kdo uvaří), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (po dnech osoby a částky za ubytování, denní sazbu a stravu — vedle sebe zaplaceno hotově, zaplaceno kartou / QR / převodem, případně „způsob neuveden“, a všichni přihlášení) a <b>Data – vše</b> (kompletní registrace).",
+          "Stáhne sešit s pěti listy, každý s názvem a termínem akce: <b>Data – výběr</b> (zkrácené na místo, dole součet peněz a osob), <b>Jídlo</b> (počty po dnech, masitá / vege, kdo pomůže a kdo uvaří), <b>Ubytování</b> (osoby po nocích), <b>Vyúčtování</b> (peníze po dnech: hotově, kartou / QR / převodem a všichni přihlášení) a <b>Data – vše</b> (kompletní registrace).",
           "Vždy jen za tuhle akci. Zapnutý filtr zúží jen dva listy s daty; <b>Jídlo</b>, <b>Ubytování</b> a <b>Vyúčtování</b> jsou vždy za celou akci. Stažení se <b>zapíše do auditu</b>."
         ],
         "more": {
           "anchor": "seznam",
           "label": "Víc: Seznam, statistiky a export"
+        }
+      },
+      "paymentMethod": {
+        "topic": "způsob platby",
+        "body": [
+          "<b>Hotově</b>, nebo <b>kartou / QR kódem / převodem</b> (vše kromě hotovosti). Bez volby se zaplacená registrace neuloží.",
+          "Podle toho se v exportu rozdělí list Vyúčtování: kolik má být v pokladně a kolik přišlo jinak."
+        ],
+        "more": {
+          "anchor": "platby",
+          "label": "Víc: Platby a vyúčtování"
         }
       }
     }

@@ -1399,17 +1399,20 @@ export default function EventStepper({
 
           {/* Kitchen-help offer (M63b): not part of the price list, so it stays
               editable even when the meals below are locked. */}
-          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-neutral-200 bg-stone-50 p-4 text-sm text-neutral-800">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
-              {...register('mealHelpOffer')}
-            />
-            <span>
-              <span className="font-medium">{t('eventForm.fields.mealHelpOffer')}</span>
-              <span className="block text-xs text-neutral-500">{t('eventForm.meals.helpOfferNote')}</span>
-            </span>
-          </label>
+          <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-stone-50 p-4">
+            <label className="flex flex-1 cursor-pointer items-start gap-2 text-sm text-neutral-800">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
+                {...register('mealHelpOffer')}
+              />
+              <span>
+                <span className="font-medium">{t('eventForm.fields.mealHelpOffer')}</span>
+                <span className="block text-xs text-neutral-500">{t('eventForm.meals.helpOfferNote')}</span>
+              </span>
+            </label>
+            <HelpHint topic="mealHelpOffer" align="end" />
+          </div>
 
           {/* The event's meal tiers — its own set, not the one above. A SURPLUS
               stay with SUPPORTED meals is a valid, intended combination. */}
@@ -1629,9 +1632,12 @@ export default function EventStepper({
               Prague wall-clock throughout; the server stores UTC. */}
           <div className="space-y-4 rounded-xl border border-neutral-200 bg-stone-50 p-4">
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900">
-                {t('eventForm.fields.mealDeadlineMode')}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-neutral-900">
+                  {t('eventForm.fields.mealDeadlineMode')}
+                </h3>
+                <HelpHint topic="mealDeadline" />
+              </div>
               <div className="mt-3 flex flex-col gap-2">
                 {MEAL_DEADLINE_MODES.map((mode) => (
                   <label key={mode} className="flex cursor-pointer items-start gap-2 text-sm text-neutral-800">
@@ -1764,17 +1770,20 @@ export default function EventStepper({
           {/* Door PINs (M63c): the admin's own data, mailed to registrants for
               the days of their stay; never shown on the public site. */}
           <div className="space-y-3 rounded-xl border border-neutral-200 bg-stone-50 p-4">
-            <label className="flex cursor-pointer items-start gap-2 text-sm text-neutral-800">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
-                {...register('doorPinEnabled')}
-              />
-              <span>
-                <span className="font-medium">{t('eventForm.fields.doorPinEnabled')}</span>
-                <span className="block text-xs text-neutral-500">{t('eventForm.settings.doorPinNote')}</span>
-              </span>
-            </label>
+            <div className="flex items-start gap-2">
+              <label className="flex flex-1 cursor-pointer items-start gap-2 text-sm text-neutral-800">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
+                  {...register('doorPinEnabled')}
+                />
+                <span>
+                  <span className="font-medium">{t('eventForm.fields.doorPinEnabled')}</span>
+                  <span className="block text-xs text-neutral-500">{t('eventForm.settings.doorPinNote')}</span>
+                </span>
+              </label>
+              <HelpHint topic="doorPins" align="end" />
+            </div>
             {values.doorPinEnabled && (
               <div className="space-y-3">
                 {days.length === 0 && <p className="text-sm text-neutral-500">{t('eventForm.meals.noDates')}</p>}

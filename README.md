@@ -7,8 +7,9 @@
 **Bilingual (CZ / EN) event-registration platform for Diamond Way Buddhism (BDC) centres.**
 
 Public visitors register themselves and fellow participants for meditation and community
-events; the app prices the stay server-side and emails a bilingual confirmation. Centre
-admins manage events, registrations and exports — all scoped by role and centre.
+events; the app prices the stay server-side and emails a bilingual confirmation — with the
+door PINs for their days when the event hands them out. Centre admins manage events,
+registrations, payments and exports — all scoped by role and centre.
 
 [![Live](https://img.shields.io/badge/live-registrace.online-8B1A2B?style=flat-square)](https://registrace.online)
 &nbsp;
@@ -67,14 +68,18 @@ Czech meditation centres. It replaces ad-hoc spreadsheets and email threads with
 bilingual flow:
 
 1. A visitor opens a published event, fills in one form for the whole group (up to 10
-   participants), picks arrival/departure, meals and diet per person, and submits.
+   participants), picks arrival/departure, meals and diet per person — and, if the event
+   asks, which meals each person will help prepare or cook — and submits. Meal ordering
+   closes on the event's own schedule: one cut-off, or one per day for a longer course.
 2. The **server** recalculates every price from the event's own pricing rules (the browser
    figure is informational only), writes an idempotent registration, and sends a confirmation
-   email carrying a human-readable registration number (e.g. `260020108`).
+   email carrying a human-readable registration number (e.g. `260020108`), the meals by day,
+   any kitchen-help offer and the door PINs valid for the stay.
 3. Centre admins review, filter, search, **edit any registration in full** (stay, people,
-   meals — re-priced by the server), mark paid, resend confirmations, and export a per-event
-   XLSX for the kitchen and accommodation teams — always scoped to the centres they manage. A
-   built-in help page and "?" hints beside the harder fields explain how events and prices work.
+   meals, kitchen help — re-priced by the server), mark it paid **in cash or by card / QR /
+   transfer**, resend confirmations, and export a per-event XLSX for the kitchen,
+   accommodation and **settlement** — always scoped to the centres they manage. A built-in
+   help page and "?" hints beside the harder fields explain how everything works.
 
 It is **live in production at [registrace.online](https://registrace.online)** on Vercel +
 Supabase, and has been through a full internal build (B1–B8), a production-hardening pass
@@ -85,12 +90,12 @@ single source of orientation for anyone joining the project.
 
 ## Screenshots
 
-> The registrations in these screenshots are a **demo dataset — fictional families on the
-> RFC-2606 reserved `example.*` domains**, never real registrants; the maintainer's throwaway
-> test events are left out of the events list. The organiser contact on the event page is the
-> maintainer's own. The **admin email addresses and the audit-log IP column are blurred here on
-> purpose** for privacy: they are shown normally to admins in the running app — only these
-> public screenshots hide them.
+> Everything in these screenshots is a **demo dataset** — two demo events with fictional
+> organisers and fictional registrants on the RFC-2606 reserved `example.*` domains, never real
+> people; real events are left out of the lists. The two screens that cannot be shown without
+> real admins (admin management and the audit log) keep their earlier images, with the **admin
+> email addresses and the audit-log IP column blurred on purpose**: they are shown normally to
+> admins in the running app.
 
 ### Visitor side
 
@@ -104,12 +109,12 @@ single source of orientation for anyone joining the project.
     <td align="center"><em>Same page, one click to English</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/public-event-detail.png" alt="Event detail with the stay section of the registration form" /></td>
-    <td width="50%"><img src="docs/screenshots/public-registration-form.png" alt="Participant card with age category, both price tiers, diet and priced meals" /></td>
+    <td width="50%"><img src="docs/screenshots/public-event-detail.png" alt="Event detail with the organiser contact, the per-day meal cut-offs and the stay section of the registration form" /></td>
+    <td width="50%"><img src="docs/screenshots/public-registration-form.png" alt="Participant card with age category, both price tiers, diet, priced meals and the help-in-the-kitchen offer" /></td>
   </tr>
   <tr>
-    <td align="center"><em>Event detail + stay (arrival, departure, accommodation)</em></td>
-    <td align="center"><em>Per-participant age, two independent price tiers, diet &amp; live total</em></td>
+    <td align="center"><em>Event detail — organiser contact, the meal cut-off for each day, then the stay</em></td>
+    <td align="center"><em>Per-participant age, two independent price tiers, diet, priced meals, the kitchen-help offer &amp; live total</em></td>
   </tr>
 </table>
 
@@ -126,16 +131,16 @@ single source of orientation for anyone joining the project.
     <td width="50%"><img src="docs/screenshots/admin-event-form.png" alt="Event wizard on its pricing step, showing the age by tier price list and help hints" /></td>
   </tr>
   <tr>
-    <td align="center"><em>Event management — draft / published / archived, read-only once over, per-event export</em></td>
+    <td align="center"><em>Event management — status badges, edit, details and a per-event export</em></td>
     <td align="center"><em>7-step bilingual event wizard — here a booked event's locked price list, per age &times; tier, with its "?" hints</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-registrations.png" alt="Registrations list with filters, search and status badges" /></td>
-    <td width="50%"><img src="docs/screenshots/admin-registration-detail.png" alt="Registration detail: the full editor — stay, every participant with age, both tiers, diet and meals per day, live price" /></td>
+    <td width="50%"><img src="docs/screenshots/admin-registration-detail.png" alt="Registration detail: the full editor — status with the payment method, stay, every participant with age, both tiers, diet, meals and kitchen help per day, live price" /></td>
   </tr>
   <tr>
-    <td align="center"><em>Registrations — filter, search by number, status badges</em></td>
-    <td align="center"><em>Registration detail — a full editor: stay, people, both tiers, meals, live price</em></td>
+    <td align="center"><em>One event's registrations — kitchen and bed totals above the list, filter, search, status badges</em></td>
+    <td align="center"><em>Registration detail — a full editor: paid in cash or by card, stay, people, both tiers, meals, kitchen help, live price</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-users.png" alt="Admin management with roles and assigned centres" /></td>
@@ -148,13 +153,18 @@ single source of orientation for anyone joining the project.
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/admin-registrations-kitchen.png" width="80%" alt="Per-event kitchen and accommodation totals" /><br/>
-  <em>Per-event kitchen &amp; accommodation planning — meat/veg counts per meal and headcount per night, ready for the kitchen and accommodation teams.</em>
+  <img src="docs/screenshots/admin-event-settings.png" width="80%" alt="Event wizard settings step: capacity and status, the meal deadline in one of three modes with its calendar example, and door PINs with the days each is valid for" /><br/>
+  <em>The wizard's settings — the meal deadline (one cut-off, each day its own, or "N days before each day at HH:MM", here 2 days at 14:00 with its calendar example) and door PINs, each with the days it opens the doors on.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/admin-help.png" width="80%" alt="Admin help page (Czech): the event-lock rule first, then six task recipes with a table of contents" /><br/>
-  <em>Built-in admin help (Czech only) — the one rule that matters most, then six task recipes; the "?" hints on the admin screens link straight into them.</em>
+  <img src="docs/screenshots/admin-registrations-kitchen.png" width="80%" alt="Per-event kitchen and accommodation totals, with who will help prepare and who will cook each meal" /><br/>
+  <em>Per-event kitchen &amp; accommodation planning — meat/veg counts per meal with the names of who will help prepare and who will cook, and headcount per night.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/admin-help.png" width="80%" alt="Admin help page (Czech): the event-lock rule first, then eight task recipes with a table of contents" /><br/>
+  <em>Built-in admin help (Czech only) — the one rule that matters most, then eight task recipes; the "?" hints on the admin screens link straight into them.</em>
 </p>
 
 ---
@@ -163,12 +173,12 @@ single source of orientation for anyone joining the project.
 
 ### For visitors
 
-- **Bilingual throughout** — every page and email in Czech or English; the switch preserves
-  the current place.
-- **Group registration** — one submission for up to **10 participants**, each with their own
-  age category, diet (meat / vegetarian) and **two independent price tiers** (standard /
-  supported / surplus) — one for the stay, one for the meals, so a surplus room can go with
-  supported food. A tier the event offers only one of is not asked about at all.
+- **Bilingual throughout** — every page and email in Czech or English; the switch preserves the
+  current place.
+- **Group registration** — one submission for up to **10 participants**, each with their own age
+  category, diet (meat / vegetarian) and **two independent price tiers** (standard / supported /
+  surplus) — one for the stay, one for the meals, so a surplus room can go with supported food.
+  A tier the event offers only one of is not asked about at all.
 - **Per-day meal selection** with a **meal-ordering deadline** the event defines one of three
   ways — one cut-off for the whole event, a date and time for each day, or "N days before each
   day at HH:MM". After a day's cut-off only that day's meals close; the form re-checks while it
@@ -187,61 +197,63 @@ single source of orientation for anyone joining the project.
   always recomputes the authoritative price before saving.
 - **Arrival time, early departure and accommodation** all feed into the price via the event's
   own discount and night-rate rules.
-- **Human-readable registration number** (`YYEEENNNN`) and a polished, BDC-branded
-  confirmation email whose meal summary is grouped **by day** and collapsed twice — meals of one
-  day with the same eaters share a line, and a meal nobody missed reads "everyone (N)" rather
-  than ten repeated names, so a ten-person booking of 132 meals fits in seven lines.
+- **Human-readable registration number** (`YYEEENNNN`) and a polished, BDC-branded confirmation
+  email whose meal summary is grouped **by day** and collapsed twice — meals of one day with the
+  same eaters share a line, and a meal nobody missed reads "everyone (N)" rather than ten
+  repeated names, so a ten-person booking of 132 meals fits in seven lines.
 - **Privacy-first** — in-app GDPR consent, server-validated honeypot, idempotent submit. No
-  cookie banner, because nothing here needs consent: the only cookies are the strictly
-  necessary ones (the admin session and the chosen locale), there is no ad tech or cross-site
-  tracking, and the only analytics is Vercel's cookieless page counter
-  ([details](#security--privacy)).
+  cookie banner, because nothing here needs consent: the only cookies are the strictly necessary
+  ones (the admin session and the chosen locale), there is no ad tech or cross-site tracking,
+  and the only analytics is Vercel's cookieless page counter ([details](#security--privacy)).
 
 ### For admins
 
 - **Role-based access** — `SUPER_ADMIN` sees everything; `ADMIN` is scoped to their assigned
   centre(s); an **owner tier** guards super-admin management.
-- **7-step event wizard** — bilingual titles/descriptions, dates, pricing rules per age &
-  tier, meals per day, capacity, the meal deadline in any of its three modes, the kitchen-help
-  offer, and door PINs (each PIN with the days it is valid for — editable on a live event too).
-  The pricing and meals steps each carry their own **independent** row of offered tiers, so an event can price the stay across three
-  tiers while quoting a single meal price — only the ticked tiers are filled in and stored
-  (the standard tier is always offered). Empty drafts stay fully editable.
-- **Event lifecycle** — draft → published → closed → archived. Public visibility is derived
-  on read (an event leaves the public list at 20:00 Prague on its end day), and a **daily
-  Vercel Cron** (`GET /api/cron/event-lifecycle`) writes the stored status to match — closed
-  after that moment, archived three days later — so the admin list tells the truth too. What an
-  admin sees: from that same moment the event itself is **read-only** — its Edit link becomes
-  View (the whole event on one page: price list, meal days, settings; nothing to save) and the
-  server refuses the write — while its registrations stay fully editable; once archived
-  its registrations move behind the registrations list's "show archived" switch (the event's own
+- **7-step event wizard** — bilingual titles/descriptions, dates, pricing rules per age & tier,
+  meals per day, capacity, the meal deadline in any of its three modes, the kitchen-help offer,
+  and door PINs (each PIN with the days it is valid for — editable on a live event too). The
+  pricing and meals steps each carry their own **independent** row of offered tiers, so an event
+  can price the stay across three tiers while quoting a single meal price — only the ticked
+  tiers are filled in and stored (the standard tier is always offered). Empty drafts stay fully
+  editable.
+- **Event lifecycle** — draft → published → closed → archived. Public visibility is derived on
+  read (an event leaves the public list at 20:00 Prague on its end day), and a **daily Vercel
+  Cron** (`GET /api/cron/event-lifecycle`) writes the stored status to match — closed after that
+  moment, archived three days later — so the admin list tells the truth too. What an admin sees:
+  from that same moment the event itself is **read-only** — its Edit link becomes View (the
+  whole event on one page: price list, meal days, settings; nothing to save) and the server
+  refuses the write — while its registrations stay fully editable; once archived its
+  registrations move behind the registrations list's "show archived" switch (the event's own
   view still lists them all). An event closed by hand before its end can be published again
   until the end, and once anyone has registered a live event cannot go back to draft.
 - **Registration workflow** — filter by centre / status / archived, search by number, and a
   **full editor** for each registration: status, the stay (days, arrival time, early departure,
-  accommodation), and every participant's name, age, both pricing tiers, diet and meals per day —
-  people added or removed — plus each person's kitchen-help offers, and, when the registration is
-  marked **paid**, how it was paid (cash, or card / QR / transfer — required). The price is
-  recalculated live and again on save by the real engine,
-  the save is guarded against a concurrent edit, and meal rows are re-priced at the meal tier.
-  Plus resend confirmations (refused for a cancelled registration, since the mail says the
-  booking stands), and **kitchen** (meat / veg totals, plus who will help prepare and who will
-  cook each meal) and **accommodation** (per-night headcount) tables.
-- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: every
-  sheet titled with the event's name and dates: a trimmed selection ending in the money and
-  people totals, kitchen (with the helpers) and bed counts, a day-by-day **settlement** (people,
-  accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, paid with no method
-  recorded when older paid rows lack one, and everyone registered) and the full data last.
+  accommodation), and every participant's name, age, both pricing tiers, diet and meals per day
+  — people added or removed — plus each person's kitchen-help offers, and, when the registration
+  is marked **paid**, how it was paid (cash, or card / QR / transfer — required). The price is
+  recalculated live and again on save by the real engine, the save is guarded against a
+  concurrent edit, and meal rows are re-priced at the meal tier. Plus resend confirmations
+  (refused for a cancelled registration, since the mail says the booking stands), and
+  **kitchen** (meat / veg totals, plus who will help prepare and who will cook each meal) and
+  **accommodation** (per-night headcount) tables.
+- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer:
+  every sheet titled with the event's name and dates: a trimmed selection ending in the money
+  and people totals, kitchen (with the helpers) and bed counts, a day-by-day **settlement**
+  (people, accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, paid
+  with no method recorded when older paid rows lack one, and everyone registered) and the full
+  data last.
 - **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
   restore centres. An invited admin lands on a guided password setup: the requirements are
   listed up front and tick as they are met, with a show/hide toggle and a live match check
   (details and the important caveat under [Security & privacy](#security--privacy)).
 - **Audit log** — a forensic trail of admin actions (actor — or *system* for the daily job —
   action, entity, IP, time, and a before/after diff).
-- **Built-in help** — a help page with six task recipes (creating an event, prices, meals,
-  changing a registration, lists and export) and "?" hints beside the ten fields whose meaning
-  is not obvious, most of them linking to their recipe. Czech only, by decision: the admins are Czech
-  centres, and one well-kept language beats two drifting ones.
+- **Built-in help** — a help page with eight task recipes (before the first event, creating an
+  event, prices, meals and the deadline, kitchen help and door PINs, changing a registration,
+  payments and the settlement, lists and export) and "?" hints beside the fourteen fields whose
+  meaning is not obvious, most of them linking to their recipe. Czech only, by decision: the
+  admins are Czech centres, and one well-kept language beats two drifting ones.
 
 ---
 
@@ -476,7 +488,7 @@ Validation errors return a canonical `400 { error, details }` (Zod issues) via t
 - **No browser-direct data access** — the Supabase anon key is used for **Auth only**; the JS
   client never reads or writes tables. Every data access goes through Prisma on the server,
   which connects directly and bypasses RLS by design.
-- **RLS** — enabled **deny-all** on all 13 public tables (the 12 models + `_prisma_migrations`):
+- **RLS** — enabled **deny-all** on all 14 public tables (the 13 models + `_prisma_migrations`):
   row security is on and **zero policies** are defined, so nothing is reachable through the
   anon key. This is a **backstop**, not the access control — the real authorization is the
   role/ownership gate in the handlers and services. It lives **in the migrations**
@@ -700,30 +712,35 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   exists → `0`, never the flat price. Plus the rule that a payload arriving without a meal tier
   falls back to that person's own tier rather than to the standard one.
 - **Validation** (26) — the Zod submit/price schemas (honeypot, participant caps, the tier
-  accepted at every age but still bounded by its enum, the independent meal tier, diet). Plus the
-  admin full-edit schemas: no e-mail field, both tiers required, one to ten people, the
-  `updatedAt` the save is guarded by, and a person or a meal listed twice refused with its path. One more pins that a save marking a registration paid must say how — cash, or card / QR / transfer.
+  accepted at every age but still bounded by its enum, the independent meal tier, diet). Plus
+  the admin full-edit schemas: no e-mail field, both tiers required, one to ten people, the
+  `updatedAt` the save is guarded by, and a person or a meal listed twice refused with its path.
+  One more pins that a save marking a registration paid must say how — cash, or card / QR /
+  transfer.
 - **Stay rules** (6) — the three stay-order rules (departure never before arrival; a same-day
   stay never arrives in the evening; leaving after breakfast on the same day needs a morning
   arrival), one shared definition for the public submit and the admin full edit.
-- **Door PINs** (5 + 1) — the PINs a registrant is mailed: those of the days of their stay, grouped
-  into runs of consecutive days (a PIN returning after a gap listed again), and the keypad-code
-  rule; plus the guard that the public event read — serialized whole into the page — carries
-  neither a PIN nor the PIN switch.
-- **Kitchen-help offer** (4) — the one rule for which "I'll help prepare / I'll cook" offers may be
-  stored: only the event's served slots inside the stay, each once, nothing when the event does
-  not ask; and stored rows read back into the two lists the forms tick.
-- **Meal deadline per day** (11) — the one resolver of a day's meal-ordering deadline in its three
-  modes (one for the whole event, each day its own, "N days before each day at HH:MM"), the
-  Prague wall-clock converted exactly inside the hour around both DST switches, and an event row
-  read without a mode resolving as the single deadline every older event has.
-- **Event configuration** (20) — that an event's two tier sets must each be non-empty and contain
-  the standard tier, and that neither price list may quote a tier the event does not offer —
-  each list checked against its own set, never the other's. Plus the contact phone: digits with an
-  optional leading `+` and the usual separators (spaces, `-`, `/`, `.`, brackets), nine to fifteen digits — free text is refused, a number
-  pasted with non-breaking spaces is not. Plus the deadline modes: "N days before" needs both its
-  number and its time, a per-day deadline must lie between a week before the start and its own
-  day, and a leftover single deadline does not block the other modes. One more pins the door-PIN entries: a keypad code, an event day, each day once. One more pins the contact e-mail: empty means none, so an edit opened on a later step saves.
+- **Door PINs** (5 + 1) — the PINs a registrant is mailed: those of the days of their stay,
+  grouped into runs of consecutive days (a PIN returning after a gap listed again), and the
+  keypad-code rule; plus the guard that the public event read — serialized whole into the page —
+  carries neither a PIN nor the PIN switch.
+- **Kitchen-help offer** (4) — the one rule for which "I'll help prepare / I'll cook" offers may
+  be stored: only the event's served slots inside the stay, each once, nothing when the event
+  does not ask; and stored rows read back into the two lists the forms tick.
+- **Meal deadline per day** (11) — the one resolver of a day's meal-ordering deadline in its
+  three modes (one for the whole event, each day its own, "N days before each day at HH:MM"),
+  the Prague wall-clock converted exactly inside the hour around both DST switches, and an event
+  row read without a mode resolving as the single deadline every older event has.
+- **Event configuration** (20) — that an event's two tier sets must each be non-empty and
+  contain the standard tier, and that neither price list may quote a tier the event does not
+  offer — each list checked against its own set, never the other's. Plus the contact phone:
+  digits with an optional leading `+` and the usual separators (spaces, `-`, `/`, `.`,
+  brackets), nine to fifteen digits — free text is refused, a number pasted with non-breaking
+  spaces is not. Plus the deadline modes: "N days before" needs both its number and its time, a
+  per-day deadline must lie between a week before the start and its own day, and a leftover
+  single deadline does not block the other modes. One more pins the door-PIN entries: a keypad
+  code, an event day, each day once. One more pins the contact e-mail: empty means none, so an
+  edit opened on a later step saves.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
   one past the highest issued for the event's year, so a draft moved to another year cannot make
   the next create re-issue a taken prefix (it used to fail on the unique index on every retry);
@@ -739,38 +756,46 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   pre-composed slot label it used to be handed. Four more pin the three stay-order rules on the
   submit path (and that a same-day morning visit leaving after breakfast is accepted). Two more
   pin the "fully booked" check the event page shows instead of the form: it counts exactly the
-  live registrations the submit counts, so the page never offers a form the submit refuses.
-  Two more pin that a one-day event stores no accommodation whatever the payload claims, while a
+  live registrations the submit counts, so the page never offers a form the submit refuses. Two
+  more pin that a one-day event stores no accommodation whatever the payload claims, while a
   longer one keeps the registrant's choice. Four more pin the meal deadline per day: only the
   meals of a day whose deadline has passed are dropped (and the result says so), a day without a
-  deadline stays orderable, and a passed single deadline still drops every meal. Three more pin the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when the event does not ask, and an offer never orders the meal. Two more pin the door PINs in the confirmation: the stay's days grouped, none when the event does not hand them out.
+  deadline stays orderable, and a passed single deadline still drops every meal. Three more pin
+  the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when
+  the event does not ask, and an offer never orders the meal. Two more pin the door PINs in the
+  confirmation: the stay's days grouped, none when the event does not hand them out.
 - **Admin full edit** (56) — the registration team's on-site fix of a stored booking: a family
   member removed (soft-deleted, the total drops by exactly their price, their meal rows kept for
   the audit), a person added, meals swapped, the stay moved, accommodation and early departure,
   a child re-booked as an adult — each re-priced by the real engine; a one-day event is saved
-  without accommodation whatever the editor sent. The meal tier prices the
-  meals and the stay tier the stay, whichever moves (the fixture stays standard and eats
-  supported). Refused before anything is written: a meal outside the new stay, a closed meal,
-  another event's meal or day, a broken stay rule, a tier the event does not offer (except one a
-  person already holds), a stranger's participant id, an inactive new centre, another centre's
-  admin — a refused meal or tier names the person (and the meal, or the half). A save guarded by
-  the `updatedAt` the editor loaded (someone saved in between → 409, no audit — also when the
-  stale save un-cancels), the new `updatedAt` written and handed back so a second save needs no
-  reload, un-cancelling onto a full event refused under an Event row lock that never touches the
+  without accommodation whatever the editor sent. The meal tier prices the meals and the stay
+  tier the stay, whichever moves (the fixture stays standard and eats supported). Refused before
+  anything is written: a meal outside the new stay, a closed meal, another event's meal or day,
+  a broken stay rule, a tier the event does not offer (except one a person already holds), a
+  stranger's participant id, an inactive new centre, another centre's admin — a refused meal or
+  tier names the person (and the meal, or the half). A save guarded by the `updatedAt` the
+  editor loaded (someone saved in between → 409, no audit — also when the stale save
+  un-cancels), the new `updatedAt` written and handed back so a second save needs no reload,
+  un-cancelling onto a full event refused under an Event row lock that never touches the
   registration numbers, the whole before/after image audited, and the live preview pricing the
-  same state without writing. One exemption, the meal twin of the stranded tier: a meal a
-  person **already holds** outside a stay that has not moved is kept and still priced — such
-  rows exist, and refusing them made every save fail, marking the registration paid or cancelled
+  same state without writing. One exemption, the meal twin of the stranded tier: a meal a person
+  **already holds** outside a stay that has not moved is kept and still priced — such rows
+  exist, and refusing them made every save fail, marking the registration paid or cancelled
   included — while a meal added outside the stay, or any move of the stay, is refused as before.
   Plus every reader of people — the two counts (list, beds per night), the edit's own load, the
   detail, the re-sent e-mail, the kitchen totals and the export — pinned to live participants
   only: a removed person stays in the table, and each of those filters is one dropped line away
-  from putting them back into a price, a mail or the kitchen's count. Six more pin the kitchen-help offers: an editor that does not send them leaves them alone, a changed list replaces only that person's rows (slots outside the stay or not served dropped, never refused), an offer held outside an unmoved stay is kept, a person added gets theirs, and the audit shows them before and after. Two more pin the payment method: stored with PAID and in the audit, cleared by any other status.
+  from putting them back into a price, a mail or the kitchen's count. Six more pin the
+  kitchen-help offers: an editor that does not send them leaves them alone, a changed list
+  replaces only that person's rows (slots outside the stay or not served dropped, never
+  refused), an offer held outside an unmoved stay is kept, a person added gets theirs, and the
+  audit shows them before and after. Two more pin the payment method: stored with PAID and in
+  the audit, cleared by any other status.
 - **Full-edit endpoints** (17 + 8 + 8) — the refusal map both endpoints share (every service
-  error to its own status and `code`; a body that is not JSON is a 400, not a 500), then the save
-  and the preview each: guard first, validation, the service called with the id and context, a
-  refusal passed through, an unexpected error not swallowed; the save refuses a body without its
-  `updatedAt`.
+  error to its own status and `code`; a body that is not JSON is a 400, not a 500), then the
+  save and the preview each: guard first, validation, the service called with the id and
+  context, a refusal passed through, an unexpected error not swallowed; the save refuses a body
+  without its `updatedAt`.
 - **Registration submit endpoint** (1) — that the route hands the service every participant
   field the form sends, the kitchen-help offers included (its anti-tampering copy once dropped
   them without a word).
@@ -779,163 +804,171 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   rather than as a 500 it could only call a failed save.
 - **Event lifecycle** (21) — the one definition of when a published event closes (20:00 Prague
   on its end day, in summer and winter time alike) and archives (20:00 three days later, pinned
-  across a DST switch and across a year end), that DRAFT and ARCHIVED are never touched, that a missed close goes
-  straight to ARCHIVED, and that the derivation agrees with `isPubliclyVisible` at every
-  instant. The same instant ends admin editing: a draft is always editable, anything that went
-  public (a hand-closed or hand-archived event included) only until then. Plus the scheduled job's write: guarded by the status it read (a concurrent admin
-  edit wins and is skipped, audit entry included), audited as a system write, and a dry run
-  that reports the same plan and writes nothing.
+  across a DST switch and across a year end), that DRAFT and ARCHIVED are never touched, that a
+  missed close goes straight to ARCHIVED, and that the derivation agrees with
+  `isPubliclyVisible` at every instant. The same instant ends admin editing: a draft is always
+  editable, anything that went public (a hand-closed or hand-archived event included) only until
+  then. Plus the scheduled job's write: guarded by the status it read (a concurrent admin edit
+  wins and is skipped, audit entry included), audited as a system write, and a dry run that
+  reports the same plan and writes nothing.
 - **Cron endpoint** (9) — that nothing runs without the bearer Vercel sends, that a deployment
-  with no `CRON_SECRET` fails **closed** (503) rather than open, that an authorised call is never
-  throttled while failed attempts are, and that `?dryRun=1` reaches the service as a dry run. Two
-  more pin `vercel.json` to the route: it schedules exactly this path, with a once-a-day expression
-  (the Hobby plan rejects anything more frequent at deploy) — move the route and this fails instead
-  of the job silently stopping.
+  with no `CRON_SECRET` fails **closed** (503) rather than open, that an authorised call is
+  never throttled while failed attempts are, and that `?dryRun=1` reaches the service as a dry
+  run. Two more pin `vercel.json` to the route: it schedules exactly this path, with a
+  once-a-day expression (the Hobby plan rejects anything more frequent at deploy) — move the
+  route and this fails instead of the job silently stopping.
 - **Resend gate** (3) — that re-sending the confirmation for a **cancelled** registration is
   refused before anything leaves, and that a registered or paid one still sends. The template is
-  headed "Potvrzení registrace" and prints an amount to pay, so for a cancelled booking it states
-  the opposite of the truth — on the one surface the guest keeps. The test asserts the *absence*
-  of a send rather than a thrown error, because reporting the send as failed afterwards would
-  look the same from the outside and would still have delivered the mail. One more pins that a resend loads the event's days and mails the door PINs of the registration's stay — the resend is how anyone who registered before the PINs were entered gets them.
+  headed "Potvrzení registrace" and prints an amount to pay, so for a cancelled booking it
+  states the opposite of the truth — on the one surface the guest keeps. The test asserts the
+  *absence* of a send rather than a thrown error, because reporting the send as failed
+  afterwards would look the same from the outside and would still have delivered the mail. One
+  more pins that a resend loads the event's days and mails the door PINs of the registration's
+  stay — the resend is how anyone who registered before the PINs were entered gets them.
 - **Link previews** (9 + 2) — what a shared event link shows in a chat. The card carries the
   centre, the event's name and its dates, and the meal cut-off as its description (or, with a
-  deadline per day, only that ordering closes day by day); a **draft or
-  finished** event gets the neutral site card instead, with its name absent from the whole
-  response. Both halves are checked, because the metadata and the card image are two separate
-  reads and the gate has to hold in each: the image is where a leak would be hardest to notice,
-  since the name would be baked into a PNG that chat clients cache for days. Four more pin what
-  must **not** reach a meta tag — the description (operational instructions whose first 160
-  characters are a price table) and the subtitle (a field the wizard cannot fill) — and that the
-  card falls back to the other language rather than previewing a nameless event.
+  deadline per day, only that ordering closes day by day); a **draft or finished** event gets
+  the neutral site card instead, with its name absent from the whole response. Both halves are
+  checked, because the metadata and the card image are two separate reads and the gate has to
+  hold in each: the image is where a leak would be hardest to notice, since the name would be
+  baked into a PNG that chat clients cache for days. Four more pin what must **not** reach a
+  meta tag — the description (operational instructions whose first 160 characters are a price
+  table) and the subtitle (a field the wizard cannot fill) — and that the card falls back to the
+  other language rather than previewing a nameless event.
 - **Public date formatting** (8) — the two strings the public side renders dates with. The meal
   cut-off is stored in UTC and read in **Europe/Prague**: the live event's deadline is 21:59Z,
-  which is 23:59 there, so a UTC render would state the one number whose purpose is a cut-off two
-  hours early — and at 22:00Z it would name the wrong day entirely. One formatter, because the
-  same string is rendered on the event page and inside the link preview. A one-day event is
-  printed as its single date, not as a range from a day to itself.
-  Two more pin the dates the export's sheet titles carry, with the year: month and year written
-  once when both days share them, a one-day event as one date.
+  which is 23:59 there, so a UTC render would state the one number whose purpose is a cut-off
+  two hours early — and at 22:00Z it would name the wrong day entirely. One formatter, because
+  the same string is rendered on the event page and inside the link preview. A one-day event is
+  printed as its single date, not as a range from a day to itself. Two more pin the dates the
+  export's sheet titles carry, with the year: month and year written once when both days share
+  them, a one-day event as one date.
 - **CSRF origin gate** (13) — that the admin origin check accepts the canonical origin and a
-  Vercel preview's own url, and rejects everything else: foreign origins, a missing
-  Origin + Referer, localhost in production, and — the regression that matters — a `vercel.app`
-  origin while running in **production**.
+  Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
+  Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
+  while running in **production**.
 - **Export & auth** (22 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
-  picks its columns out of the full sheet **by name**, so its last column is provably participant
-  1's name rather than whatever now sits at a fixed index; and an `eventId` this admin may not
-  see is a **404** rather than a 200 carrying an empty file — refused before the row query runs.
-  And the settlement sheet, against a hand-computed event: per day the people present and the
-  accommodation, day-rate and meal amounts, every active registration beside the paid ones, with
-  totals equal to the stored prices — a stored stay or meal price the split does not reproduce is
-  booked on the arrival day rather than lost. One more pins the meals sheet's helper columns: the names of who will help prepare and who will cook each meal, active people only.
-  Two more pin the overview sheet's last row: the money and the people of the registrations that
-  still count (a cancelled one listed but not added), and no totals row on an empty export.
-  Two more pin the settlement's groups: paid in cash, paid by card / QR / transfer, a group for
-  payments with no method recorded only when such rows exist, everyone last — and its heading.
+  picks its columns out of the full sheet **by name**, so its last column is provably
+  participant 1's name rather than whatever now sits at a fixed index; and an `eventId` this
+  admin may not see is a **404** rather than a 200 carrying an empty file — refused before the
+  row query runs. And the settlement sheet, against a hand-computed event: per day the people
+  present and the accommodation, day-rate and meal amounts, every active registration beside the
+  paid ones, with totals equal to the stored prices — a stored stay or meal price the split does
+  not reproduce is booked on the arrival day rather than lost. One more pins the meals sheet's
+  helper columns: the names of who will help prepare and who will cook each meal, active people
+  only. Two more pin the overview sheet's last row: the money and the people of the
+  registrations that still count (a cancelled one listed but not added), and no totals row on an
+  empty export. Two more pin the settlement's groups: paid in cash, paid by card / QR /
+  transfer, a group for payments with no method recorded only when such rows exist, everyone
+  last — and its heading.
 - **Email wording and its meal summary** (20) — the confirmation email's own labels, held
-  against the locale files, and the by-day summary that only exists inside the template.
-  It is the least observable surface in the app: a wrong label in the admin panel is seen the
-  next time someone opens the page, but a wrong label in a confirmation is seen only by
-  whoever receives one, and by then it has been sent. The rest of the mail is covered by the
-  submit suite, which asserts the **data** reaching it and never its words. These check that
-  the stay tier is named in the mail exactly as the form names it — one amount must not arrive
-  under two names — that the keys its table cell needs all exist, and that both languages
-  define the same keys, since a key missing from one renders as raw text for half the
-  recipients.
-  Nine more cover the meal summary, whose collapsing is observable only in the rendered HTML:
-  meals of one day sharing the same eaters go on one line, a meal nobody missed is named
-  "everyone" rather than spelled out (the exception is the information), a partial set IS
-  spelled out, two namesakes who ordered differently are not merged into one line (the
-  grouping keys on the participant's index, never their name), a one-person registration names
-  nobody at all, days sort by the event's own order rather than by their human labels, the
-  slot count is right, and an empty order says so in words instead of rendering an empty grid. Four more pin the kitchen-help section: absent without offers, one line per meal in calendar order, names only on a group booking, and escaped. Two more pin the door-PIN section: absent without PINs, each PIN with its days right after the stay.
+  against the locale files, and the by-day summary that only exists inside the template. It is
+  the least observable surface in the app: a wrong label in the admin panel is seen the next
+  time someone opens the page, but a wrong label in a confirmation is seen only by whoever
+  receives one, and by then it has been sent. The rest of the mail is covered by the submit
+  suite, which asserts the **data** reaching it and never its words. These check that the stay
+  tier is named in the mail exactly as the form names it — one amount must not arrive under two
+  names — that the keys its table cell needs all exist, and that both languages define the same
+  keys, since a key missing from one renders as raw text for half the recipients. Nine more
+  cover the meal summary, whose collapsing is observable only in the rendered HTML: meals of one
+  day sharing the same eaters go on one line, a meal nobody missed is named "everyone" rather
+  than spelled out (the exception is the information), a partial set IS spelled out, two
+  namesakes who ordered differently are not merged into one line (the grouping keys on the
+  participant's index, never their name), a one-person registration names nobody at all, days
+  sort by the event's own order rather than by their human labels, the slot count is right, and
+  an empty order says so in words instead of rendering an empty grid. Four more pin the
+  kitchen-help section: absent without offers, one line per meal in calendar order, names only
+  on a group booking, and escaped. Two more pin the door-PIN section: absent without PINs, each
+  PIN with its days right after the stay.
 - **Auth error wording** (8) — the Supabase-code → message mapping, plus a check that every key
   it can return is translated in **both** locales (an unmapped key would render as raw text).
 - **Password policy** (24) — that the rules mirror GoTrue's literal ASCII sets (Czech accented
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (38 + 58 + 50 + 5 + 3 + 3) — the two islands that move money, rendered for real in
-  jsdom with the actual locale file as messages (so a missing key fails here rather than showing
-  a raw key to a registrant). The public form: which tier selector each of the four offer-variants
-  renders, meal labels priced from the **meal** tier and repainted by it and by age but never by
-  the stay tier, and — the trap the whole matrix was built to find — **both** tiers sent
-  explicitly even when only one selector exists, because an omitted meal tier would fall back to
-  the stay tier, miss the price list and bill the meal at 0. Plus the success panel: the
-  registration number, the confirmation actually going to the address shown, the honest "it did
-  not send" when it did not, and nothing extra for the honeypot's numberless fake success, and
-  every participant — added ones too — starting on the meat diet; no home centre pre-selected
-  (one is required — in the server-rendered page too, before the form loads), a rate-limited submit saying so, and a day's meals listed breakfast, lunch,
-  dinner whatever order they arrive in; a one-day event not asking about accommodation and
-  sending no bed. The
-  admin **full registration editor**: it asks nothing about accommodation on a one-day event, and
-  it opens exactly as the registrant submitted it (stay,
-  names, ages, diets, ticked meals), shows the stored prices greyed until the server has priced the
-  registration once on open — a stored total today's engine disagrees with shows the number the
-  save will write — and typing a name never costs a request; a failed price request can be sent
-  again — and a failure does not stick: coming back to a state that once failed asks again
-  instead of reporting it failed. Meal pills are priced at the person's **meal** tier,
-  a closed meal never offered, a stored meal outside the stay shown ticked and **flagged** rather
-  than hidden — explained, still priced and no obstacle to a save while the stay is untouched,
-  refused (counted, blocking) once the stay moves or for a meal ticked now — the meal-deadline
-  notice with the meals still editable. The stay pills are disabled by the same shared stay rules
-  the server applies (arrival days excepted, so both ends can be moved). A stay change **unticks
-  nothing by itself**: the meals it leaves outside stay ticked, flagged and counted, block the
-  save, come back untouched when the stay is put back, and go with one deliberate click — in the
-  public form dropping them is the registrant's own fresh choice, here they are up to ten people's
-  stored bookings, and a mis-click on a day used to delete them all with a lower total as the only
-  sign. An impossible stay is explained and neither priced nor saved.
-  The last person cannot be removed, ten is the ceiling. The live price comes from the server and
-  the request carries choices only. A **paid** registration drops to registered when its price
-  changes, stays paid on a name fix, and the admin's own pick wins — for the price it was made
-  against. The save sends the loaded `updatedAt`, ids for stored people and none for a new one, no
-  e-mail, no amounts — and every edit to a stored person and to the stay is in it; a refused meal
-  names the person, a refused tier the person and the half, a concurrent save offers a reload.
-  Nothing can be edited while a save is under way (it would be dropped under a "saved" toast), and
-  after it the screen starts again from the refreshed data, so a second save cannot add the new
-  person twice. Re-ticking a meal is not a change. An in-app link asks before leaving unsaved
-  changes (a click that opens another tab does not, nor one made after the save went through), and
-  the two exits that are buttons rather than links — the language switch and the logout — ask
-  through a shared guard, pinned from both ends (the last two numbers are the language switch's
-  and the logout's own suites; the logout asks **before** the session is ended). A resend that fails says the resend failed. The tier guarantees of the editor it replaced are kept:
-  the tier-select variants, each half listing only its own set, an empty set reading as all three,
-  a stranded tier kept visible and selected — and still on offer after moving off it — and the resend button disabled for a **cancelled**
-  registration (following the SELECTED status) — and now also while there are unsaved changes,
-  because it always sends the stored version.
-  The event wizard: the description survives the review step — the last screen before publishing —
-  with every line break and the blank line intact, under the rule that makes those breaks visible
-  rather than collapsed, and its box is tall enough to look like somewhere paragraphs belong.
-  That suite exists because opening the wizard means signing in, which means typing a password
-  into a form, so it is the one screen no click-through covers.
-  The same suite pins that **publishing is a transition, not a state**: an event that is already
-  public is saved without being asked for permission to publish it, is reported as saved rather
-  than as newly published, and offers one button instead of two — while a draft, a closed event
-  going public again, and a brand-new event all still confirm before they become visible. It
-  also pins that a live event with registrations is not offered Draft, that the server's two
-  refusals (the event is over; back to draft) are worded rather than reported as a failed save,
-  that a locked event's save sends the status only when the admin changed it (echoing the one
-  the page was opened with would undo a colleague's hand-close), that a payload the server's
-  schema refuses says so instead of "try again", and that an event
-  that is over opens as its whole review with no step, no field and no save — printing the
-  **stored** price list, where a cell the event never priced is 0 (what the engine charges) and
-  not the catalogue default the wizard proposes for a new event. A save that does not go through
-  says why on whichever step the wizard lands on (it used to say so on the last step only, while
-  jumping to the first), an expired sign-in is named and keeps what was typed, a contact phone
-  that is not a number is flagged as soon as the field is left, and a new event's unsaved work
-  comes back when the wizard is opened again — until it is saved (after which leaving no longer
-  asks) or thrown away — while an existing event's is never stored in the browser (a new event's
-  meal prices start ages 0–3 at 0; a discount larger than the day rate is pointed out on the
-  pricing step and again before saving, but not refused, in the singular or plural it needs), and an
-  untouched wizard asks nothing. Declining the publish question puts back the status the admin
-  had chosen, and a publish stopped by a past start date never touches it; the logout drops a kept
-  new-event draft, and one written by another admin (a session that ended without the logout) or
-  from before drafts named their author is discarded unread, so the next admin on the computer
-  does not open it; a draft of a shape the wizard does not know (a missing piece, or a field of
-  another kind) is discarded instead of crashing it, and the last words typed survive the wizard closing at once.
-  The help hint: closed until clicked, every paragraph formatted rather than raw tags, a link to
-  its recipe that opens in a new tab (a same-tab link would throw away a half-filled wizard), and
-  closing on Escape or a click elsewhere.
+- **Component rendering** (38 + 58 + 50 + 5 + 3 + 3) — the two islands that move money, rendered
+  for real in jsdom with the actual locale file as messages (so a missing key fails here rather
+  than showing a raw key to a registrant). The public form: which tier selector each of the four
+  offer-variants renders, meal labels priced from the **meal** tier and repainted by it and by
+  age but never by the stay tier, and — the trap the whole matrix was built to find — **both**
+  tiers sent explicitly even when only one selector exists, because an omitted meal tier would
+  fall back to the stay tier, miss the price list and bill the meal at 0. Plus the success
+  panel: the registration number, the confirmation actually going to the address shown, the
+  honest "it did not send" when it did not, and nothing extra for the honeypot's numberless fake
+  success, and every participant — added ones too — starting on the meat diet; no home centre
+  pre-selected (one is required — in the server-rendered page too, before the form loads), a
+  rate-limited submit saying so, and a day's meals listed breakfast, lunch, dinner whatever
+  order they arrive in; a one-day event not asking about accommodation and sending no bed. The
+  admin **full registration editor**: it asks nothing about accommodation on a one-day event,
+  and it opens exactly as the registrant submitted it (stay, names, ages, diets, ticked meals),
+  shows the stored prices greyed until the server has priced the registration once on open — a
+  stored total today's engine disagrees with shows the number the save will write — and typing a
+  name never costs a request; a failed price request can be sent again — and a failure does not
+  stick: coming back to a state that once failed asks again instead of reporting it failed. Meal
+  pills are priced at the person's **meal** tier, a closed meal never offered, a stored meal
+  outside the stay shown ticked and **flagged** rather than hidden — explained, still priced and
+  no obstacle to a save while the stay is untouched, refused (counted, blocking) once the stay
+  moves or for a meal ticked now — the meal-deadline notice with the meals still editable. The
+  stay pills are disabled by the same shared stay rules the server applies (arrival days
+  excepted, so both ends can be moved). A stay change **unticks nothing by itself**: the meals
+  it leaves outside stay ticked, flagged and counted, block the save, come back untouched when
+  the stay is put back, and go with one deliberate click — in the public form dropping them is
+  the registrant's own fresh choice, here they are up to ten people's stored bookings, and a
+  mis-click on a day used to delete them all with a lower total as the only sign. An impossible
+  stay is explained and neither priced nor saved. The last person cannot be removed, ten is the
+  ceiling. The live price comes from the server and the request carries choices only. A **paid**
+  registration drops to registered when its price changes, stays paid on a name fix, and the
+  admin's own pick wins — for the price it was made against. The save sends the loaded
+  `updatedAt`, ids for stored people and none for a new one, no e-mail, no amounts — and every
+  edit to a stored person and to the stay is in it; a refused meal names the person, a refused
+  tier the person and the half, a concurrent save offers a reload. Nothing can be edited while a
+  save is under way (it would be dropped under a "saved" toast), and after it the screen starts
+  again from the refreshed data, so a second save cannot add the new person twice. Re-ticking a
+  meal is not a change. An in-app link asks before leaving unsaved changes (a click that opens
+  another tab does not, nor one made after the save went through), and the two exits that are
+  buttons rather than links — the language switch and the logout — ask through a shared guard,
+  pinned from both ends (the last two numbers are the language switch's and the logout's own
+  suites; the logout asks **before** the session is ended). A resend that fails says the resend
+  failed. The tier guarantees of the editor it replaced are kept: the tier-select variants, each
+  half listing only its own set, an empty set reading as all three, a stranded tier kept visible
+  and selected — and still on offer after moving off it — and the resend button disabled for a
+  **cancelled** registration (following the SELECTED status) — and now also while there are
+  unsaved changes, because it always sends the stored version. The event wizard: the description
+  survives the review step — the last screen before publishing — with every line break and the
+  blank line intact, under the rule that makes those breaks visible rather than collapsed, and
+  its box is tall enough to look like somewhere paragraphs belong. That suite exists because
+  opening the wizard means signing in, which means typing a password into a form, so it is the
+  one screen no click-through covers. The same suite pins that **publishing is a transition, not
+  a state**: an event that is already public is saved without being asked for permission to
+  publish it, is reported as saved rather than as newly published, and offers one button instead
+  of two — while a draft, a closed event going public again, and a brand-new event all still
+  confirm before they become visible. It also pins that a live event with registrations is not
+  offered Draft, that the server's two refusals (the event is over; back to draft) are worded
+  rather than reported as a failed save, that a locked event's save sends the status only when
+  the admin changed it (echoing the one the page was opened with would undo a colleague's
+  hand-close), that a payload the server's schema refuses says so instead of "try again", and
+  that an event that is over opens as its whole review with no step, no field and no save —
+  printing the **stored** price list, where a cell the event never priced is 0 (what the engine
+  charges) and not the catalogue default the wizard proposes for a new event. A save that does
+  not go through says why on whichever step the wizard lands on (it used to say so on the last
+  step only, while jumping to the first), an expired sign-in is named and keeps what was typed,
+  a contact phone that is not a number is flagged as soon as the field is left, and a new
+  event's unsaved work comes back when the wizard is opened again — until it is saved (after
+  which leaving no longer asks) or thrown away — while an existing event's is never stored in
+  the browser (a new event's meal prices start ages 0–3 at 0; a discount larger than the day
+  rate is pointed out on the pricing step and again before saving, but not refused, in the
+  singular or plural it needs), and an untouched wizard asks nothing. Declining the publish
+  question puts back the status the admin had chosen, and a publish stopped by a past start date
+  never touches it; the logout drops a kept new-event draft, and one written by another admin (a
+  session that ended without the logout) or from before drafts named their author is discarded
+  unread, so the next admin on the computer does not open it; a draft of a shape the wizard does
+  not know (a missing piece, or a field of another kind) is discarded instead of crashing it,
+  and the last words typed survive the wizard closing at once. The help hint: closed until
+  clicked, every paragraph formatted rather than raw tags, a link to its recipe that opens in a
+  new tab (a same-tab link would throw away a half-filled wizard), and closing on Escape or a
+  click elsewhere.
 - **Price popups** (12 + 21) — the two informational panels a registrant opens to see how a
   number was reached. The price overview: an all-zero column and an all-zero category are
   dropped whole (a Těnovice weekend charges no daily rate, nothing under 15 and nothing to feed
@@ -947,11 +980,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   discounts table's orientation — kinds down, tiers across, and only the tiers the **stay** is
   offered on: with the four kinds as columns the last two sat outside a horizontal scrollbar,
   amounts the event really deducts hidden behind a gesture nobody makes while reading. The
-  participation
-  breakdown: the fix for a popup that answered “this category is not charged” beside a
-  participation price of 400 CZK, because it read `dailyRate === 0` as “free” while the nights
-  were priced by the other half of the same rule. Nine of its cases re-price the same scenario
-  through the **real engine** and compare totals, so the informational panel and the
+  participation breakdown: the fix for a popup that answered “this category is not charged”
+  beside a participation price of 400 CZK, because it read `dailyRate === 0` as “free” while the
+  nights were priced by the other half of the same rule. Nine of its cases re-price the same
+  scenario through the **real engine** and compare totals, so the informational panel and the
   authoritative arithmetic cannot drift apart in silence. Two more pin that the label for that
   number says the same thing in all three places it appears — the overview's first table, the
   form row and the breakdown's total — because the stay half is a daily rate AND a rate per
@@ -963,23 +995,27 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   makes a stranded tier unreachable through the product, and it used to be argued only in a
   comment; adding either set to that whitelist "for completeness" now fails a test. Plus the two
   guards on the event itself: an event that is over refuses every write (the wizard's save and
-  the status endpoint alike) with nothing written or audited, while one closed by hand before its
-  end can still be published again; and a live event cannot go back to draft once anyone has
+  the status endpoint alike) with nothing written or audited, while one closed by hand before
+  its end can still be published again; and a live event cannot go back to draft once anyone has
   registered, while one nobody registered for can. Five more pin the meal deadline on a locked
   event, whose save carries no dates: per-day values are written onto the stored days in one
   transaction with the event row, only the days that change, a switch of mode clears the old
   values, a day the event does not have is refused with nothing written, and a tab without a
-  mode cannot plant a single deadline under the per-day one. Four more pin the door PINs on a live event: written onto the stored days (only those that change), the audit naming changed days and never a PIN, switching them off keeping them, and a day the event does not have refused.
-- **Admin gate** (10 + 6) — that the admin panel does not depend on `proxy.ts` alone. Its matcher
-  skips every path containing a dot and `[locale]` accepts any string, so `/a.b/admin/help`
-  reached a page that had no check of its own and rendered for anyone. Pinned: an unknown locale
-  is a 404 (and builds no metadata), the panel layout redirects to the login without an admin,
-  and — read from disk, so a new page cannot forget — every panel page is a server component
-  that resolves the admin itself. Six more hold the one route handler under `[locale]`, the
-  invite / password-reset landing: a layout never wraps a route handler, its params arrive
-  decoded, and it puts the locale straight into a redirect — so `/%5Cevil.com/admin/auth/confirm`
-  redirected to `/\evil.com/…`, which a browser resolves to another site. An unknown locale now
-  falls back to the default one before the one-time token is spent.
+  mode cannot plant a single deadline under the per-day one. Four more pin the door PINs on a
+  live event: written onto the stored days (only those that change), the audit naming changed
+  days and never a PIN, switching them off keeping them, and a day the event does not have
+  refused.
+- **Admin gate** (10 + 6) — that the admin panel does not depend on `proxy.ts` alone. Its
+  matcher skips every path containing a dot and `[locale]` accepts any string, so
+  `/a.b/admin/help` reached a page that had no check of its own and rendered for anyone. Pinned:
+  an unknown locale is a 404 (and builds no metadata), the panel layout redirects to the login
+  without an admin, and — read from disk, so a new page cannot forget — every panel page is a
+  server component that resolves the admin itself. Six more hold the one route handler under
+  `[locale]`, the invite / password-reset landing: a layout never wraps a route handler, its
+  params arrive decoded, and it puts the locale straight into a redirect — so
+  `/%5Cevil.com/admin/auth/confirm` redirected to `/\evil.com/…`, which a browser resolves to
+  another site. An unknown locale now falls back to the default one before the one-time token is
+  spent.
 - **New-event draft shape** (4) — the check a restored wizard draft must pass before it is
   rendered: everything a fresh wizard state has, of the same kind at every depth, with maps that
   grow as the admin types allowed to carry more; anything else is discarded, not rendered.
@@ -987,22 +1023,23 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   exists in Czech only, and English must not grow a half-copy), that every one of the help's
   rich-text strings formats with the tags the page provides, and that each "?" hint exists and
   links only to a recipe that exists.
-- **Audit log authorship** (6) — every row keeps its author's e-mail beside their id, so a change
-  made by an admin who has since been removed (their user row deleted, the id set to null) still
-  names them instead of reading as a system write; a live admin shows their current e-mail, and
-  a genuine system write stays authorless; a failed look-up of the e-mail still writes the row.
+- **Audit log authorship** (6) — every row keeps its author's e-mail beside their id, so a
+  change made by an admin who has since been removed (their user row deleted, the id set to
+  null) still names them instead of reading as a system write; a live admin shows their current
+  e-mail, and a genuine system write stays authorless; a failed look-up of the e-mail still
+  writes the row.
 - **RLS guard** (3) — that every model's table has `ENABLE ROW LEVEL SECURITY` in a migration,
-  and that no migration defines a policy or forces RLS on the owner. It reads the schema and
-  the migration SQL, not the database. It exists because RLS used to be a dashboard setting:
-  it covered the tables that existed when it was clicked, and `MealPricingRule` arrived later
+  and that no migration defines a policy or forces RLS on the owner. It reads the schema and the
+  migration SQL, not the database. It exists because RLS used to be a dashboard setting: it
+  covered the tables that existed when it was clicked, and `MealPricingRule` arrived later
   through a migration with RLS off and `anon` holding read/write on it.
 - **Docs guard** (10) — the counts on this page. Every number above is parsed back out of the
   README and checked against the test files (via the TypeScript AST, so `it.each` expands and
   regex literals aren't mistaken for code), as are the badge, the tech-stack row and
   `AGENTS.md`. It also checks that every counted file is one Vitest is configured to run, so a
-  test outside the `include` globs can't inflate the total with cases nobody executes. It
-  exists because "a 22-scenario matrix" outlived the matrix by two audits: both checked the
-  total, which was right, and trusted the prose beside it.
+  test outside the `include` globs can't inflate the total with cases nobody executes. It exists
+  because "a 22-scenario matrix" outlived the matrix by two audits: both checked the total,
+  which was right, and trusted the prose beside it.
 
 ---
 
@@ -1047,8 +1084,9 @@ This README is the only document a reader needs; the rest are supporting detail.
 The full build (**B1–B8**) and production-hardening (**P1–P8**) phases are complete, and the
 app is **deployed and verified in production**. A multi-agent security audit has been run and
 its findings fixed. Since then: two independent price tiers with a per-age meal price list, a
-daily lifecycle job, link previews, a full admin registration editor, and the built-in admin
-help.
+daily lifecycle job, link previews, a full admin registration editor, the built-in admin help,
+and — for longer courses and on-site settlement — a meal deadline per day, the kitchen-help
+offer, door PINs in the confirmation, cash vs card payments and a regrouped settlement sheet.
 
 **Known parking-lot items** (non-blocking):
 
