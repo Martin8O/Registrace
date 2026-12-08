@@ -111,3 +111,33 @@ describe("resendConfirmation — the cancelled gate", () => {
     }
   });
 });
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+// The resend is what the wizard tells admins to use for anyone who registered
+// before the PINs were entered, so it must load the days and mail their PINs.
+describe("resendConfirmation — door PINs", () => {
+  it("mails the PINs of the registration's days, loaded with the event", async () => {
+    const base = stored("REGISTERED");
+    h.prisma.registration.findFirst.mockResolvedValue({
+      ...base,
+      event: {
+        ...base.event,
+        doorPinEnabled: true,
+        dates: [
+          { id: "d1", sortOrder: 1, label_cs: "Pátek 1.5.", label_en: "Friday 1 May", doorPin: "4826" },
+          { id: "d2", sortOrder: 2, label_cs: "Sobota 2.5.", label_en: "Saturday 2 May", doorPin: "7351" },
+        ],
+      },
+      arrivalDate: { ...base.arrivalDate, sortOrder: 1 },
+      departureDate: { ...base.departureDate, sortOrder: 1 },
+    });
+    await resendConfirmation("r1", CTX);
+    expect(h.sendRegistrationConfirmation.mock.calls[0]![0].doorPins).toEqual([
+      { pin: "4826", firstDay: "Pátek 1.5.", lastDay: "Pátek 1.5." },
+    ]);
+    // …and asked the database for the event's days to get them.
+    expect(h.prisma.registration.findFirst.mock.calls[0]![0].include.event).toEqual({
+      include: { dates: { orderBy: { sortOrder: "asc" } } },
+    });
+  });
+});

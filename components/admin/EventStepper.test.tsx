@@ -760,3 +760,101 @@ describe("the kitchen-help offer switch", () => {
     expect(sent().mealHelpOffer).toBe(true);
   });
 });
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+describe("the door PINs", () => {
+  const sent = () => JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1].body);
+  const DAYS = [
+    { id: "d1", date: "2026-09-18", label_cs: "Pátek 18.9.", label_en: "Fri", sortOrder: 1, mealDeadline: null },
+    { id: "d2", date: "2026-09-19", label_cs: "Sobota 19.9.", label_en: "Sat", sortOrder: 2, mealDeadline: null },
+    { id: "d3", date: "2026-09-20", label_cs: "Neděle 20.9.", label_en: "Sun", sortOrder: 3, mealDeadline: null },
+  ];
+  const renderPins = (doorPins: Record<string, string>, enabled = true) =>
+    render(
+      <NextIntlClientProvider locale="cs" messages={cs}>
+        <EventStepper
+          centers={centers}
+          mode="edit"
+          initial={{ ...STORED, status: "PUBLISHED", doorPinEnabled: enabled }}
+          editData={{ ...EDIT_DATA, dates: DAYS, doorPins }}
+          canEditRelations={false}
+          canUnpublish={false}
+        />
+      </NextIntlClientProvider>,
+    );
+  const tick = (row: number, day: string) => screen_byTestId(`door-pin-${row}-${day}`);
+  const screen_byTestId = (id: string) => document.querySelector<HTMLInputElement>(`[data-testid="${id}"]`)!;
+
+  it("opens with one row per stored PIN, its days ticked, and a day of one row closed to the others", () => {
+    renderPins({ "2026-09-18": "1111", "2026-09-19": "2222", "2026-09-20": "2222" });
+    goToStep(F.steps.settings);
+    expect([...document.querySelectorAll<HTMLInputElement>(`input[aria-label="${F.settings.doorPinLabel}"]`)].map((i) => i.value)).toEqual(["1111", "2222"]);
+    expect(tick(0, "2026-09-18").checked).toBe(true);
+    expect(tick(1, "2026-09-18").disabled).toBe(true);
+    expect(tick(1, "2026-09-20").checked).toBe(true);
+  });
+
+  it("a new PIN for the rest of the week is sent per day, the review lists it", async () => {
+    renderPins({ "2026-09-18": "1111", "2026-09-19": "1111", "2026-09-20": "1111" });
+    goToStep(F.steps.settings);
+    fireEvent.click(tick(0, "2026-09-20"));
+    fireEvent.click(buttonNamed(F.settings.doorPinAdd)!);
+    const inputs = [...document.querySelectorAll<HTMLInputElement>(`input[aria-label="${F.settings.doorPinLabel}"]`)];
+    fireEvent.change(inputs[1]!, { target: { value: "2222" } });
+    fireEvent.click(tick(1, "2026-09-20"));
+    goToStep(F.steps.preview);
+    expect(previewValue(F.fields.doorPinEnabled)!.textContent).toBe("1111: Pátek 18.9., Sobota 19.9.\n2222: Neděle 20.9.");
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({
+      doorPinEnabled: true,
+      doorPinsPerDay: [
+        { date: "2026-09-18", pin: "1111" },
+        { date: "2026-09-19", pin: "1111" },
+        { date: "2026-09-20", pin: "2222" },
+      ],
+    });
+  });
+
+  it("days ticked without a PIN stop the save on its step", async () => {
+    renderPins({});
+    goToStep(F.steps.settings);
+    fireEvent.click(buttonNamed(F.settings.doorPinAdd)!);
+    fireEvent.click(tick(0, "2026-09-18"));
+    expect(document.body.textContent).toContain(F.errors.doorPin);
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("an unfinished row does not block the save once the PINs are switched off", async () => {
+    renderPins({});
+    goToStep(F.steps.settings);
+    fireEvent.click(buttonNamed(F.settings.doorPinAdd)!);
+    fireEvent.click(tick(0, "2026-09-18"));
+    fireEvent.click(document.querySelector<HTMLInputElement>('input[name="doorPinEnabled"]')!);
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent()).toMatchObject({ doorPinEnabled: false, doorPinsPerDay: [] });
+  });
+
+  it("a new-event draft from before PINs existed still comes back", async () => {
+    renderWizard();
+    fireEvent.change(document.querySelector('input[name="title_cs"]')!, { target: { value: "Koncept bez PINů" } });
+    await waitFor(() => expect(window.localStorage.length).toBe(1));
+    const key = window.localStorage.key(0)!;
+    const draft = JSON.parse(window.localStorage.getItem(key)!);
+    const data = JSON.parse(draft.data);
+    delete data.doorPinRows;
+    delete data.values.doorPinEnabled;
+    window.localStorage.setItem(key, JSON.stringify({ ...draft, data: JSON.stringify(data) }));
+    cleanup();
+    renderWizard();
+    await waitFor(() =>
+      expect(document.querySelector<HTMLInputElement>('input[name="title_cs"]')!.value).toBe("Koncept bez PINů"),
+    );
+  });
+});

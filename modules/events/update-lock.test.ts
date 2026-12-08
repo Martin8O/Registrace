@@ -41,6 +41,7 @@ import {
   setEventStatus,
   EventEndedError,
   EventMealDeadlineInvalidError,
+  EventDoorPinInvalidError,
   EventStatusTransitionError,
 } from "./index";
 
@@ -300,5 +301,68 @@ describe("meal deadline on a locked event", () => {
     h.eventFindFirst.mockResolvedValue({ ...locked(), mealDeadlineMode: "PER_DAY" });
     await updateEvent("e1", { title_cs: "X", mealRegistrationDeadline: "2098-12-31T10:00" } as Parameters<typeof updateEvent>[1], ctx);
     expect(writtenData()).toEqual({ title_cs: "X" });
+  });
+});
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+describe("door PINs", () => {
+  const days = [
+    { id: "d1", date: new Date("2099-01-01T00:00:00.000Z"), mealDeadline: null, doorPin: "1111" },
+    { id: "d2", date: new Date("2099-01-02T00:00:00.000Z"), mealDeadline: null, doorPin: "1111" },
+    { id: "d3", date: new Date("2099-01-03T00:00:00.000Z"), mealDeadline: null, doorPin: null },
+  ];
+  const locked = () => ({ ...existingEvent("PUBLISHED", 3), startDate: days[0]!.date, doorPinEnabled: true, dates: days });
+  const runTx = () =>
+    h.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
+      cb({ event: { update: h.eventUpdate }, eventDate: { update: h.eventDateUpdate } }),
+    );
+  const dayPatches = () => h.eventDateUpdate.mock.calls.map((c) => ({ id: c[0].where.id, ...c[0].data }));
+  type Input = Parameters<typeof updateEvent>[1];
+
+  beforeEach(() => {
+    h.eventDateUpdate.mockReset().mockResolvedValue({});
+  });
+
+  it("a live event takes new PINs onto its stored days; only the days that change are written", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    runTx();
+    await updateEvent("e1", {
+      doorPinEnabled: true,
+      doorPinsPerDay: [
+        { date: "2099-01-01", pin: "1111" },
+        { date: "2099-01-02", pin: "2222" },
+        { date: "2099-01-03", pin: "2222" },
+      ],
+    } as Input, ctx);
+    expect(dayPatches()).toEqual([
+      { id: "d2", doorPin: "2222" },
+      { id: "d3", doorPin: "2222" },
+    ]);
+  });
+
+  it("the audit names the changed days and never a PIN", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    runTx();
+    await updateEvent("e1", { doorPinsPerDay: [{ date: "2099-01-01", pin: "5678" }, { date: "2099-01-02", pin: "1111" }] } as Input, ctx);
+    const entry = h.auditCreate.mock.calls[0]![0];
+    expect(entry.newData.doorPinDaysChanged).toEqual(["2099-01-01"]);
+    const all = JSON.stringify(entry);
+    expect(all).not.toContain("5678");
+    expect(all).not.toContain("1111");
+  });
+
+  it("switching the PINs off keeps them — only the flag is written", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    await updateEvent("e1", { doorPinEnabled: false } as Input, ctx);
+    expect(writtenData()).toEqual({ doorPinEnabled: false });
+    expect(h.eventDateUpdate).not.toHaveBeenCalled();
+  });
+
+  it("a day the event does not have is refused, nothing written", async () => {
+    h.eventFindFirst.mockResolvedValue(locked());
+    await expect(
+      updateEvent("e1", { doorPinsPerDay: [{ date: "2099-02-01", pin: "1" }] } as Input, ctx),
+    ).rejects.toBeInstanceOf(EventDoorPinInvalidError);
+    expect(h.eventUpdate).not.toHaveBeenCalled();
   });
 });

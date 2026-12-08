@@ -661,3 +661,31 @@ describe("submitRegistration — kitchen-help offer", () => {
     expect(h.prisma.participantMeal.createMany).not.toHaveBeenCalled();
   });
 });
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+describe("submitRegistration — door PINs in the confirmation", () => {
+  const pinned = (enabled: boolean) => ({
+    ...fakeEvent,
+    doorPinEnabled: enabled,
+    dates: [
+      { ...fakeEvent.dates[0]!, doorPin: "1111" },
+      { id: "d_sat", date: new Date("2026-05-02"), label_cs: "So", label_en: "Sat", sortOrder: 1, doorPin: "2222" },
+      { ...fakeEvent.dates[1]!, doorPin: "2222" },
+    ],
+  });
+
+  it("mails the PINs of the stay's days, grouped, in the registrant's language", async () => {
+    h.prisma.event.findFirst.mockResolvedValue(pinned(true));
+    await submitRegistration(validInput, meta);
+    expect(h.sendRegistrationConfirmation.mock.calls[0]![0].doorPins).toEqual([
+      { pin: "1111", firstDay: "Pá", lastDay: "Pá" },
+      { pin: "2222", firstDay: "So", lastDay: "Ne" },
+    ]);
+  });
+
+  it("an event that does not hand out PINs mails none, even with PINs stored", async () => {
+    h.prisma.event.findFirst.mockResolvedValue(pinned(false));
+    await submitRegistration(validInput, meta);
+    expect(h.sendRegistrationConfirmation.mock.calls[0]![0].doorPins).toEqual([]);
+  });
+});

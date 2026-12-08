@@ -420,7 +420,8 @@
         "mealDeadlineMode": "Uzávěrka objednávek jídla",
         "mealDeadlineDaysBefore": "Kolik dní předem",
         "mealDeadlineTime": "V kolik hodin",
-        "mealHelpOffer": "Nabídnout registrujícím pomoc s jídlem"
+        "mealHelpOffer": "Nabídnout registrujícím pomoc s jídlem",
+        "doorPinEnabled": "Přidat PIN ke dveřím"
       },
       "schedule": {
         "eventDays": "Dny akce",
@@ -460,7 +461,12 @@
         "perDayNote": "Po termínu dne už nepůjde objednat jídla na ten den (ostatní dny zůstávají otevřené). Termín může být nejdřív týden před začátkem akce a nejpozději v daný den. Čas je v českém čase.",
         "relativeNote": "Jídla na každý den půjde objednat jen do zvoleného času tolik dní předem (0 = v ten samý den). Čas je v českém čase.",
         "relativeExample": "Například jídla na den {day} půjde objednat do {deadline}.",
-        "relativeSummary": "{days, plural, =0 {V ten samý den} one {# den před každým dnem} few {# dny před každým dnem} other {# dní před každým dnem}} v {time}"
+        "relativeSummary": "{days, plural, =0 {V ten samý den} one {# den před každým dnem} few {# dny před každým dnem} other {# dní před každým dnem}} v {time}",
+        "doorPinNote": "Registrovaný dostane v potvrzovacím e-mailu PIN pro dny svého pobytu, s daty, kdy platí. Ke každému PINu zaškrtněte dny, kdy platí (jeden den = nejvýš jeden PIN). Kdo se zaregistroval dřív, než jste PIN zadali, ho nemá — pošlete mu potvrzení znovu z detailu registrace. Vypnutím se PINy neztratí, jen se přestanou posílat. Na veřejném webu se PIN nikde neukazuje.",
+        "doorPinLabel": "PIN",
+        "doorPinAdd": "Přidat další PIN",
+        "doorPinRemove": "Odebrat",
+        "doorPinNone": "Zatím žádný PIN"
       },
       "meals": {
         "intro": "Ceník jídla se zadává jednou pro celou akci. U jednotlivých dnů pak vyřaďte jídlo, které se nepodává — tím se určí počáteční a koncové jídlo akce.",
@@ -504,7 +510,8 @@
         "unpublishRefused": "Akci, na kterou se už někdo přihlásil, nelze vrátit do konceptu — zmizela by lidem, kteří na ni mají odkaz.",
         "mealDeadlineDaysBefore": "Zadejte počet dní 0 až 7.",
         "mealDeadlineTime": "Zadejte čas.",
-        "mealDeadlinePerDay": "Termín dne musí být nejdřív týden před začátkem akce a nejpozději v daný den."
+        "mealDeadlinePerDay": "Termín dne musí být nejdřív týden před začátkem akce a nejpozději v daný den.",
+        "doorPin": "Zadejte PIN pro zaškrtnuté dny (číslice, písmena, # * - a mezery, nejvýš 20 znaků)."
       },
       "endedNote": "Tato akce už skončila (ve 20:00 v poslední den), proto je jen ke čtení. Registrace u ní upravovat můžete dál — třeba nastavit Zaplaceno.",
       "endedRegistrations": "Registrace akce"
@@ -960,6 +967,12 @@
             },
             {
               "p": "Uzávěrka je vidět i <b>na veřejné stránce akce</b> (u uzávěrky po dnech seznam dnů s jejich termíny) a v náhledu sdíleného odkazu, takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce. Ve formuláři zmizí jen jídla dnů, jejichž uzávěrka proběhla; ostatní dny jdou objednat dál."
+            },
+            {
+              "h": "PIN ke dveřím"
+            },
+            {
+              "p": "V kroku Nastavení zaškrtni <i>Přidat PIN ke dveřím</i>, zadej PIN a zaškrtni dny, kdy platí; když se PIN během akce mění, přidej další. Registrovaný dostane v potvrzovacím e-mailu PINy pro dny svého pobytu i s daty platnosti. <b>Kdo se zaregistroval dřív, než jsi PIN zadal(a), ho nemá</b> — v detailu jeho registrace mu pošli potvrzení znovu. PIN se na veřejném webu ani v exportu nikde neukazuje."
             },
             {
               "h": "Pomoc v kuchyni"

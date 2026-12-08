@@ -420,7 +420,8 @@
         "mealDeadlineMode": "Meal ordering deadline",
         "mealDeadlineDaysBefore": "How many days before",
         "mealDeadlineTime": "At what time",
-        "mealHelpOffer": "Offer registrants to help with meals"
+        "mealHelpOffer": "Offer registrants to help with meals",
+        "doorPinEnabled": "Add a door PIN"
       },
       "schedule": {
         "eventDays": "Event days",
@@ -460,7 +461,12 @@
         "perDayNote": "After a day's deadline, meals for that day can no longer be ordered (other days stay open). A deadline can be at most a week before the event starts and no later than that day. Times are Czech time.",
         "relativeNote": "Meals for each day can be ordered only until the chosen time that many days before (0 = the same day). Times are Czech time.",
         "relativeExample": "For example, meals for {day} can be ordered until {deadline}.",
-        "relativeSummary": "{days, plural, =0 {On the same day} one {# day before each day} other {# days before each day}} at {time}"
+        "relativeSummary": "{days, plural, =0 {On the same day} one {# day before each day} other {# days before each day}} at {time}",
+        "doorPinNote": "Registrants get, in the confirmation e-mail, the PIN for the days of their stay with the dates it is valid. Tick the days each PIN is valid for (one day = at most one PIN). Anyone who registered before you entered the PIN does not have it — resend their confirmation from the registration detail. Switching this off keeps the PINs, they just stop being sent. The PIN never appears on the public site.",
+        "doorPinLabel": "PIN",
+        "doorPinAdd": "Add another PIN",
+        "doorPinRemove": "Remove",
+        "doorPinNone": "No PIN yet"
       },
       "meals": {
         "intro": "The meal price list is set once for the whole event. On each day, exclude any meal that is not served — that fixes the event's first and last meal.",
@@ -504,7 +510,8 @@
         "unpublishRefused": "An event people have already registered for cannot go back to draft — it would disappear for everyone holding its link.",
         "mealDeadlineDaysBefore": "Enter a number of days from 0 to 7.",
         "mealDeadlineTime": "Enter a time.",
-        "mealDeadlinePerDay": "A day's deadline must be at most a week before the event starts and no later than that day."
+        "mealDeadlinePerDay": "A day's deadline must be at most a week before the event starts and no later than that day.",
+        "doorPin": "Enter a PIN for the ticked days (digits, letters, # * - and spaces, at most 20 characters)."
       },
       "endedNote": "This event has ended (at 20:00 on its last day), so it is read-only. Its registrations can still be edited — for example to mark them paid.",
       "endedRegistrations": "Event registrations"

@@ -18,7 +18,7 @@ admins manage events, registrations and exports — all scoped by role and centr
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-634%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-655%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -247,7 +247,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 634 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 655 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -670,7 +670,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **634 Vitest tests** across 42 files, with **no database required**:
+`npm test` runs **655 Vitest tests** across 44 files, with **no database required**:
 
 - **Pricing engine** (51) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -692,6 +692,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 - **Stay rules** (6) — the three stay-order rules (departure never before arrival; a same-day
   stay never arrives in the evening; leaving after breakfast on the same day needs a morning
   arrival), one shared definition for the public submit and the admin full edit.
+- **Door PINs** (5 + 1) — the PINs a registrant is mailed: those of the days of their stay, grouped
+  into runs of consecutive days (a PIN returning after a gap listed again), and the keypad-code
+  rule; plus the guard that the public event read — serialized whole into the page — carries
+  neither a PIN nor the PIN switch.
 - **Kitchen-help offer** (4) — the one rule for which "I'll help prepare / I'll cook" offers may be
   stored: only the event's served slots inside the stay, each once, nothing when the event does
   not ask; and stored rows read back into the two lists the forms tick.
@@ -699,19 +703,19 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   modes (one for the whole event, each day its own, "N days before each day at HH:MM"), the
   Prague wall-clock converted exactly inside the hour around both DST switches, and an event row
   read without a mode resolving as the single deadline every older event has.
-- **Event configuration** (18) — that an event's two tier sets must each be non-empty and contain
+- **Event configuration** (19) — that an event's two tier sets must each be non-empty and contain
   the standard tier, and that neither price list may quote a tier the event does not offer —
   each list checked against its own set, never the other's. Plus the contact phone: digits with an
   optional leading `+` and the usual separators (spaces, `-`, `/`, `.`, brackets), nine to fifteen digits — free text is refused, a number
   pasted with non-breaking spaces is not. Plus the deadline modes: "N days before" needs both its
   number and its time, a per-day deadline must lie between a week before the start and its own
-  day, and a leftover single deadline does not block the other modes.
+  day, and a leftover single deadline does not block the other modes. One more pins the door-PIN entries: a keypad code, an event day, each day once.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
   one past the highest issued for the event's year, so a draft moved to another year cannot make
   the next create re-issue a taken prefix (it used to fail on the unique index on every retry);
   a new year starts at `001`; a collision with a concurrent create is retried once with a fresh
   prefix, and only a unique collision is.
-- **Submit service** (36) — control-flow with a **mocked Prisma** (`vi.mock('@/lib/db')`) while
+- **Submit service** (38) — control-flow with a **mocked Prisma** (`vi.mock('@/lib/db')`) while
   keeping the real engine, so `totalPrice` is asserted end-to-end; plus the two tiers pricing
   the two halves independently, both being persisted, each meal snapshotted at the meal tier's
   price, a tier the event does not offer being refused before anything is written, and both
@@ -725,7 +729,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Two more pin that a one-day event stores no accommodation whatever the payload claims, while a
   longer one keeps the registrant's choice. Four more pin the meal deadline per day: only the
   meals of a day whose deadline has passed are dropped (and the result says so), a day without a
-  deadline stays orderable, and a passed single deadline still drops every meal. Three more pin the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when the event does not ask, and an offer never orders the meal.
+  deadline stays orderable, and a passed single deadline still drops every meal. Three more pin the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when the event does not ask, and an offer never orders the meal. Two more pin the door PINs in the confirmation: the stay's days grouped, none when the event does not hand them out.
 - **Admin full edit** (54) — the registration team's on-site fix of a stored booking: a family
   member removed (soft-deleted, the total drops by exactly their price, their meal rows kept for
   the audit), a person added, meals swapped, the stay moved, accommodation and early departure,
@@ -770,12 +774,12 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   more pin `vercel.json` to the route: it schedules exactly this path, with a once-a-day expression
   (the Hobby plan rejects anything more frequent at deploy) — move the route and this fails instead
   of the job silently stopping.
-- **Resend gate** (2) — that re-sending the confirmation for a **cancelled** registration is
+- **Resend gate** (3) — that re-sending the confirmation for a **cancelled** registration is
   refused before anything leaves, and that a registered or paid one still sends. The template is
   headed "Potvrzení registrace" and prints an amount to pay, so for a cancelled booking it states
   the opposite of the truth — on the one surface the guest keeps. The test asserts the *absence*
   of a send rather than a thrown error, because reporting the send as failed afterwards would
-  look the same from the outside and would still have delivered the mail.
+  look the same from the outside and would still have delivered the mail. One more pins that a resend loads the event's days and mails the door PINs of the registration's stay — the resend is how anyone who registered before the PINs were entered gets them.
 - **Link previews** (9 + 2) — what a shared event link shows in a chat. The card carries the
   centre, the event's name and its dates, and the meal cut-off as its description (or, with a
   deadline per day, only that ordering closes day by day); a **draft or
@@ -806,7 +810,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   accommodation, day-rate and meal amounts, every active registration beside the paid ones, with
   totals equal to the stored prices — a stored stay or meal price the split does not reproduce is
   booked on the arrival day rather than lost. One more pins the meals sheet's helper columns: the names of who will help prepare and who will cook each meal, active people only.
-- **Email wording and its meal summary** (18) — the confirmation email's own labels, held
+- **Email wording and its meal summary** (20) — the confirmation email's own labels, held
   against the locale files, and the by-day summary that only exists inside the template.
   It is the least observable surface in the app: a wrong label in the admin panel is seen the
   next time someone opens the page, but a wrong label in a confirmation is seen only by
@@ -822,14 +826,14 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   spelled out, two namesakes who ordered differently are not merged into one line (the
   grouping keys on the participant's index, never their name), a one-person registration names
   nobody at all, days sort by the event's own order rather than by their human labels, the
-  slot count is right, and an empty order says so in words instead of rendering an empty grid. Four more pin the kitchen-help section: absent without offers, one line per meal in calendar order, names only on a group booking, and escaped.
+  slot count is right, and an empty order says so in words instead of rendering an empty grid. Four more pin the kitchen-help section: absent without offers, one line per meal in calendar order, names only on a group booking, and escaped. Two more pin the door-PIN section: absent without PINs, each PIN with its days right after the stay.
 - **Auth error wording** (8) — the Supabase-code → message mapping, plus a check that every key
   it can return is translated in **both** locales (an unmapped key would render as raw text).
 - **Password policy** (24) — that the rules mirror GoTrue's literal ASCII sets (Czech accented
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (38 + 56 + 45 + 5 + 3 + 3) — the two islands that move money, rendered for real in
+- **Component rendering** (38 + 56 + 50 + 5 + 3 + 3) — the two islands that move money, rendered for real in
   jsdom with the actual locale file as messages (so a missing key fails here rather than showing
   a raw key to a registrant). The public form: which tier selector each of the four offer-variants
   renders, meal labels priced from the **meal** tier and repainted by it and by age but never by
@@ -930,7 +934,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   form row and the breakdown's total — because the stay half is a daily rate AND a rate per
   night, and naming only one of them is how 400 CZK ended up under a heading that never
   mentioned nights.
-- **Event edit lock** (19) — that an event stops accepting relation edits the moment anything
+- **Event edit lock** (23) — that an event stops accepting relation edits the moment anything
   references it (a DRAFT with a registration is as locked as a published one — the lock is not
   about publishing), and that neither tier set is ever written by the scalar path. This is what
   makes a stranded tier unreachable through the product, and it used to be argued only in a
@@ -942,7 +946,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   event, whose save carries no dates: per-day values are written onto the stored days in one
   transaction with the event row, only the days that change, a switch of mode clears the old
   values, a day the event does not have is refused with nothing written, and a tab without a
-  mode cannot plant a single deadline under the per-day one.
+  mode cannot plant a single deadline under the per-day one. Four more pin the door PINs on a live event: written onto the stored days (only those that change), the audit naming changed days and never a PIN, switching them off keeping them, and a day the event does not have refused.
 - **Admin gate** (10 + 6) — that the admin panel does not depend on `proxy.ts` alone. Its matcher
   skips every path containing a dot and `[locale]` accepts any string, so `/a.b/admin/help`
   reached a page that had no check of its own and rendered for anyone. Pinned: an unknown locale

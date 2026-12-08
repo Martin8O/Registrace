@@ -10,6 +10,7 @@ import { calculatePricing, participationByDay } from "@/modules/pricing";
 import { resolveMealPrice, effectiveMealPricingType } from "@/lib/utils/mealPrice";
 import { getAvailableMealIds } from "@/lib/utils/mealAvailability";
 import { mealHelpIdsOf, mealHelpRows, sanitizeMealHelp, type MealHelpIds } from "@/lib/utils/mealHelp";
+import { doorPinsForStay } from "@/lib/utils/doorPins";
 import {
   dayMealDeadline,
   isDeadlinePassed,
@@ -481,6 +482,7 @@ export async function submitRegistration(
       earlyDeparture: input.earlyDeparture,
       hasAccommodation,
       totalPrice: pricing.totalPrice,
+      doorPins: stayDoorPins(event, arrivalDate.sortOrder, departureDate.sortOrder),
       participants: participantsInput.map((p, i) => ({
         fullName: p.fullName,
         ageCategory: p.ageCategory,
@@ -588,7 +590,33 @@ type ConfirmationSource = {
     // Kitchen-help offers (M63b), same day shape as the meals plus the kind.
     mealHelp: { dayLabel_cs: string; dayLabel_en: string; order: number; mealType: string; kind: string }[];
   }>;
+  // The door PINs of the stay's days (M63c), already grouped into runs of days.
+  doorPins: { pin: string; firstDay_cs: string; firstDay_en: string; lastDay_cs: string; lastDay_en: string }[];
 };
+
+// The door PINs a registrant is mailed (M63c): those of the days from arrival to
+// departure inclusive, grouped into runs of consecutive days sharing a PIN —
+// nothing when the event does not hand out PINs. One builder for the submit and
+// the resend, so the two mails cannot list different PINs.
+function stayDoorPins(
+  event: { doorPinEnabled: boolean; dates: { id: string; sortOrder: number; label_cs: string; label_en: string; doorPin: string | null }[] },
+  arrivalOrder: number,
+  departureOrder: number,
+): ConfirmationSource["doorPins"] {
+  if (!event.doorPinEnabled) return [];
+  const byId = new Map(event.dates.map((d) => [d.id, d]));
+  return doorPinsForStay(
+    event.dates.map((d) => ({ order: d.sortOrder, label: d.id, doorPin: d.doorPin })),
+    arrivalOrder,
+    departureOrder,
+  ).map((run) => ({
+    pin: run.pin,
+    firstDay_cs: byId.get(run.firstDay)!.label_cs,
+    firstDay_en: byId.get(run.firstDay)!.label_en,
+    lastDay_cs: byId.get(run.lastDay)!.label_cs,
+    lastDay_en: byId.get(run.lastDay)!.label_en,
+  }));
+}
 
 function buildConfirmationEmailData(
   src: ConfirmationSource,
@@ -630,6 +658,11 @@ function buildConfirmationEmailData(
       subtotal: p.subtotal,
     })),
     totalPrice: src.totalPrice,
+    doorPins: src.doorPins.map((p) => ({
+      pin: p.pin,
+      firstDay: pick(p.firstDay_cs, p.firstDay_en),
+      lastDay: pick(p.lastDay_cs, p.lastDay_en),
+    })),
   };
 }
 
@@ -1546,7 +1579,8 @@ export async function resendConfirmation(
   const r = await prisma.registration.findFirst({
     where: { id, deletedAt: null },
     include: {
-      event: true,
+      // The days too: the door PINs (M63c) are per day.
+      event: { include: { dates: { orderBy: { sortOrder: "asc" } } } },
       center: true,
       arrivalDate: true,
       departureDate: true,
@@ -1589,6 +1623,7 @@ export async function resendConfirmation(
       earlyDeparture: r.earlyDeparture,
       hasAccommodation: r.hasAccommodation,
       totalPrice: r.totalPrice,
+      doorPins: stayDoorPins(r.event, r.arrivalDate.sortOrder, r.departureDate.sortOrder),
       participants: r.participants.map((p) => ({
         fullName: p.fullName,
         ageCategory: p.ageCategory,

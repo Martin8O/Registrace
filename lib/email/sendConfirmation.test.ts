@@ -247,12 +247,36 @@ describe("the kitchen-help section", () => {
     const jan = { ...person("Jan", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "COOK" }] };
     const eva = { ...person("Eva", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "PREP" }] };
     const text = helpSection(mail({ participants: [jan, eva] }))!;
-    expect(text).toContain(`${CS.help_COOK} (Jan) · ${CS.help_PREP} (Eva)`);
+    expect(text).toContain(`Jan — ${CS.help_COOK_other} · Eva — ${CS.help_PREP_other}`);
   });
 
   it("escapes the names it prints", () => {
     const evil = { ...person("<b>x</b>", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "COOK" }] };
     const html = buildHtml(mail({ participants: [evil, person("Eva", [])] }), "cs");
     expect(html).not.toContain("<b>x</b>");
+  });
+});
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+describe("the door-PIN section", () => {
+  it("is absent without PINs", () => {
+    expect(textOf(mail({}))).not.toContain(CS.pins_title!);
+  });
+
+  it("lists each PIN with the days of the stay it opens, a single day without a range", () => {
+    const text = textOf(
+      mail({
+        doorPins: [
+          { pin: "1111", firstDay: "Pondělí 9. 11.", lastDay: "Pondělí 9. 11." },
+          { pin: "2222#", firstDay: "Úterý 10. 11.", lastDay: "Neděle 15. 11." },
+        ],
+      }),
+    );
+    expect(text).toContain(CS.pins_title!);
+    expect(text).toContain(`1111 ${CS.pins_valid} Pondělí 9. 11.`);
+    expect(text).not.toContain("Pondělí 9. 11. – Pondělí 9. 11.");
+    expect(text).toContain(`2222# ${CS.pins_valid} Úterý 10. 11. – Neděle 15. 11.`);
+    // …and before the meals, right after the stay it belongs to.
+    expect(text.indexOf(CS.pins_title!)).toBeLessThan(text.indexOf(CS.meals_by_day!));
   });
 });

@@ -54,6 +54,9 @@ export type ConfirmationEmailData = {
   centerName: string; // registrant's home centre, already localized
   participants: ConfirmationParticipant[];
   totalPrice: number; // whole CZK
+  // Door PINs for the days of the stay (M63c), each with the first and last day
+  // it is valid for. Empty when the event hands out none.
+  doorPins?: { pin: string; firstDay: string; lastDay: string }[];
 };
 
 export type SendResult = { sent: boolean; error?: string };
@@ -86,10 +89,15 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     diet: "Typ stravy",
     meals_count: "Objednaná jídla",
     meals_none: "K této registraci není objednané žádné jídlo.",
+    pins_title: "PIN ke dveřím",
+    pins_intro: "PIN k odemčení dveří ve dnech vašeho pobytu:",
+    pins_valid: "platí",
     help_title: "Nabídka pomoci v kuchyni",
     help_intro: "Děkujeme! Nabídli jste pomoc s těmito jídly:",
     help_PREP: "pomohu s přípravou",
     help_COOK: "uvařím",
+    help_PREP_other: "pomůže s přípravou",
+    help_COOK_other: "uvaří",
     BREAKFAST: "Snídaně",
     LUNCH: "Oběd",
     DINNER: "Večeře",
@@ -148,10 +156,15 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     diet: "Diet",
     meals_count: "Meals ordered",
     meals_none: "No meals are ordered for this registration.",
+    pins_title: "Door PIN",
+    pins_intro: "The PIN that unlocks the doors on the days of your stay:",
+    pins_valid: "valid",
     help_title: "Offer to help in the kitchen",
     help_intro: "Thank you! You offered to help with these meals:",
     help_PREP: "I'll help prepare",
     help_COOK: "I'll cook",
+    help_PREP_other: "will help prepare",
+    help_COOK_other: "will cook",
     BREAKFAST: "Breakfast",
     LUNCH: "Lunch",
     DINNER: "Dinner",
@@ -445,7 +458,8 @@ export function buildHtml(data: ConfirmationEmailData, lang: Lang): string {
     for (const h of p.mealHelp ?? []) {
       const key = `${h.order}|${h.mealType}`;
       const line = helpLines.get(key) ?? { order: h.order, day: h.day, mealType: h.mealType, parts: [] };
-      line.parts.push(solo ? t(`help_${h.kind}`) : `${t(`help_${h.kind}`)} (${esc(p.fullName)})`);
+      // One person: "I'll cook". A group booking names who: "Jana — will cook".
+      line.parts.push(solo ? t(`help_${h.kind}`) : `${esc(p.fullName)} — ${t(`help_${h.kind}_other`)}`);
       helpLines.set(key, line);
     }
   });
@@ -463,6 +477,26 @@ export function buildHtml(data: ConfirmationEmailData, lang: Lang): string {
                 (l) => `<tr>
               <td style="padding:5px 14px 5px 0;font-size:14px;color:${C.text};vertical-align:top;white-space:nowrap;width:190px;">${esc(l.day)} · ${t(l.mealType)}</td>
               <td style="padding:5px 0;font-size:14px;color:${C.muted};vertical-align:top;line-height:1.5;">${l.parts.join(" · ")}</td>
+            </tr>`,
+              )
+              .join("")}
+          </table>`;
+
+  // Door PINs (M63c): each PIN with the days of THIS stay it is valid for.
+  const pins = data.doorPins ?? [];
+  const pinsSection =
+    pins.length === 0
+      ? ""
+      : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            ${sectionTitle(t("pins_title"))}
+          </table>
+          <p style="margin:10px 0 4px;font-size:14px;color:${C.text};">${t("pins_intro")}</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            ${pins
+              .map(
+                (p) => `<tr>
+              <td style="padding:5px 14px 5px 0;font-size:18px;font-weight:700;font-family:${C.mono};color:${C.heading};white-space:nowrap;width:190px;">${esc(p.pin)}</td>
+              <td style="padding:5px 0;font-size:14px;color:${C.muted};vertical-align:middle;">${t("pins_valid")} ${esc(p.firstDay)}${p.lastDay !== p.firstDay ? ` – ${esc(p.lastDay)}` : ""}</td>
             </tr>`,
               )
               .join("")}
@@ -515,7 +549,9 @@ export function buildHtml(data: ConfirmationEmailData, lang: Lang): string {
               ${infoRow(t("accommodation"), data.hasAccommodation ? t("yes") : t("no"))}
               ${infoRow(t("center"), esc(data.centerName))}
             </table></td></tr>
-
+          </table>
+          ${pinsSection}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             ${sectionTitle(t("meals_by_day"))}
           </table>
           ${mealsByDay}

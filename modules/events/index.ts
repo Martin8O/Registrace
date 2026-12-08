@@ -529,6 +529,46 @@ function perDayForAudit(perDay: Map<string, Date | null> | null) {
   return Object.fromEntries([...perDay].map(([d, v]) => [d, v ? v.toISOString() : null]));
 }
 
+// Thrown when a door PIN names a day the event does not have (M63c) — on a
+// locked event, whose save carries no dates, the service checks the stored
+// days. Handlers map it to HTTP 422.
+export class EventDoorPinInvalidError extends Error {
+  constructor(message = "Invalid door PIN day") {
+    super(message);
+    this.name = "EventDoorPinInvalidError";
+  }
+}
+
+// What a save writes for the door PINs (M63c). Two independent parts: the flag
+// only decides whether the confirmation e-mail carries PINs — switching it off
+// keeps the PINs, so an accidental untick destroys nothing — and the per-day
+// list, when sent, is the whole truth for every event day (a day left out has
+// none). Absent list = the stored days keep theirs (perDay null) — except on a
+// draft whose days are recreated wholesale, where it means none (the wizard
+// always sends the list).
+function planDoorPins(
+  input: Pick<EventUpdateInput, "doorPinEnabled" | "doorPinsPerDay">,
+  eventDays: string[],
+): { event: { doorPinEnabled?: boolean }; perDay: Map<string, string | null> | null } {
+  const event = input.doorPinEnabled !== undefined ? { doorPinEnabled: input.doorPinEnabled } : {};
+  if (input.doorPinsPerDay === undefined) return { event, perDay: null };
+  const perDay = new Map(eventDays.map((d) => [d, null as string | null]));
+  const days = new Set(eventDays);
+  const seen = new Set<string>();
+  for (const entry of input.doorPinsPerDay) {
+    if (!days.has(entry.date) || seen.has(entry.date)) throw new EventDoorPinInvalidError();
+    seen.add(entry.date);
+    perDay.set(entry.date, entry.pin.trim());
+  }
+  return { event, perDay };
+}
+
+// For the audit: the days that HAVE a PIN — never the PINs themselves (the audit
+// log is read by more admins than the event's own, and outlives the PINs).
+function doorPinDaysForAudit(perDay: Map<string, string | null> | null): string[] | undefined {
+  return perDay ? [...perDay].filter(([, pin]) => pin !== null).map(([d]) => d) : undefined;
+}
+
 // The one manual transition that harms registrants: un-publishing a live event
 // (PUBLISHED/CLOSED/ARCHIVED → DRAFT) that already has registrations would hide
 // it from everyone holding its public link. Shared by the wizard's save and the
@@ -607,6 +647,7 @@ export async function createEvent(
     input.dates.map((d) => d.date),
     input.startDate.toISOString().slice(0, 10),
   );
+  const doorPins = planDoorPins(input, input.dates.map((d) => d.date));
 
   // The @unique on numberPrefix is the real guard; a collision (two admins
   // creating in the same year at the same moment) re-reads the highest prefix
@@ -644,6 +685,7 @@ export async function createEvent(
         mealRegistrationDeadline: null,
         ...deadline.event,
         mealHelpOffer: input.mealHelpOffer ?? false,
+        doorPinEnabled: input.doorPinEnabled ?? false,
         centerId: input.centerId,
         createdBy: ctx.userId,
         startDate: input.startDate,
@@ -668,6 +710,7 @@ export async function createEvent(
           label_en: d.label_en,
           sortOrder: d.sortOrder,
           mealDeadline: deadline.perDay?.get(d.date) ?? null,
+          doorPin: doorPins.perDay?.get(d.date) ?? null,
         },
       });
       dateIdByIso.set(d.date, created.id);
@@ -723,6 +766,8 @@ export async function createEvent(
         mealDeadlineTime: event.mealDeadlineTime,
         mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
         mealHelpOffer: event.mealHelpOffer,
+        doorPinEnabled: event.doorPinEnabled,
+        doorPinDays: doorPinDaysForAudit(doorPins.perDay),
       },
     };
   });
@@ -810,6 +855,11 @@ export type EventEditDTO = EventDetailDTO & {
   // isEventEditable — false once the event is over; the edit page then shows a
   // read-only notice instead of the wizard.
   editable: boolean;
+  // Door PINs (M63c) — admin-only, so ONLY here, never on EventDetailDTO (which
+  // also serves the public page, where a field is serialized into the HTML
+  // whether or not it is rendered). Day "YYYY-MM-DD" → PIN.
+  doorPinEnabled: boolean;
+  doorPins: Record<string, string>;
 };
 
 // Load an event for editing, ownership-scoped. Returns null when the event is
@@ -835,6 +885,10 @@ export async function getEventForEdit(
     maxRegistrations: event.maxRegistrations,
     registrationCount,
     editable: isEventEditable({ status: event.status, endDate: event.endDate }),
+    doorPinEnabled: event.doorPinEnabled,
+    doorPins: Object.fromEntries(
+      event.dates.flatMap((d) => (d.doorPin ? [[toIsoDay(d.date), d.doorPin]] : [])),
+    ),
   };
 }
 
@@ -864,7 +918,8 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       mealDeadlineDaysBefore: true,
       mealDeadlineTime: true,
       mealHelpOffer: true,
-      dates: { select: { id: true, date: true, mealDeadline: true } },
+      doorPinEnabled: true,
+      dates: { select: { id: true, date: true, mealDeadline: true, doorPin: true } },
       _count: { select: { registrations: true } },
     },
   });
@@ -880,11 +935,13 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       mealDeadlinesPerDay: Object.fromEntries(
         dates.map((d) => [toIsoDay(d.date), d.mealDeadline?.toISOString() ?? null]),
       ),
+      // Which days had a PIN — never the PINs (M63c).
+      doorPinDays: dates.filter((d) => d.doorPin).map((d) => toIsoDay(d.date)),
     },
     status: event.status,
     registrationCount: _count.registrations,
     storedMode: event.mealDeadlineMode,
-    storedDays: dates.map((d) => ({ id: d.id, iso: toIsoDay(d.date), mealDeadline: d.mealDeadline })),
+    storedDays: dates.map((d) => ({ id: d.id, iso: toIsoDay(d.date), mealDeadline: d.mealDeadline, doorPin: d.doorPin })),
     startIso: toIsoDay(startDate),
   };
 }
@@ -940,15 +997,25 @@ export async function updateEvent(
   // The help offer changes no price and no stored row, so it stays editable on
   // a live event like the deadline (M63b).
   if (input.mealHelpOffer !== undefined) data.mealHelpOffer = input.mealHelpOffer;
+  // Door PINs (M63c): editable on a live event too — that is when they are
+  // known — and checked against the stored days.
+  const doorPins = planDoorPins(input, storedDays.map((d) => d.iso));
+  Object.assign(data, doorPins.event);
   if (input.status !== undefined) data.status = input.status;
 
-  // Only the days whose deadline actually changes are written.
+  // Only the days whose deadline or PIN actually changes are written, each in
+  // one statement.
   const dayWrites = storedDays.flatMap((day) => {
-    if (!deadline.perDay?.has(day.iso)) return [];
-    const next = deadline.perDay.get(day.iso) ?? null;
-    return (next?.getTime() ?? null) === (day.mealDeadline?.getTime() ?? null)
-      ? []
-      : [{ id: day.id, mealDeadline: next }];
+    const patch: { mealDeadline?: Date | null; doorPin?: string | null } = {};
+    if (deadline.perDay?.has(day.iso)) {
+      const next = deadline.perDay.get(day.iso) ?? null;
+      if ((next?.getTime() ?? null) !== (day.mealDeadline?.getTime() ?? null)) patch.mealDeadline = next;
+    }
+    if (doorPins.perDay?.has(day.iso)) {
+      const next = doorPins.perDay.get(day.iso) ?? null;
+      if (next !== day.doorPin) patch.doorPin = next;
+    }
+    return Object.keys(patch).length > 0 ? [{ id: day.id, ...patch }] : [];
   });
 
   // No writable field present (e.g. a payload of only immutable centerId/dates):
@@ -961,8 +1028,8 @@ export async function updateEvent(
     // The event row and its days' deadlines change together or not at all.
     await prisma.$transaction(async (tx) => {
       if (Object.keys(data).length > 0) await tx.event.update({ where: { id }, data });
-      for (const w of dayWrites) {
-        await tx.eventDate.update({ where: { id: w.id }, data: { mealDeadline: w.mealDeadline } });
+      for (const { id: dayId, ...patch } of dayWrites) {
+        await tx.eventDate.update({ where: { id: dayId }, data: patch });
       }
     });
   }
@@ -975,7 +1042,15 @@ export async function updateEvent(
     entityId: id,
     oldData: before, // pre-image of the editable scalars (+ createdBy/status)
     // Only the fields actually changed (+ the per-day deadlines when written).
-    newData: { ...data, ...(deadline.perDay ? { mealDeadlinesPerDay: perDayForAudit(deadline.perDay) } : {}) },
+    newData: {
+      ...data,
+      ...(deadline.perDay ? { mealDeadlinesPerDay: perDayForAudit(deadline.perDay) } : {}),
+      // The days whose PIN actually changed (a new PIN on the same days is a
+      // change too) — the values stay out of the audit.
+      ...(dayWrites.some((w) => "doorPin" in w)
+        ? { doorPinDaysChanged: dayWrites.filter((w) => "doorPin" in w).map((w) => storedDays.find((d) => d.id === w.id)!.iso) }
+        : {}),
+    },
   });
 
   return { id };
@@ -1016,6 +1091,8 @@ async function replaceDraftEventRelations(
       : (dates.map((d) => d.date).sort()[0] ?? "1970-01-01"),
   );
 
+  const doorPins = planDoorPins(input, dates.map((d) => d.date));
+
   await prisma.$transaction(async (tx) => {
     // 1) Scalars + centre + dates + deadline.
     const data: Prisma.EventUpdateInput = {};
@@ -1035,6 +1112,7 @@ async function replaceDraftEventRelations(
     if (input.endDate !== undefined) data.endDate = input.endDate;
     Object.assign(data, deadline.event);
     if (input.mealHelpOffer !== undefined) data.mealHelpOffer = input.mealHelpOffer;
+    Object.assign(data, doorPins.event);
     // The two tier sets travel with the price lists they govern, so they are
     // writable exactly where those are: an editable draft with no registrations.
     // They deliberately do NOT appear in the scalar-only whitelist above — once
@@ -1065,6 +1143,7 @@ async function replaceDraftEventRelations(
           label_en: d.label_en,
           sortOrder: d.sortOrder,
           mealDeadline: deadline.perDay?.get(d.date) ?? null,
+          doorPin: doorPins.perDay?.get(d.date) ?? null,
         },
       });
       dateIdByIso.set(d.date, created.id);
@@ -1116,6 +1195,8 @@ async function replaceDraftEventRelations(
       mealRegistrationDeadline: deadline.event.mealRegistrationDeadline?.toISOString(),
       mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
       mealHelpOffer: input.mealHelpOffer,
+      doorPinEnabled: input.doorPinEnabled,
+      doorPinDays: doorPinDaysForAudit(doorPins.perDay),
       replacedRelations: true,
     },
   });

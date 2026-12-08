@@ -64,6 +64,7 @@ export default async function EditEventPage({
     mealDeadlineDaysBefore: event.mealDeadlineDaysBefore ?? undefined,
     mealDeadlineTime: event.mealDeadlineTime ?? '',
     mealHelpOffer: event.mealHelpOffer,
+    doorPinEnabled: event.doorPinEnabled,
     status: event.status,
   }
 
@@ -75,6 +76,8 @@ export default async function EditEventPage({
     mealPricingRules: event.mealPricingRules,
     participationPricingTypes: event.participationPricingTypes,
     mealPricingTypes: event.mealPricingTypes,
+    // Admin-only (M63c): this page is behind the panel's own guard.
+    doorPins: event.doorPins,
   }
 
   // Over (isEventEditable): read-only. The server refuses the write anyway, so

@@ -6,6 +6,7 @@ import {
   createEvent,
   listAdminEvents,
   EventMealDeadlineInvalidError,
+  EventDoorPinInvalidError,
   EventOwnershipError,
 } from "@/modules/events";
 
@@ -34,6 +35,9 @@ export async function POST(req: NextRequest) {
     const { id } = await createEvent(result.data, guard.ctx);
     return NextResponse.json({ id }, { status: 201 });
   } catch (err) {
+    if (err instanceof EventDoorPinInvalidError) {
+      return NextResponse.json({ error: "door_pin_invalid" }, { status: 422 });
+    }
     if (err instanceof EventMealDeadlineInvalidError) {
       return NextResponse.json({ error: "meal_deadline_invalid" }, { status: 422 });
     }

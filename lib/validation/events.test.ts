@@ -197,3 +197,15 @@ describe("meal deadline modes", () => {
     ).toBe(false); // the same day twice
   });
 });
+
+// ─── Door PINs (M63c) ─────────────────────────────────────────────────────────
+describe("door PINs", () => {
+  const pins = (entries: { date: string; pin: string }[]) => parse({ doorPinEnabled: true, doorPinsPerDay: entries });
+  it("a keypad code per event day", () => {
+    expect(pins([{ date: "2026-05-01", pin: " 1234# " }]).success).toBe(true);
+    expect(pins([{ date: "2026-05-01", pin: "" }]).success).toBe(false);
+    expect(pins([{ date: "2026-05-01", pin: "<script>" }]).success).toBe(false);
+    expect(pins([{ date: "2026-05-09", pin: "1" }]).success).toBe(false); // not an event day
+    expect(pins([{ date: "2026-05-01", pin: "1" }, { date: "2026-05-01", pin: "2" }]).success).toBe(false); // twice
+  });
+});

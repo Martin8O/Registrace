@@ -155,6 +155,9 @@ model Event {
   // cook" (M63b). Changes no price and no stored row, so it stays editable on a
   // live event like the meal deadline.
   mealHelpOffer          Boolean          @default(false)
+  // Whether the confirmation e-mail carries the door PINs of the stay's days
+  // (M63c). The PINs themselves are per day (EventDate.doorPin).
+  doorPinEnabled         Boolean          @default(false)
   // Human-readable registration-number support. `numberPrefix` = frozen YYEEE
   // (event's year + its per-year ordinal, e.g. "26002"); `registrationSeq` is an
   // atomically-incremented per-event registrant counter. A registration's full
@@ -199,6 +202,10 @@ model EventDate {
   // can no longer be ordered. Null = no deadline for this day. Ignored in the
   // other modes.
   mealDeadline DateTime?
+  // The PIN that unlocks the doors on this day (M63c), or null. Admin-only data:
+  // mailed to registrants of this day, never on the public site, the link card,
+  // the export or in an audit row.
+  doorPin      String?
 
   event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
   mealSlots      EventMeal[]

@@ -15,6 +15,7 @@ import {
   writeNewEventDraft,
   type NewEventDraft,
 } from '@/lib/utils/newEventDraft'
+import { DOOR_PIN_RE } from '@/lib/utils/doorPins'
 import {
   dayMealDeadline,
   isoDayMinus,
@@ -67,6 +68,9 @@ type EventFormValues = {
   mealDeadlineTime?: string
   // Ask registrants, per meal, "I'll help prepare / I'll cook" (M63b).
   mealHelpOffer: boolean
+  // Mail registrants the door PINs of their days (M63c); the PINs are the
+  // doorPinRows state below.
+  doorPinEnabled: boolean
   status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
 }
 
@@ -85,6 +89,23 @@ export type EventStepperEditData = {
   // admin's earlier choice instead of quietly reopening all three tiers.
   participationPricingTypes: string[]
   mealPricingTypes: string[]
+  // The stored door PINs (M63c), day "YYYY-MM-DD" → PIN; admin-only data.
+  doorPins?: Record<string, string>
+}
+
+// One door PIN and the event days it opens the doors on (M63c). A day belongs
+// to at most one row — the wizard disables it in the others.
+type DoorPinRow = { pin: string; days: string[] }
+
+// Stored per-day PINs back into rows, one per distinct PIN, in calendar order.
+function initialDoorPinRows(editData?: EventStepperEditData): DoorPinRow[] {
+  const rows: DoorPinRow[] = []
+  for (const [day, pin] of Object.entries(editData?.doorPins ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    const row = rows.find((r) => r.pin === pin)
+    if (row) row.days.push(day)
+    else rows.push({ pin, days: [day] })
+  }
+  return rows
 }
 
 type CenterOption = { id: string; name_cs: string; name_en: string }
@@ -192,6 +213,7 @@ const FIELD_STEP: Record<keyof EventFormValues, number> = {
   mealDeadlineDaysBefore: 4,
   mealDeadlineTime: 4,
   mealHelpOffer: 3,
+  doorPinEnabled: 4,
   status: 4,
 }
 
@@ -453,6 +475,7 @@ export default function EventStepper({
   const [perDayDeadlines, setPerDayDeadlines] = useState<Record<string, string>>(() =>
     initialPerDayDeadlines(editData, initial?.mealDeadlineMode),
   )
+  const [doorPinRows, setDoorPinRows] = useState<DoorPinRow[]>(() => initialDoorPinRows(editData))
 
   const {
     register,
@@ -489,6 +512,7 @@ export default function EventStepper({
       mealDeadlineDaysBefore: initial?.mealDeadlineDaysBefore,
       mealDeadlineTime: initial?.mealDeadlineTime ?? '',
       mealHelpOffer: initial?.mealHelpOffer ?? false,
+      doorPinEnabled: initial?.doorPinEnabled ?? false,
       status: initial?.status ?? 'DRAFT',
     },
   })
@@ -647,6 +671,17 @@ export default function EventStepper({
   function deadlinePayload(data: EventCreateInput) {
     const mode = data.mealDeadlineMode ?? 'SINGLE'
     return {
+      // Door PINs (M63c) ride along: like the deadline they are editable on a
+      // live event. The list covers the CURRENT days only, so a day removed by
+      // shortening the dates cannot linger; the flag alone never erases PINs.
+      doorPinEnabled: data.doorPinEnabled ?? false,
+      // Only rows the keypad can take: with the switch off their errors are not
+      // on screen, so an unfinished row is left out rather than refused.
+      doorPinsPerDay: doorPinRows.flatMap((r) =>
+        DOOR_PIN_RE.test(r.pin.trim())
+          ? r.days.filter((d) => days.some((x) => x.date === d)).map((date) => ({ date, pin: r.pin.trim() }))
+          : [],
+      ),
       mealDeadlineMode: mode,
       mealDeadlineDaysBefore: mode === 'RELATIVE' ? data.mealDeadlineDaysBefore : undefined,
       mealDeadlineTime: mode === 'RELATIVE' ? data.mealDeadlineTime : undefined,
@@ -729,6 +764,11 @@ export default function EventStepper({
       }
       if (res.status === 422) {
         const refusal = (await res.clone().json().catch(() => null)) as { error?: string } | null
+        if (refusal?.error === 'door_pin_invalid') {
+          setSubmitError(t('eventForm.errors.doorPin'))
+          setStep(FIELD_STEP.doorPinEnabled)
+          return
+        }
         if (refusal?.error === 'meal_deadline_invalid') {
           // A per-day meal deadline the server refused (a day the event does not
           // have, or outside its window) — say which setting, on its step.
@@ -785,6 +825,10 @@ export default function EventStepper({
     // rather than as a refusal from the server.
     if (getValues('mealDeadlineMode') === 'PER_DAY' && perDayInvalid.size > 0) {
       setStep(FIELD_STEP.mealDeadlineMode)
+      return
+    }
+    if (getValues('doorPinEnabled') && doorPinInvalid.size > 0) {
+      setStep(FIELD_STEP.doorPinEnabled)
       return
     }
     if (forcePublish) {
@@ -883,7 +927,15 @@ export default function EventStepper({
   // the comparison an empty field reads the same whether it holds '' or nothing:
   // registering the e-mail field turns its '' into undefined right after the
   // first render, which must not count as a change nobody made.
-  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers, perDayDeadlines }
+  const wizardState = { values, pricingRules, mealPrices, mealExcluded, participationTiers, mealTiers, perDayDeadlines, doorPinRows }
+  // PIN rows that cannot be saved: days ticked without a PIN, or a PIN the
+  // keypad cannot take (the server refuses the same).
+  // Only days still in the date range count (a draft's range may have shrunk).
+  const doorPinInvalid = new Set(
+    doorPinRows.flatMap((r, i) =>
+      r.days.some((d) => days.some((x) => x.date === d)) && !DOOR_PIN_RE.test(r.pin.trim()) ? [i] : [],
+    ),
+  )
   // Per-day deadlines outside their window: not before a week ahead of the start,
   // not after their own day (the server checks the same).
   const perDayInvalid = new Set(
@@ -911,6 +963,7 @@ export default function EventStepper({
       participationTiers: TierFlags
       mealTiers: TierFlags
       perDayDeadlines?: Record<string, string>
+      doorPinRows?: DoorPinRow[]
     }
     reset(d.values)
     setPricingRules(d.pricingRules)
@@ -919,6 +972,7 @@ export default function EventStepper({
     setParticipationTiers(d.participationTiers)
     setMealTiers(d.mealTiers)
     setPerDayDeadlines(d.perDayDeadlines ?? {})
+    setDoorPinRows(d.doorPinRows ?? [])
   }
 
   // Bring back a stored new-event draft once, after hydration (storage is
@@ -941,10 +995,11 @@ export default function EventStepper({
         const restored: Record<string, unknown> | null = parsed
           ? {
               perDayDeadlines: {},
+              doorPinRows: [],
               ...parsed,
               values:
                 parsedValues && typeof parsedValues === 'object' && !Array.isArray(parsedValues)
-                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', mealHelpOffer: false, ...parsedValues }
+                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', mealHelpOffer: false, doorPinEnabled: false, ...parsedValues }
                   : parsedValues,
             }
           : null
@@ -1705,6 +1760,93 @@ export default function EventStepper({
               </div>
             )}
           </div>
+
+          {/* Door PINs (M63c): the admin's own data, mailed to registrants for
+              the days of their stay; never shown on the public site. */}
+          <div className="space-y-3 rounded-xl border border-neutral-200 bg-stone-50 p-4">
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-neutral-800">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
+                {...register('doorPinEnabled')}
+              />
+              <span>
+                <span className="font-medium">{t('eventForm.fields.doorPinEnabled')}</span>
+                <span className="block text-xs text-neutral-500">{t('eventForm.settings.doorPinNote')}</span>
+              </span>
+            </label>
+            {values.doorPinEnabled && (
+              <div className="space-y-3">
+                {days.length === 0 && <p className="text-sm text-neutral-500">{t('eventForm.meals.noDates')}</p>}
+                {days.length > 0 &&
+                  doorPinRows.map((row, i) => (
+                    <div key={i} className="rounded-lg border border-neutral-200 bg-white p-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <input
+                          type="text"
+                          aria-label={t('eventForm.settings.doorPinLabel')}
+                          placeholder={t('eventForm.settings.doorPinLabel')}
+                          className="bdc-input max-w-[12rem]"
+                          value={row.pin}
+                          maxLength={20}
+                          onChange={(e) =>
+                            setDoorPinRows((cur) => cur.map((r, j) => (j === i ? { ...r, pin: e.target.value } : r)))
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setDoorPinRows((cur) => cur.filter((_, j) => j !== i))}
+                          className="text-sm font-medium text-danger-600 hover:text-danger-700"
+                        >
+                          {t('eventForm.settings.doorPinRemove')}
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        {days.map((d) => {
+                          const takenElsewhere = doorPinRows.some((r, j) => j !== i && r.days.includes(d.date))
+                          return (
+                            <label
+                              key={d.date}
+                              className={`flex items-center gap-1.5 text-sm ${takenElsewhere ? 'text-neutral-400' : 'cursor-pointer text-neutral-800'}`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 accent-primary-600"
+                                data-testid={`door-pin-${i}-${d.date}`}
+                                checked={row.days.includes(d.date)}
+                                disabled={takenElsewhere}
+                                onChange={() =>
+                                  setDoorPinRows((cur) =>
+                                    cur.map((r, j) =>
+                                      j === i
+                                        ? { ...r, days: r.days.includes(d.date) ? r.days.filter((x) => x !== d.date) : [...r.days, d.date].sort() }
+                                        : r,
+                                    ),
+                                  )
+                                }
+                              />
+                              {locale === 'cs' ? d.label_cs : d.label_en}
+                            </label>
+                          )
+                        })}
+                      </div>
+                      {doorPinInvalid.has(i) && (
+                        <p className="mt-2 text-sm text-danger-600">{t('eventForm.errors.doorPin')}</p>
+                      )}
+                    </div>
+                  ))}
+                {days.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDoorPinRows((cur) => [...cur, { pin: '', days: [] }])}
+                    className="btn-secondary"
+                  >
+                    {t('eventForm.settings.doorPinAdd')}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -1744,6 +1886,24 @@ export default function EventStepper({
             <PreviewRow
               label={t('eventForm.fields.mealRegistrationDeadline')}
               value={deadlineSummary}
+            />
+            <PreviewRow
+              label={t('eventForm.fields.doorPinEnabled')}
+              value={
+                values.doorPinEnabled
+                  ? doorPinRows
+                      .filter((r) => r.pin.trim() && r.days.length > 0)
+                      .map(
+                        (r) =>
+                          `${r.pin.trim()}: ${r.days
+                            .map((day) => days.find((x) => x.date === day))
+                            .filter((x) => x !== undefined)
+                            .map((x) => (locale === 'cs' ? x.label_cs : x.label_en))
+                            .join(', ')}`,
+                      )
+                      .join('\n') || t('eventForm.settings.doorPinNone')
+                  : t('eventForm.preview.no')
+              }
             />
           </PreviewBlock>
 

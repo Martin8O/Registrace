@@ -90,6 +90,19 @@ const eventFields = {
   // Offer registrants "I'll help prepare / I'll cook" for each meal (M63b).
   // Optional — absent on create = off, absent on update = unchanged.
   mealHelpOffer: z.boolean().optional(),
+  // Door PINs (M63c): whether the confirmation e-mail carries them, and the PIN
+  // of each event day that has one (a day left out has none). Digits, letters,
+  // "#", "*", "-" and spaces, up to 20 — a keypad code, not free text.
+  doorPinEnabled: z.boolean().optional(),
+  doorPinsPerDay: z
+    .array(
+      z.object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        pin: z.string().trim().regex(/^[0-9A-Za-z#*\- ]{1,20}$/, "Invalid PIN"),
+      }),
+    )
+    .max(400)
+    .optional(),
   // The two independent tier sets this event offers (M40): one for
   // participation/accommodation, one for meals. Optional — a payload that omits
   // them (anything written before M40) leaves the DB default of all three tiers,
@@ -232,6 +245,27 @@ function requireDeadlineModeFields(
   });
 }
 
+// Each door PIN entry names a day of the event, at most once (M63c). Dates are
+// checked against the range when the payload carries it; a locked save carries
+// none, and the service checks against the stored days instead.
+function requireDoorPinDays(
+  data: { startDate?: Date; endDate?: Date; doorPinsPerDay?: { date: string }[] },
+  ctx: z.RefinementCtx
+): void {
+  if (!data.doorPinsPerDay) return;
+  const startIso = data.startDate?.toISOString().slice(0, 10);
+  const endIso = data.endDate?.toISOString().slice(0, 10);
+  const seen = new Set<string>();
+  data.doorPinsPerDay.forEach((entry, i) => {
+    const outside =
+      (startIso !== undefined && entry.date < startIso) || (endIso !== undefined && entry.date > endIso);
+    if (seen.has(entry.date) || outside) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Door PIN day must be an event day, once", path: ["doorPinsPerDay", i, "date"] });
+    }
+    seen.add(entry.date);
+  });
+}
+
 // A price list may only quote tiers the event actually offers, and each list is
 // checked against its OWN set — participation rules against the participation
 // set, meal rules against the meal set. A rule outside its set would be a price
@@ -275,6 +309,7 @@ export const eventCreateSchema = z
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
     requireDeadlineModeFields(data, ctx);
+    requireDoorPinDays(data, ctx);
   });
 
 // Full create payload = the scalar fields (one shared definition) composed with
@@ -291,6 +326,7 @@ export const eventCreateWithRelationsSchema = z
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
     requireDeadlineModeFields(data, ctx);
+    requireDoorPinDays(data, ctx);
     requireRuleTiersInSets(data, ctx);
   });
 
@@ -310,6 +346,7 @@ export const eventUpdateSchema = z
     requireEndAfterStart(data, ctx);
     requireDeadlineInWindow(data, ctx);
     requireDeadlineModeFields(data, ctx);
+    requireDoorPinDays(data, ctx);
     requireRuleTiersInSets(data, ctx);
   });
 
