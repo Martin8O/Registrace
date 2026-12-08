@@ -1017,6 +1017,10 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       mealDeadlineTime: true,
       mealHelpOffer: true,
       doorPinEnabled: true,
+      // In the audit pre-image, so a draft save records what the pricing
+      // switches were as well as what they became (M64).
+      dailyRateEnabled: true,
+      programEnabled: true,
       dates: {
         select: {
           id: true,

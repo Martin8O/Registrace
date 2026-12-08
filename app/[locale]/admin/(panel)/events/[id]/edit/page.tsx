@@ -78,6 +78,7 @@ export default async function EditEventPage({
     mealPricingRules: event.mealPricingRules,
     participationPricingTypes: event.participationPricingTypes,
     mealPricingTypes: event.mealPricingTypes,
+    programPayingAges: event.programPayingAges,
     // Admin-only (M63c): this page is behind the panel's own guard.
     doorPins: event.doorPins,
   }

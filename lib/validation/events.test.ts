@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventCreateWithRelationsSchema, eventUpdateSchema } from "./events";
+import { eventCreateWithRelationsSchema, eventUpdateSchema, MAX_EVENT_DAYS, MAX_PRICE_CZK } from "./events";
 
 // The two independent tier sets an event offers (M40): one for participation /
 // accommodation, one for meals. Both are optional — a payload that omits them
@@ -250,5 +250,38 @@ describe("the pricing switches and programme sessions", () => {
 
   it("an update without dates does not trip the session rule", () => {
     expect(eventUpdateSchema.safeParse({ programEnabled: true }).success).toBe(true);
+  });
+});
+
+// Every price an admin types has a ceiling, and an event has a longest length:
+// without them a typo could overflow the 32-bit price columns and fail every
+// registration for the event.
+describe("price ceilings and the longest event", () => {
+  const atMost = (n: number) => ({ ...pricingRule("STANDARD"), dailyRate: n });
+
+  it("takes a price up to the ceiling and refuses one above it", () => {
+    expect(parse({ pricingRules: [atMost(MAX_PRICE_CZK)] }).success).toBe(true);
+    expect(parse({ pricingRules: [atMost(MAX_PRICE_CZK + 1)] }).success).toBe(false);
+  });
+
+  it("caps the night rate, every discount and both kinds of meal price", () => {
+    for (const field of ["nightRate", "morningArrivalDiscount", "afternoonArrivalDiscount", "eveningArrivalDiscount", "earlyDepartureDiscount"]) {
+      expect(parse({ pricingRules: [{ ...pricingRule("STANDARD"), [field]: MAX_PRICE_CZK + 1 }] }).success).toBe(false);
+    }
+    expect(parse({ mealPricingRules: [{ ...mealRule("STANDARD"), price: MAX_PRICE_CZK + 1 }] }).success).toBe(false);
+    expect(
+      parse({ meals: [{ date: "2026-05-01", mealType: "BREAKFAST", price: MAX_PRICE_CZK + 1, isClosed: false }] }).success,
+    ).toBe(false);
+    expect(
+      parse({ programEnabled: true, dates: [{ date: "2026-05-01", label_cs: "Pá", label_en: "Fri", sortOrder: 0, programMorningPrice: MAX_PRICE_CZK + 1 }] }).success,
+    ).toBe(false);
+  });
+
+  it("refuses more days than the longest event, on create and on update", () => {
+    const days = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ date: `d${i}`, label_cs: "Den", label_en: "Day", sortOrder: i }));
+    expect(parse({ dates: days(MAX_EVENT_DAYS) }).success).toBe(true);
+    expect(parse({ dates: days(MAX_EVENT_DAYS + 1) }).success).toBe(false);
+    expect(eventUpdateSchema.safeParse({ dates: days(MAX_EVENT_DAYS + 1) }).success).toBe(false);
   });
 });

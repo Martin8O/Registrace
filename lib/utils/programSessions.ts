@@ -94,6 +94,11 @@ export function programPriceFor(
   return sessionsCovered(stay, days).reduce((sum, s) => sum + s.price, 0)
 }
 
+// Who pays the programme on an event that has not been saved yet: the column's
+// default (prisma/schema.prisma, Event.programPayingAges). A stored event always
+// carries its own list, which is what a display must read.
+export const DEFAULT_PROGRAM_PAYING_AGES: readonly string[] = ['AGE_15_PLUS']
+
 // Whether an event prices any session at all.
 export function hasProgram(days: ProgramDay[]): boolean {
   return days.some((d) => PROGRAM_PARTS.some((p) => programPrice(d, p) !== null))

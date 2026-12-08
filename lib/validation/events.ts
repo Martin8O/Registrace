@@ -124,8 +124,16 @@ const eventFields = {
 
 // ─── Relation child shapes (the full create payload) ────────────────────────────
 
+// The ceiling on any one price or discount an admin types, whole CZK. Far above
+// any real rate (the largest stored is a few hundred), and low enough that no
+// stay of MAX_EVENT_DAYS, for ten people, can overflow a 32-bit price column.
+export const MAX_PRICE_CZK = 100000;
+// The longest event the wizard can create (its days are generated from the range).
+export const MAX_EVENT_DAYS = 60;
+const priceSchema = z.number().int().min(0).max(MAX_PRICE_CZK);
+
 // One programme session's price (M64), whole CZK; null or absent = no session.
-const programPriceSchema = z.number().int().min(0).max(100000).nullable().optional();
+const programPriceSchema = priceSchema.nullable().optional();
 
 const eventDateInputSchema = z.object({
   date: z.string().min(1).max(40), // ISO yyyy-mm-dd
@@ -142,19 +150,19 @@ const eventDateInputSchema = z.object({
 const pricingRuleInputSchema = z.object({
   ageCategory: z.enum(ageCategoryValues),
   pricingType: z.enum(pricingTypeValues),
-  dailyRate: z.number().int().min(0),
-  nightRate: z.number().int().min(0),
-  morningArrivalDiscount: z.number().int().min(0),
-  afternoonArrivalDiscount: z.number().int().min(0),
-  eveningArrivalDiscount: z.number().int().min(0),
-  earlyDepartureDiscount: z.number().int().min(0),
+  dailyRate: priceSchema,
+  nightRate: priceSchema,
+  morningArrivalDiscount: priceSchema,
+  afternoonArrivalDiscount: priceSchema,
+  eveningArrivalDiscount: priceSchema,
+  earlyDepartureDiscount: priceSchema,
 });
 
 const eventMealInputSchema = z.object({
   date: z.string().min(1).max(40), // ISO yyyy-mm-dd — matched to the created EventDate
   mealType: z.enum(mealTypeValues),
   // Legacy flat price, kept in sync with the 15+/STANDARD meal rule (invariant 21).
-  price: z.number().int().min(0),
+  price: priceSchema,
   isClosed: z.boolean(),
 });
 
@@ -167,7 +175,7 @@ const mealPricingRuleInputSchema = z.object({
   mealType: z.enum(mealTypeValues),
   ageCategory: z.enum(ageCategoryValues),
   pricingType: z.enum(pricingTypeValues),
-  price: z.number().int().min(0),
+  price: priceSchema,
 });
 
 // ─── Date order refinement ────────────────────────────────────────────────────
@@ -358,7 +366,7 @@ export const eventCreateSchema = z
 export const eventCreateWithRelationsSchema = z
   .object({
     ...eventFields,
-    dates: z.array(eventDateInputSchema).min(1),
+    dates: z.array(eventDateInputSchema).min(1).max(MAX_EVENT_DAYS),
     pricingRules: z.array(pricingRuleInputSchema),
     mealPricingRules: z.array(mealPricingRuleInputSchema),
     meals: z.array(eventMealInputSchema),
@@ -378,7 +386,7 @@ export const eventCreateWithRelationsSchema = z
 export const eventUpdateSchema = z
   .object({
     ...eventFields,
-    dates: z.array(eventDateInputSchema).optional(),
+    dates: z.array(eventDateInputSchema).max(MAX_EVENT_DAYS).optional(),
     pricingRules: z.array(pricingRuleInputSchema).optional(),
     mealPricingRules: z.array(mealPricingRuleInputSchema).optional(),
     meals: z.array(eventMealInputSchema).optional(),

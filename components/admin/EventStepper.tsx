@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Controller, useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocale, useTranslations } from 'next-intl'
-import { eventCreateSchema, type EventCreateInput } from '@/lib/validation'
+import { eventCreateSchema, MAX_PRICE_CZK, type EventCreateInput } from '@/lib/validation'
 import HelpHint, { type HelpHintTopic } from '@/components/admin/HelpHint'
 import { useLeaveGuard } from '@/lib/utils/unsavedGuard'
 import {
@@ -43,6 +43,7 @@ import {
 } from '@/lib/utils/eventDays'
 import { formatIsoDate, formatIsoDateTime } from '@/lib/utils/dateInput'
 import {
+  DEFAULT_PROGRAM_PAYING_AGES,
   PROGRAM_PARTS,
   programPrice,
   programPricesOf,
@@ -105,6 +106,9 @@ export type EventStepperEditData = {
   mealPricingTypes: string[]
   // The stored door PINs (M63c), day "YYYY-MM-DD" → PIN; admin-only data.
   doorPins?: Record<string, string>
+  // Who pays the programme (Event.programPayingAges) — read for the wording of
+  // the programme switch; the wizard does not change it.
+  programPayingAges?: string[]
 }
 
 // One door PIN and the event days it opens the doors on (M63c). A day belongs
@@ -287,8 +291,49 @@ const mealKey = (date: string, meal: MealType) => `${date}|${meal}`
 const programKey = (date: string, part: ProgramPart) => `${date}|${part}`
 // What a newly ticked session costs until the admin types another price.
 const DEFAULT_PROGRAM_PRICE = 100
-// The server's ceiling for one session (lib/validation/events).
-const MAX_PROGRAM_PRICE = 100000
+
+// One price field (a rate, a discount, a meal or a programme session). The text
+// is the admin's own while they type — emptying the field to type a new price
+// must not snap it to 0 under their cursor — and only a whole number reaches the
+// wizard's state, clamped to what the server takes (MAX_PRICE_CZK). Left empty,
+// the field shows the price it still holds.
+function PriceInput({
+  value,
+  onChange,
+  ariaLabel,
+  className = 'bdc-input w-24',
+}: {
+  value: number
+  onChange: (price: number) => void
+  ariaLabel?: string
+  className?: string
+}) {
+  const [text, setText] = useState(String(value))
+  const [shown, setShown] = useState(value)
+  if (shown !== value) {
+    setShown(value)
+    if (Number(text) !== value) setText(String(value))
+  }
+  return (
+    <input
+      type="number"
+      min={0}
+      max={MAX_PRICE_CZK}
+      aria-label={ariaLabel}
+      className={className}
+      value={text}
+      onChange={(e) => {
+        const raw = e.target.value
+        setText(raw)
+        const n = Number(raw)
+        if (raw.trim() !== '' && Number.isFinite(n)) {
+          onChange(Math.min(MAX_PRICE_CZK, Math.max(0, Math.round(n))))
+        }
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  )
+}
 
 // Stored sessions → the wizard's map. The days are keyed by their ISO date, like
 // every other per-day state here, so a draft whose days are re-created keeps them.
@@ -1005,6 +1050,16 @@ export default function EventStepper({
     ? days.reduce((n, d) => n + PROGRAM_PARTS.filter((p) => programKey(d.date, p) in programPrices).length, 0)
     : 0
   const programMissing = !!values.programEnabled && programSessionCount === 0
+  // Who pays the programme, said from the event's own list (data, never an age
+  // assumed here — invariant 15).
+  const programPayingAges = editData?.programPayingAges ?? DEFAULT_PROGRAM_PAYING_AGES
+  const programPayers = ALL_AGES.filter((a) => programPayingAges.includes(a))
+  const programPayersText =
+    programPayers.length === ALL_AGES.length
+      ? t('eventForm.pricing.programPayersAll')
+      : programPayers.length === 0
+        ? t('eventForm.pricing.programPayersNone')
+        : t('eventForm.pricing.programPayers', { ages: programPayers.map((a) => t(`age.${a}`)).join(', ') })
   // PIN rows that cannot be saved: days ticked without a PIN, or a PIN the
   // keypad cannot take (the server refuses the same).
   // Only days still in the date range count (a draft's range may have shrunk).
@@ -1410,7 +1465,11 @@ export default function EventStepper({
                   />
                   <span>
                     <span className="font-medium">{t(`eventForm.pricing.${name}`)}</span>
-                    <span className="block text-xs text-neutral-500">{t(`eventForm.pricing.${name}Note`)}</span>
+                    <span className="block text-xs text-neutral-500">
+                      {name === 'programEnabled'
+                        ? t('eventForm.pricing.programEnabledNote', { payers: programPayersText })
+                        : t('eventForm.pricing.dailyRateEnabledNote')}
+                    </span>
                   </span>
                 </label>
               ))}
@@ -1482,16 +1541,10 @@ export default function EventStepper({
                               />
                             ) : (
                               <TextField key={f} label={t(`eventForm.fields.${f}`)}>
-                                <input
-                                  type="number"
-                                  min={0}
+                                <PriceInput
                                   className="bdc-input"
                                   value={rule(age, type)[f]}
-                                  onChange={(e) =>
-                                    updateRule(age, type, {
-                                      [f]: Number(e.target.value) || 0,
-                                    })
-                                  }
+                                  onChange={(price) => updateRule(age, type, { [f]: price })}
                                 />
                               </TextField>
                             ),
@@ -1570,19 +1623,10 @@ export default function EventStepper({
                                 {partLabel}
                               </label>
                               {held && (
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={MAX_PROGRAM_PRICE}
-                                  aria-label={t('eventForm.pricing.programPriceLabel', { part: partLabel, day: dayLabel })}
-                                  className="bdc-input w-24"
-                                  value={programPrices[key]}
-                                  onChange={(e) =>
-                                    setProgramPrices((cur) => ({
-                                      ...cur,
-                                      [key]: Math.min(MAX_PROGRAM_PRICE, Math.max(0, Math.round(Number(e.target.value) || 0))),
-                                    }))
-                                  }
+                                <PriceInput
+                                  value={programPrices[key]!}
+                                  ariaLabel={t('eventForm.pricing.programPriceLabel', { part: partLabel, day: dayLabel })}
+                                  onChange={(price) => setProgramPrices((cur) => ({ ...cur, [key]: price }))}
                                 />
                               )}
                             </div>
@@ -1693,15 +1737,10 @@ export default function EventStepper({
                                 {storedMealPrice(meal, age, type) ?? 0}
                               </span>
                             ) : (
-                              <input
-                                type="number"
-                                min={0}
-                                aria-label={`${t(`age.${age}`)} · ${t(`pricingType.${type}`)} · ${t(`mealType.${meal}`)}`}
-                                className="bdc-input w-24"
+                              <PriceInput
+                                ariaLabel={`${t(`age.${age}`)} · ${t(`pricingType.${type}`)} · ${t(`mealType.${meal}`)}`}
                                 value={mealPrice(meal, age, type)}
-                                onChange={(e) =>
-                                  updateMealPrice(meal, age, type, Number(e.target.value) || 0)
-                                }
+                                onChange={(price) => updateMealPrice(meal, age, type, price)}
                               />
                             )}
                           </td>

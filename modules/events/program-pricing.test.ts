@@ -177,6 +177,15 @@ describe("editing a draft nobody has registered for", () => {
     expect(createdRules()[0]).toMatchObject({ dailyRate: 0, nightRate: 150, earlyDepartureDiscount: 0 });
     expect(createdDays()[0]).toMatchObject({ programAfternoonPrice: 100, programEveningPrice: 120 });
   });
+
+  it("audits what the switches were as well as what they became", async () => {
+    h.eventFindFirst.mockResolvedValue({ ...stored("DRAFT", 0), dailyRateEnabled: true, programEnabled: false });
+    await updateEvent("e1", payload({ dailyRateEnabled: false, programEnabled: true }), ctx);
+    expect(h.eventFindFirst.mock.calls[0]![0].select).toMatchObject({ dailyRateEnabled: true, programEnabled: true });
+    const audit = h.auditCreate.mock.calls[0]![0];
+    expect(audit.oldData).toMatchObject({ dailyRateEnabled: true, programEnabled: false });
+    expect(audit.newData).toMatchObject({ dailyRateEnabled: false, programEnabled: true });
+  });
 });
 
 describe("editing a live event", () => {

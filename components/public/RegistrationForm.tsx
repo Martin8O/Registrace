@@ -832,9 +832,12 @@ export default function RegistrationForm({
                     independent ticks. Not tied to ordering the meal (someone may
                     cook a dinner they do not eat) nor to its ordering deadline. */}
                 {mealHelpOffer && stayMealIds.size > 0 && (() => {
-                  const ticked =
-                    idsOf(allValues.participants?.[i]?.helpPrepMealIds).length +
-                    idsOf(allValues.participants?.[i]?.cookMealIds).length
+                  // Meals offered for, not ticks: preparing and cooking the same
+                  // dinner is one meal.
+                  const ticked = new Set([
+                    ...idsOf(allValues.participants?.[i]?.helpPrepMealIds),
+                    ...idsOf(allValues.participants?.[i]?.cookMealIds),
+                  ]).size
                   // Folding never drops a tick; a folded section that holds some
                   // says how many, so an offer made is not lost from sight.
                   const open = helpOpen[field.id] ?? false

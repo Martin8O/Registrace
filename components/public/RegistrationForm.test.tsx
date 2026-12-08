@@ -605,9 +605,20 @@ describe("the kitchen-help offer", () => {
     click("help-prep-0-m_b2");
     unfold();
     expect(document.getElementById("help-cook-0-m_l2")).toBeNull();
-    expect(screen.getByRole("button", { name: /vybráno: 2/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /vybráno: 2 jídla/ })).toBeTruthy();
     unfold();
     expect((document.getElementById("help-cook-0-m_l2") as HTMLInputElement).checked).toBe(true);
+  });
+
+  // Preparing and cooking the same meal is one meal offered for, not two.
+  it("counts meals, not ticks, while folded", () => {
+    renderForm({ mealHelpOffer: true });
+    pickStay();
+    unfold();
+    click("help-cook-0-m_l2");
+    click("help-prep-0-m_l2");
+    unfold();
+    expect(screen.getByRole("button", { name: /vybráno: 1 jídlo/ })).toBeTruthy();
   });
 
   it("lists the stay's served meals with both ticks — the excluded dinner is not one", () => {

@@ -965,6 +965,91 @@ describe("the day rate and programme switches", () => {
     expect(document.body.textContent).toContain(`${P.programParts.AFTERNOON} 100 Kč`);
   });
 
+  it("a session's price can be emptied and typed again without snapping to 0", async () => {
+    newEventOnPricing();
+    fireEvent.click(switchBox("programEnabled"));
+    fireEvent.click(sessionBox("MORNING", 0));
+    fireEvent.change(priceInputs()[0]!, { target: { value: "" } });
+    expect(priceInputs()[0]!.value).toBe("");
+    fireEvent.change(priceInputs()[0]!, { target: { value: "250" } });
+    expect(priceInputs()[0]!.value).toBe("250");
+    // Left empty, the field shows the price it still holds.
+    fireEvent.change(priceInputs()[0]!, { target: { value: "" } });
+    fireEvent.blur(priceInputs()[0]!);
+    expect(priceInputs()[0]!.value).toBe("250");
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent().dates[0].programMorningPrice).toBe(250);
+  });
+
+  it("a rate typed above the server's ceiling is held at the ceiling", async () => {
+    newEventOnPricing();
+    const firstRate = document.querySelector<HTMLInputElement>('input[type="number"][max="100000"]')!;
+    fireEvent.change(firstRate, { target: { value: "250000" } });
+    expect(firstRate.value).toBe("100000");
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.save)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent().pricingRules[0]).toMatchObject({ ageCategory: "AGE_0_3", dailyRate: 100000 });
+  });
+
+  // Who pays is the event's data (Event.programPayingAges), never a sentence
+  // written for one age.
+  it("says who pays the programme from the event's own list", () => {
+    newEventOnPricing();
+    expect(document.body.textContent).toContain(
+      P.programPayers.replace("{ages}", cs.admin.age.AGE_15_PLUS),
+    );
+    cleanup();
+    render(
+      <NextIntlClientProvider locale="cs" messages={cs}>
+        <EventStepper
+          centers={centers}
+          mode="edit"
+          initial={{ ...STORED, status: "DRAFT" }}
+          editData={{ ...EDIT_DATA, programPayingAges: ["AGE_0_3", "AGE_4_7", "AGE_8_14", "AGE_15_PLUS"] }}
+          canEditRelations
+          canUnpublish
+        />
+      </NextIntlClientProvider>,
+    );
+    goToStep(F.steps.pricing);
+    expect(document.body.textContent).toContain(P.programPayersAll);
+    expect(document.body.textContent).not.toContain(P.programPayers.split("{ages}")[0]!);
+  });
+
+  // A live event's pricing is read-only: the switches are disabled, and the
+  // view must still show the programme it charges.
+  it("a live event shows its programme, read-only, on the pricing and review steps", () => {
+    const DAYS = [
+      { id: "d1", date: "2026-09-18", label_cs: "Pátek 18.9.", label_en: "Fri", sortOrder: 1, mealDeadline: null,
+        programMorningPrice: null, programAfternoonPrice: null, programEveningPrice: 120 },
+      { id: "d2", date: "2026-09-19", label_cs: "Sobota 19.9.", label_en: "Sat", sortOrder: 2, mealDeadline: null,
+        programMorningPrice: 90, programAfternoonPrice: null, programEveningPrice: null },
+    ];
+    render(
+      <NextIntlClientProvider locale="cs" messages={cs}>
+        <EventStepper
+          centers={centers}
+          mode="edit"
+          initial={{ ...STORED, endDate: "2026-09-19", status: "PUBLISHED", dailyRateEnabled: false, programEnabled: true }}
+          editData={{ ...EDIT_DATA, dates: DAYS }}
+          canEditRelations={false}
+          canUnpublish={false}
+        />
+      </NextIntlClientProvider>,
+    );
+    goToStep(F.steps.pricing);
+    expect(switchBox("programEnabled").disabled).toBe(true);
+    expect(switchBox("programEnabled").checked).toBe(true);
+    expect(switchBox("dailyRateEnabled").checked).toBe(false);
+    expect(document.body.textContent).toContain(`${P.programParts.EVENING}: 120 Kč`);
+    goToStep(F.steps.preview);
+    expect(previewValue("Pátek 18.9.")?.textContent).toBe(`${P.programParts.EVENING} 120 Kč`);
+    expect(previewValue("Sobota 19.9.")?.textContent).toBe(`${P.programParts.MORNING} 90 Kč`);
+  });
+
   it("a draft stored before the switches existed is restored, not thrown away", async () => {
     renderWizard();
     set("title_cs", "Rozepsaná akce");

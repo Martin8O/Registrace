@@ -57,6 +57,7 @@ export function DateInput({
   const t = useTranslations('admin.dateInput')
   const [draft, setDraft] = useState(() => formatIsoDate(value, locale))
   const [open, setOpen] = useState(false)
+  const [focused, setFocused] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dialogId = useId()
@@ -89,10 +90,16 @@ export function DateInput({
   }
 
   function left() {
+    setFocused(false)
     if (draft.trim() !== '' && !parseDateText(draft)) setDraft(formatIsoDate(value, locale))
     else if (value) setDraft(formatIsoDate(value, locale))
     onBlur?.()
   }
+
+  // While typing, the date as understood, spelled out ("středa 3. února 2027"):
+  // the digits are read day first, which an admin used to month first would
+  // otherwise get silently wrong for any day up to the 12th.
+  const typedIso = focused && !readOnly && draft.trim() !== '' ? parseDateText(draft) : null
 
   return (
     <div ref={wrapRef} className="relative">
@@ -107,6 +114,7 @@ export function DateInput({
           readOnly={readOnly}
           value={draft}
           onChange={(e) => typed(e.target.value)}
+          onFocus={() => setFocused(true)}
           onBlur={left}
           className={`bdc-input pr-11 ${className}`}
         />
@@ -124,6 +132,9 @@ export function DateInput({
           <CalendarIcon />
         </button>
       </div>
+      <p aria-live="polite" className={typedIso ? 'mt-1 text-xs text-neutral-500' : 'sr-only'}>
+        {typedIso ? longDate(typedIso, locale) : ''}
+      </p>
       {open && (
         <CalendarPopover
           id={dialogId}

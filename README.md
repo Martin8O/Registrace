@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-744%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-755%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -273,7 +273,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 744 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 755 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -711,7 +711,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **744 Vitest tests** across 48 files, with **no database required**:
+`npm test` runs **755 Vitest tests** across 48 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -750,15 +750,17 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   three modes (one for the whole event, each day its own, "N days before each day at HH:MM"),
   the Prague wall-clock converted exactly inside the hour around both DST switches, and an event
   row read without a mode resolving as the single deadline every older event has.
-- **Date and time fields** (9 + 13) — the admin's own date and time fields, which replaced the
+- **Date and time fields** (9 + 15) — the admin's own date and time fields, which replaced the
   browser's pickers because those follow the browser's language rather than the page's: Czech
   dates typed day first in any usual spelling, impossible dates and AM/PM times refused rather
   than rolled over, weeks starting on Monday, months and weekdays named in the page's language.
   Plus the fields themselves: a picked or typed date reaching the form in its own shape, days
   outside the allowed range not offered (yet still reachable by the arrow keys, so focus never
   falls out of the calendar), arrow keys and Escape, a typo put back to the held
-  value when the field is left, and a deadline picked without a time getting noon.
-- **Event configuration** (26) — that an event's two tier sets must each be non-empty and
+  value when the field is left, and a deadline picked without a time getting noon. While a date
+  is being typed it is spelled out beneath the field — weekday and month by name, in the page's
+  language — so a US-style "2/3" read as 2 March is visible before it is saved.
+- **Event configuration** (29) — that an event's two tier sets must each be non-empty and
   contain the standard tier, and that neither price list may quote a tier the event does not
   offer — each list checked against its own set, never the other's. Plus the contact phone:
   digits with an optional leading `+` and the usual separators (spaces, `-`, `/`, `.`,
@@ -768,10 +770,13 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   single deadline does not block the other modes. One more pins the door-PIN entries: a keypad
   code, an event day, each day once. One more pins the contact e-mail: empty means none, so an
   edit opened on a later step saves. Six more pin the pricing switches: both optional, a session
-  price a whole number or none, and a programme switched on with no session refused.
-- **Pricing switches on save** (9) — that a switch turned off is enforced by the server, not the
+  price a whole number or none, and a programme switched on with no session refused. Three more
+  pin the ceilings: no rate, discount, meal or session price above 100 000 CZK, and no event
+  longer than 60 days — far above anything stored, low enough that no total can overflow.
+- **Pricing switches on save** (10) — that a switch turned off is enforced by the server, not the
   wizard: no day rate stores the rate and its discounts as 0 and keeps the night rate, no
-  programme stores no session whatever the days carry, both switches are audited, and neither a
+  programme stores no session whatever the days carry, both switches are audited — what they
+  were as well as what they became — and neither a
   switch nor a session price is ever written to an event someone has already registered for;
   a draft saved by a tab opened before the programme existed keeps its stored sessions.
 - **Event numbering** (8) — the frozen `YYEEE` prefix a new event's registration numbers carry:
@@ -923,7 +928,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   letters and non-ASCII symbols must **not** tick a rule, or the checklist would green-light a
   password Supabase rejects), that the checklist and the submit gate can never disagree, and
   that every rule is labelled in both locales.
-- **Component rendering** (40 + 58 + 57 + 5 + 3 + 3) — the two islands that move money, rendered
+- **Component rendering** (41 + 58 + 61 + 5 + 3 + 3) — the two islands that move money, rendered
   for real in jsdom with the actual locale file as messages (so a missing key fails here rather
   than showing a raw key to a registrant). The public form: which tier selector each of the four
   offer-variants renders, meal labels priced from the **meal** tier and repainted by it and by
@@ -937,7 +942,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   rate-limited submit saying so, and a day's meals listed breakfast, lunch, dinner whatever
   order they arrive in; a one-day event not asking about accommodation and sending no bed; the
   kitchen-help offer folded to its title until opened, and folding it again keeping the ticks
-  and saying how many. The
+  and saying how many meals — not ticks, so preparing and cooking one lunch is one. The
   admin **full registration editor**: it asks nothing about accommodation on a one-day event,
   and it opens exactly as the registrant submitted it (stay, names, ages, diets, ticked meals),
   shows the stored prices greyed until the server has priced the registration once on open — a
@@ -978,7 +983,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   its box is tall enough to look like somewhere paragraphs belong; the day-rate and programme
   switches — a day rate switched off asks only for the night rate and sends the rest as 0, a
   ticked session starts at 100 and goes out on its own day, a programme with no session stops on
-  its own step, and a draft written before the switches is restored rather than thrown away. That suite exists because
+  its own step, and a draft written before the switches is restored rather than thrown away;
+every price field can be emptied and retyped and holds at the 100 000 CZK ceiling, who pays for
+the programme is read from the event rather than assumed, and a live event shows its programme
+read-only. That suite exists because
   opening the wizard means signing in, which means typing a password into a form, so it is the
   one screen no click-through covers. The same suite pins that **publishing is a transition, not
   a state**: an event that is already public is saved without being asked for permission to

@@ -136,6 +136,28 @@ describe("DateInput", () => {
     expect(dateBox().value).toBe("8. 12. 2026");
   });
 
+  // Digits are read day first; spelling the date out while typing is what shows
+  // an admin used to month-first that "2/3" became 2 March, not 3 February.
+  it("spells out the typed date while the field is being typed in", () => {
+    wrap(<Controlled kind="date" initial="" onValue={() => {}} />);
+    fireEvent.focus(dateBox());
+    fireEvent.change(dateBox(), { target: { value: "3.2.2027" } });
+    expect(screen.getByText("středa 3. února 2027")).toBeTruthy();
+    fireEvent.change(dateBox(), { target: { value: "3.2.20" } });
+    expect(screen.queryByText(/února/)).toBeNull();
+    fireEvent.change(dateBox(), { target: { value: "3.2.2027" } });
+    fireEvent.blur(dateBox());
+    expect(screen.queryByText("středa 3. února 2027")).toBeNull();
+  });
+
+  it("spells it out in English with the month by name", () => {
+    wrap(<DateInput value="" onChange={() => {}} locale="en" ariaLabel="Start" />);
+    const box = screen.getByLabelText("Start");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "2/3/2027" } });
+    expect(screen.getByText(/March/).textContent).toContain("2");
+  });
+
   it("clears the date when the text is deleted", () => {
     const onValue = vi.fn();
     wrap(<Controlled kind="date" initial="2026-12-08" onValue={onValue} />);
