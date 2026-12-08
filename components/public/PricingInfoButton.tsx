@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import PricingModal from './PricingModal'
-import type { EventMealDTO, MealPricingRuleDTO, PricingRuleDTO } from '@/modules/events'
+import type { EventDateDTO, EventMealDTO, MealPricingRuleDTO, PricingRuleDTO } from '@/modules/events'
 
 type Props = {
   className?: string
@@ -14,6 +14,9 @@ type Props = {
   // by its OWN set (invariant 22), so the list quotes only what can be chosen.
   participationPricingTypes: string[]
   mealPricingTypes: string[]
+  // The event's days with their programme session prices, and who pays them (M64).
+  dates: EventDateDTO[]
+  programPayingAges: string[]
 }
 
 export default function PricingInfoButton({
@@ -23,6 +26,8 @@ export default function PricingInfoButton({
   mealPricingRules,
   participationPricingTypes,
   mealPricingTypes,
+  dates,
+  programPayingAges,
 }: Props) {
   const [open, setOpen] = useState(false)
   const t = useTranslations('event')
@@ -44,6 +49,8 @@ export default function PricingInfoButton({
         mealPricingRules={mealPricingRules}
         participationPricingTypes={participationPricingTypes}
         mealPricingTypes={mealPricingTypes}
+        dates={dates}
+        programPayingAges={programPayingAges}
       />
     </>
   )

@@ -71,6 +71,7 @@
       "arrivalDiscount": "Sleva za příjezd ({time})",
       "earlyDepartureDiscount": "Sleva za dřívější odjezd (po snídani)",
       "accommodation": "Ubytování: {nights, plural, one {# noc} few {# noci} other {# nocí}} × {rate} Kč",
+      "program": "Program ({count, plural, one {# část} few {# části} other {# částí}} od příjezdu do odjezdu)",
       "total": "Cena za účast a noc",
       "childNote": "V této kategorii se za účast ani noc neplatí – účtuje se pouze vybraná strava.",
       "selectStay": "Pro výpočet ceny za účast a noc nejdříve zvolte datum příjezdu a odjezdu.",
@@ -152,7 +153,16 @@
       "morningArrivalDiscount": "Sleva za dopolední příjezd (15+)",
       "afternoonArrivalDiscount": "Sleva za odpolední příjezd (15+)",
       "eveningArrivalDiscount": "Sleva za večerní příjezd (15+)",
-      "earlyDepartureDiscount": "Sleva za brzký odjezd (15+)"
+      "earlyDepartureDiscount": "Sleva za brzký odjezd (15+)",
+      "programTitle": "Cena za program",
+      "programNote": "Platí účastníci: {ages}, ostatní mají program zdarma. Platí se části programu od příjezdu do odjezdu — kdo přijede později nebo odjede po snídani, platí jen to, čeho se účastní.",
+      "programNoteAll": "Platí všichni účastníci. Platí se části programu od příjezdu do odjezdu — kdo přijede později nebo odjede po snídani, platí jen to, čeho se účastní.",
+      "dayColumn": "Den",
+      "programPart": {
+        "MORNING": "Dopoledne",
+        "AFTERNOON": "Odpoledne",
+        "EVENING": "Večer"
+      }
     },
     "registrationFormPlaceholder": "Registrační formulář — připravuje se",
     "full": "Akce je plně obsazená.",

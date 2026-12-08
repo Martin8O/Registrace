@@ -70,6 +70,8 @@ function open(
     mealPricingRules?: ReturnType<typeof mealRules>;
     participationPricingTypes?: string[];
     mealPricingTypes?: string[];
+    dates?: Parameters<typeof PricingModal>[0]["dates"];
+    programPayingAges?: string[];
   } = {},
 ) {
   return render(
@@ -82,6 +84,8 @@ function open(
         mealPricingRules={over.mealPricingRules ?? mealRules({})}
         participationPricingTypes={over.participationPricingTypes ?? [...TIERS]}
         mealPricingTypes={over.mealPricingTypes ?? [...TIERS]}
+        dates={over.dates}
+        programPayingAges={over.programPayingAges}
       />
     </NextIntlClientProvider>,
   );
@@ -298,5 +302,60 @@ describe("when there is nothing at all to charge", () => {
     open({ participationPricingTypes: ["STANDARD"], mealPricingTypes: ["STANDARD"] });
     expect(document.querySelectorAll("table")).toHaveLength(0);
     expect(document.body.textContent).toContain(M.free);
+  });
+});
+
+// M64: an event may price its programme per day and part of the day.
+describe("the programme table", () => {
+  const day = (i: number, m: number | null, a: number | null, e: number | null) => ({
+    id: `d${i}`,
+    date: `2026-09-1${i}`,
+    label_cs: `Den ${i}`,
+    label_en: `Day ${i}`,
+    sortOrder: i,
+    programMorningPrice: m,
+    programAfternoonPrice: a,
+    programEveningPrice: e,
+  });
+
+  it("lists the days that hold a session, only the parts used, and who pays", () => {
+    open({
+      dates: [day(1, null, 100, 120), day(2, 80, null, null), day(3, null, null, null)],
+      programPayingAges: ["AGE_15_PLUS"],
+    });
+    expect(document.body.textContent).toContain(cs.event.pricingModal.programTitle);
+    const program = [...document.querySelectorAll("table")].find((t) =>
+      t.querySelector("thead th")?.textContent?.includes(cs.event.pricingModal.dayColumn),
+    )!;
+    const heads = [...program.querySelectorAll("thead th")].map(text);
+    expect(heads).toEqual(["Den", "Dopoledne", "Odpoledne", "Večer"]);
+    const rows = [...program.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map(text));
+    expect(rows).toEqual([
+      ["Den 1", "—", "100 CZK", "120 CZK"],
+      ["Den 2", "80 CZK", "—", "—"],
+    ]);
+    expect(document.body.textContent).toContain("Platí účastníci: 15 let a více, ostatní mají program zdarma.");
+  });
+
+  it("a programme-only event shows the programme without a 'no charge' line above it", () => {
+    const free = stayRules({}).map((r) => ({ ...r, dailyRate: 0, nightRate: 0 }));
+    open({ pricingRules: free, dates: [day(1, 100, null, null)], programPayingAges: ["AGE_15_PLUS"] });
+    expect(document.body.textContent).not.toContain(cs.event.pricingModal.stayTitle);
+    expect(document.body.textContent).toContain(cs.event.pricingModal.programTitle);
+  });
+
+  it("says everyone pays when every age does", () => {
+    open({ dates: [day(1, 100, null, null)], programPayingAges: ["AGE_0_3", "AGE_4_7", "AGE_8_14", "AGE_15_PLUS"] });
+    expect(document.body.textContent).toContain(cs.event.pricingModal.programNoteAll);
+  });
+
+  it("lists no programme nobody pays", () => {
+    open({ dates: [day(1, 100, null, null)], programPayingAges: [] });
+    expect(document.body.textContent).not.toContain(cs.event.pricingModal.programTitle);
+  });
+
+  it("is not shown for an event without a programme", () => {
+    open({ dates: [day(1, null, null, null)], programPayingAges: ["AGE_15_PLUS"] });
+    expect(document.body.textContent).not.toContain(cs.event.pricingModal.programTitle);
   });
 });

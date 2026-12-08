@@ -103,6 +103,8 @@ export default async function RegistrationDetailPage({
             mealPricingRules={detail.eventMealPricingRules}
             participationPricingTypes={detail.eventParticipationPricingTypes}
             mealPricingTypes={detail.eventMealPricingTypes}
+            dates={detail.eventDates}
+            programPayingAges={detail.eventProgramPayingAges}
           />
         }
       >

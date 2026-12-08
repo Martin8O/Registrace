@@ -74,6 +74,9 @@ type Props = {
   // Whether the event asks for kitchen help (M63b): per participant and per meal
   // of their stay, "I'll help prepare" / "I'll cook". Optional for older callers.
   mealHelpOffer?: boolean
+  // Who pays the programme sessions (M64); the session prices travel on `dates`.
+  // Optional for older callers — absent, the price popup shows no programme.
+  programPayingAges?: string[]
 }
 
 const AGE_CATEGORIES = ['AGE_0_3', 'AGE_4_7', 'AGE_8_14', 'AGE_15_PLUS'] as const
@@ -165,6 +168,7 @@ export default function RegistrationForm({
   mealPricingTypes,
   mealRegistrationDeadline,
   mealHelpOffer = false,
+  programPayingAges = [],
 }: Props) {
   const t = useTranslations('form')
   const locale = useLocale()
@@ -942,6 +946,10 @@ export default function RegistrationForm({
                   arrivalTimeLabel={arrivalTime ? t(arrivalLabelKey[arrivalTime] ?? arrivalTime) : ''}
                   earlyDeparture={earlyDeparture}
                   hasAccommodation={allValues.hasAccommodation ?? false}
+                  arrivalDateId={allValues.arrivalDateId ?? ''}
+                  departureDateId={allValues.departureDateId ?? ''}
+                  dates={dates}
+                  programPayingAges={programPayingAges}
                 />
               </div>
             )

@@ -71,6 +71,7 @@
       "arrivalDiscount": "Arrival discount ({time})",
       "earlyDepartureDiscount": "Early departure discount (after breakfast)",
       "accommodation": "Accommodation: {nights, plural, one {# night} other {# nights}} × {rate} CZK",
+      "program": "Programme ({count, plural, one {# session} other {# sessions}} from arrival to departure)",
       "total": "Participation and night price",
       "childNote": "This category has no participation or night charge — only the selected meals are charged.",
       "selectStay": "Select the arrival and departure dates first to see the participation and night price breakdown.",
@@ -152,7 +153,16 @@
       "morningArrivalDiscount": "Morning arrival discount (15+)",
       "afternoonArrivalDiscount": "Afternoon arrival discount (15+)",
       "eveningArrivalDiscount": "Evening arrival discount (15+)",
-      "earlyDepartureDiscount": "Early departure discount (15+)"
+      "earlyDepartureDiscount": "Early departure discount (15+)",
+      "programTitle": "Programme",
+      "programNote": "Paid by: {ages}; everyone else attends free. You pay the sessions from your arrival to your departure — arrive later or leave after breakfast and you pay only what you attend.",
+      "programNoteAll": "Paid by every participant. You pay the sessions from your arrival to your departure — arrive later or leave after breakfast and you pay only what you attend.",
+      "dayColumn": "Day",
+      "programPart": {
+        "MORNING": "Morning",
+        "AFTERNOON": "Afternoon",
+        "EVENING": "Evening"
+      }
     },
     "registrationFormPlaceholder": "Registration form — coming next",
     "full": "This event is fully booked.",

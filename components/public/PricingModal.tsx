@@ -1,8 +1,9 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { resolveMealPrice } from '@/lib/utils/mealPrice'
-import type { EventMealDTO, MealPricingRuleDTO, PricingRuleDTO } from '@/modules/events'
+import { PROGRAM_PARTS, programPrice, programPricesOf } from '@/lib/utils/programSessions'
+import type { EventDateDTO, EventMealDTO, MealPricingRuleDTO, PricingRuleDTO } from '@/modules/events'
 
 type Props = {
   isOpen: boolean
@@ -15,6 +16,10 @@ type Props = {
   // single meal price must not advertise three meal tiers.
   participationPricingTypes: string[]
   mealPricingTypes: string[]
+  // The event's days with their programme sessions, and who pays them (M64).
+  // Optional so an older caller still renders the two price lists.
+  dates?: EventDateDTO[]
+  programPayingAges?: string[]
 }
 
 const AGES = ['AGE_0_3', 'AGE_4_7', 'AGE_8_14', 'AGE_15_PLUS'] as const
@@ -90,8 +95,11 @@ export default function PricingModal({
   mealPricingRules,
   participationPricingTypes,
   mealPricingTypes,
+  dates = [],
+  programPayingAges = [],
 }: Props) {
   const t = useTranslations('event.pricingModal')
+  const locale = useLocale()
 
   if (!isOpen) return null
 
@@ -204,6 +212,21 @@ export default function PricingModal({
         values: perTierDiscounts.map((x) => x.values[ki]!),
       }))
 
+  // The programme (M64): one row per day that holds a session, one column per part
+  // of the day used anywhere; "—" where that day holds none. Who pays is read from
+  // the event, never assumed.
+  // A programme nobody pays is not a price, so it is not listed at all.
+  const programDays = programPayingAges.length === 0 ? [] : [...dates]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((d) => ({ d, prices: PROGRAM_PARTS.map((part) => programPrice({ id: d.id, sortOrder: d.sortOrder, ...programPricesOf(d) }, part)) }))
+    .filter((x) => x.prices.some((p) => p !== null))
+  const programParts = PROGRAM_PARTS.filter((_, pi) => programDays.some((x) => x.prices[pi] !== null))
+  const payingAges = AGES.filter((a) => programPayingAges.includes(a))
+  const payingLabel = payingAges.map((a) => t(`age.${ageKey[a]}`)).join(', ')
+  // A programme-only event charges nothing for the stay itself; "no charge" above
+  // a paid programme read as a contradiction, so that table then steps aside.
+  const showStayTable = stayTable.rows.length > 0 || programDays.length === 0
+
   return (
     <div
       className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center p-4"
@@ -226,7 +249,50 @@ export default function PricingModal({
         </div>
         <div className="h-0.5 w-10 bg-primary-500 mt-2 mb-6 rounded" />
 
-        <PriceTable title={t('stayTitle')} columns={stayTable.columns} rows={stayTable.rows} />
+        {showStayTable && (
+          <PriceTable title={t('stayTitle')} columns={stayTable.columns} rows={stayTable.rows} />
+        )}
+
+        {programDays.length > 0 && (
+          <div className={showStayTable ? 'mt-6' : ''}>
+            <h3 className="text-sm font-semibold text-neutral-900">{t('programTitle')}</h3>
+            <p className="mt-1 text-xs text-neutral-500">
+              {payingAges.length === AGES.length ? t('programNoteAll') : t('programNote', { ages: payingLabel })}
+            </p>
+            <div className="mt-2 overflow-x-auto rounded-lg border border-neutral-200">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-stone-100">
+                    <th className="px-4 py-2 text-left font-semibold text-neutral-700">{t('dayColumn')}</th>
+                    {programParts.map((part) => (
+                      <th key={part} className="whitespace-nowrap px-4 py-2 text-right font-semibold text-neutral-700">
+                        {t(`programPart.${part}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {programDays.map(({ d, prices }, i) => (
+                    <tr key={d.id} className={i % 2 === 0 ? 'bg-white' : 'bg-stone-50'}>
+                      <td className="px-4 py-2 text-neutral-700">{locale === 'cs' ? d.label_cs : d.label_en}</td>
+                      {programParts.map((part) => {
+                        const price = prices[PROGRAM_PARTS.indexOf(part)]
+                        return (
+                          <td
+                            key={part}
+                            className="whitespace-nowrap px-4 py-2 text-right font-mono tabular-nums text-primary-600"
+                          >
+                            {price === null || price === undefined ? '—' : `${price} CZK`}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {servedMeals.length > 0 && (
           <PriceTable

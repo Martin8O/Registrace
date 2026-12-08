@@ -756,7 +756,20 @@ export type AdminRegistrationDetailDTO = {
   arrivalDateId: string;
   departureDateId: string;
   // Each day carries its RESOLVED meal deadline (M63a, lib/utils/mealDeadline).
-  eventDates: { id: string; date: string; label_cs: string; label_en: string; sortOrder: number; mealDeadline: string | null }[];
+  // …and its programme session prices (M64), for the price overview.
+  eventDates: {
+    id: string;
+    date: string;
+    label_cs: string;
+    label_en: string;
+    sortOrder: number;
+    mealDeadline: string | null;
+    programMorningPrice: number | null;
+    programAfternoonPrice: number | null;
+    programEveningPrice: number | null;
+  }[];
+  // Who pays the programme (M64).
+  eventProgramPayingAges: string[];
   eventMealDeadline: string | null;
   // Whether the event asks registrants for kitchen help (M63b).
   eventMealHelpOffer: boolean;
@@ -903,8 +916,10 @@ export async function getRegistrationForDetail(
         label_en: d.label_en,
         sortOrder: d.sortOrder,
         mealDeadline: d.mealDeadline,
+        ...programPricesOf(d),
       })),
     ),
+    eventProgramPayingAges: r.event.programPayingAges,
     eventMealDeadline: r.event.mealRegistrationDeadline?.toISOString() ?? null,
     eventMealHelpOffer: r.event.mealHelpOffer,
     paymentMethod: r.paymentMethod,

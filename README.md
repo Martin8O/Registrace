@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-731%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-744%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -271,7 +271,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 731 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 744 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -697,7 +697,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **731 Vitest tests** across 48 files, with **no database required**:
+`npm test` runs **744 Vitest tests** across 48 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -995,21 +995,25 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   clicked, every paragraph formatted rather than raw tags, a link to its recipe that opens in a
   new tab (a same-tab link would throw away a half-filled wizard), and closing on Escape or a
   click elsewhere.
-- **Price popups** (12 + 21) — the two informational panels a registrant opens to see how a
+- **Price popups** (17 + 29) — the two informational panels a registrant opens to see how a
   number was reached. The price overview: an all-zero column and an all-zero category are
   dropped whole (a Těnovice weekend charges no daily rate, nothing under 15 and nothing to feed
   a toddler, which used to print as eight cells of “0 CZK” around the two numbers that matter),
   while a category priced on one tier and free on another keeps **every** row — dropping just
   the free one would read as “standard is missing” rather than “standard is free”. A fully
   priced event is provably untouched, tier collapsing still works, and an event that charges
-  nothing at all says so in words instead of rendering an empty grid. Two more hold the
+  nothing at all says so in words instead of rendering an empty grid; the programme table lists
+  only the days that hold a session and the parts of the day used, with who pays read from the
+  event (everyone, or the ages named and the rest free) — no table for a programme nobody pays,
+  and no "no charge" line above the programme of an event that charges nothing else. Two more hold the
   discounts table's orientation — kinds down, tiers across, and only the tiers the **stay** is
   offered on: with the four kinds as columns the last two sat outside a horizontal scrollbar,
   amounts the event really deducts hidden behind a gesture nobody makes while reading. The
   participation breakdown: the fix for a popup that answered “this category is not charged”
   beside a participation price of 400 CZK, because it read `dailyRate === 0` as “free” while the
-  nights were priced by the other half of the same rule. Nine of its cases re-price the same
-  scenario through the **real engine** and compare totals, so the informational panel and the
+  nights were priced by the other half of the same rule. Fifteen of its cases re-price the same
+  scenario through the **real engine** and compare totals — six of them with a programme, which
+  the panel prices with the engine's own helper — so the informational panel and the
   authoritative arithmetic cannot drift apart in silence. Two more pin that the label for that
   number says the same thing in all three places it appears — the overview's first table, the
   form row and the breakdown's total — because the stay half is a daily rate AND a rate per

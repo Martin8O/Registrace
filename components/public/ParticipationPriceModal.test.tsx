@@ -54,7 +54,25 @@ type Scenario = {
   arrivalTime?: string;
   earlyDeparture?: string;
   hasAccommodation?: boolean;
+  // The programme (M64): per stay day, the [morning, afternoon, evening] session
+  // prices (null = none). Absent = no programme.
+  program?: (number | null)[][];
 };
+
+// The stay's days as the form hands them over, ids d0…dN, with their sessions.
+function stayDays(s: Scenario) {
+  const days = s.days ?? 3;
+  return Array.from({ length: Math.max(days, 1) }, (_, i) => ({
+    id: `d${i}`,
+    date: `2026-09-${11 + i}`,
+    label_cs: `Den ${i + 1}`,
+    label_en: `Day ${i + 1}`,
+    sortOrder: i,
+    programMorningPrice: s.program?.[i]?.[0] ?? null,
+    programAfternoonPrice: s.program?.[i]?.[1] ?? null,
+    programEveningPrice: s.program?.[i]?.[2] ?? null,
+  }));
+}
 
 function open(s: Scenario) {
   const arrivalTime = s.arrivalTime ?? "MORNING";
@@ -72,6 +90,10 @@ function open(s: Scenario) {
         arrivalTimeLabel={cs.form.arrival_morning}
         earlyDeparture={s.earlyDeparture ?? "NONE"}
         hasAccommodation={s.hasAccommodation ?? true}
+        arrivalDateId="d0"
+        departureDateId={`d${Math.max((s.days ?? 3) - 1, 0)}`}
+        dates={stayDays(s)}
+        programPayingAges={["AGE_15_PLUS"]}
       />
     </NextIntlClientProvider>,
   );
@@ -211,14 +233,7 @@ describe("an ordinary charged stay is unchanged", () => {
 describe("the breakdown agrees with the real engine", () => {
   const engineTotal = (s: Scenario): number => {
     const days = s.days ?? 3;
-    const eventDates = Array.from({ length: Math.max(days, 1) }, (_, i) => ({
-      id: `d${i}`,
-      date: `2026-09-${11 + i}`,
-      sortOrder: i,
-      programMorningPrice: null,
-      programAfternoonPrice: null,
-      programEveningPrice: null,
-    }));
+    const eventDates = stayDays(s);
     return calculatePricing({
       participants: [
         {
@@ -263,6 +278,13 @@ describe("the breakdown agrees with the real engine", () => {
       scenario: { rules: CHARGED, days: 3, earlyDeparture: "AFTER_BREAKFAST" },
     },
     { name: "charged, single day", scenario: { rules: CHARGED, days: 1 } },
+    // M64: the programme is part of this number.
+    { name: "programme only", scenario: { rules: NO_PROGRAMME, days: 2, hasAccommodation: false, program: [[100, 100, 100], [100, null, null]] } },
+    { name: "programme and nights", scenario: { rules: NO_PROGRAMME, days: 2, program: [[null, 100, 120], [80, null, null]] } },
+    { name: "programme, evening arrival", scenario: { rules: CHARGED, days: 2, arrivalTime: "EVENING", program: [[100, 100, 100], [100, 100, 100]] } },
+    { name: "programme, leaving after breakfast", scenario: { rules: CHARGED, days: 2, earlyDeparture: "AFTER_BREAKFAST", program: [[100, 100, 100], [100, 100, 100]] } },
+    { name: "programme, a child", scenario: { rules: NO_PROGRAMME, ageCategory: "AGE_8_14", days: 2, program: [[100, 100, 100], [100, 100, 100]] } },
+    { name: "programme, no rule for the person", scenario: { rules: [], days: 2, program: [[100, null, null], [100, null, null]] } },
   ])("$name", ({ scenario }) => {
     open(scenario);
     const total = engineTotal(scenario);
@@ -299,5 +321,18 @@ describe("the label for this number", () => {
     expect(messages.admin.registrationDetail.participationPriceType.toLowerCase()).toBe(
       onTheForm.toLowerCase(),
     );
+  });
+});
+
+describe("the programme line", () => {
+  it("names how many sessions the stay covers, after the nights", () => {
+    open({ rules: NO_PROGRAMME, days: 2, arrivalTime: "AFTERNOON", program: [[100, 100, 100], [100, null, null]] });
+    expect(labels().at(-2)).toBe("Program (3 části od příjezdu do odjezdu)");
+    expect(amountOf("Program (3 části od příjezdu do odjezdu)")).toBe("+300 CZK");
+  });
+
+  it("is absent for an age the event does not charge the programme", () => {
+    open({ rules: NO_PROGRAMME, ageCategory: "AGE_8_14", days: 2, program: [[100, 100, 100], [100, 100, 100]] });
+    expect(labels().some((l) => l.startsWith("Program"))).toBe(false);
   });
 });
