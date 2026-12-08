@@ -169,12 +169,20 @@ single source of orientation for anyone joining the project.
   age category, diet (meat / vegetarian) and **two independent price tiers** (standard /
   supported / surplus) — one for the stay, one for the meals, so a surplus room can go with
   supported food. A tier the event offers only one of is not asked about at all.
-- **Per-day meal selection** with a per-event **meal-ordering deadline** (after the cut-off,
-  meal choice is closed and enforced server-side).
+- **Per-day meal selection** with a **meal-ordering deadline** the event defines one of three
+  ways — one cut-off for the whole event, a date and time for each day, or "N days before each
+  day at HH:MM". After a day's cut-off only that day's meals close; the form re-checks while it
+  is open, and the server drops a late meal and says so on the success screen.
+- **Kitchen-help offer** — when the event asks for it, each participant can tick "I'll help
+  prepare" / "I'll cook" for any meal of their stay (no price effect); the offer is in the
+  confirmation e-mail.
+- **Door PINs in the confirmation** — the PINs that unlock the doors on the days of the stay,
+  each with the days it is valid for; never shown on the public site.
 - **Organiser contact and meal cut-off on the event page** — readable before registering, not
-  only in the confirmation.
+  only in the confirmation (with a per-day cut-off, each day with its own).
 - **Link previews** — a shared event link unfurls in chat apps with the centre, event name,
-  dates and meal cut-off; a draft or finished event shows only the neutral site card.
+  dates and meal cut-off (with a per-day cut-off, only that ordering closes day by day); a draft
+  or finished event shows only the neutral site card.
 - **Live, server-authoritative pricing** — the form shows a running total, but the backend
   always recomputes the authoritative price before saving.
 - **Arrival time, early departure and accommodation** all feed into the price via the event's
@@ -194,8 +202,9 @@ single source of orientation for anyone joining the project.
 - **Role-based access** — `SUPER_ADMIN` sees everything; `ADMIN` is scoped to their assigned
   centre(s); an **owner tier** guards super-admin management.
 - **7-step event wizard** — bilingual titles/descriptions, dates, pricing rules per age &
-  tier, meals per day, capacity, and the meal deadline. The pricing and meals steps each carry
-  their own **independent** row of offered tiers, so an event can price the stay across three
+  tier, meals per day, capacity, the meal deadline in any of its three modes, the kitchen-help
+  offer, and door PINs (each PIN with the days it is valid for — editable on a live event too).
+  The pricing and meals steps each carry their own **independent** row of offered tiers, so an event can price the stay across three
   tiers while quoting a single meal price — only the ticked tiers are filled in and stored
   (the standard tier is always offered). Empty drafts stay fully editable.
 - **Event lifecycle** — draft → published → closed → archived. Public visibility is derived
@@ -211,16 +220,18 @@ single source of orientation for anyone joining the project.
 - **Registration workflow** — filter by centre / status / archived, search by number, and a
   **full editor** for each registration: status, the stay (days, arrival time, early departure,
   accommodation), and every participant's name, age, both pricing tiers, diet and meals per day —
-  people added or removed. The price is recalculated live and again on save by the real engine,
+  people added or removed — plus each person's kitchen-help offers, and, when the registration is
+  marked **paid**, how it was paid (cash, or card / QR / transfer — required). The price is
+  recalculated live and again on save by the real engine,
   the save is guarded against a concurrent edit, and meal rows are re-priced at the meal tier.
   Plus resend confirmations (refused for a cancelled registration, since the mail says the
-  booking stands), and **kitchen** (meat / veg totals) and **accommodation** (per-night
-  headcount) tables.
-- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: a
-  trimmed selection ending in the money and people totals, kitchen and bed counts, a day-by-day **settlement** (people,
-  accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, and everyone
-  registered) and the full
-  data last.
+  booking stands), and **kitchen** (meat / veg totals, plus who will help prepare and who will
+  cook each meal) and **accommodation** (per-night headcount) tables.
+- **Per-event XLSX export** — one click per event, with a formula-injection-safe serializer: every
+  sheet titled with the event's name and dates: a trimmed selection ending in the money and
+  people totals, kitchen (with the helpers) and bed counts, a day-by-day **settlement** (people,
+  accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, paid with no method
+  recorded when older paid rows lack one, and everyone registered) and the full data last.
 - **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
   restore centres. An invited admin lands on a guided password setup: the requirements are
   listed up front and tick as they are met, with a show/hide toggle and a live match check
@@ -375,7 +386,7 @@ included.
 
 ### Data model
 
-12 Prisma models, 9 enums, 9 applied migrations. The source of truth is
+13 Prisma models, 12 enums, 14 applied migrations. The source of truth is
 [`prisma/schema.prisma`](prisma/schema.prisma).
 
 <details>
@@ -386,20 +397,22 @@ included.
 | **User** | `id @db.Uuid` (= Supabase Auth id), `email`, `role`. |
 | **UserCenter** | Explicit `User ↔ Center` join (which centres an admin manages). |
 | **Center** | 25 seeded rows — 23 BDC centres plus the `Jiné` / `Mimo ČR` (Other / outside CZ) catch-alls a visitor can pick as their home centre. Bilingual names, `sortOrder`, soft-active. |
-| **Event** | Bilingual title/subtitle/description, contact fields, `status`, `centerId` (host centre), dates, `createdBy`, `mealRegistrationDeadline`, `numberPrefix` + `registrationSeq` (reg-number support), and the two independent sets of offered tiers — `participationPricingTypes` / `mealPricingTypes`. |
-| **EventDate** | A day of the event; used as arrival/departure reference. |
+| **Event** | Bilingual title/subtitle/description, contact fields, `status`, `centerId` (host centre), dates, `createdBy`, the meal deadline (`mealDeadlineMode` + `mealRegistrationDeadline` / `mealDeadlineDaysBefore` + `mealDeadlineTime`), `mealHelpOffer`, `doorPinEnabled`, `numberPrefix` + `registrationSeq` (reg-number support), and the two independent sets of offered tiers — `participationPricingTypes` / `mealPricingTypes`. |
+| **EventDate** | A day of the event; used as arrival/departure reference. Carries that day's own meal deadline (per-day mode; shown on the public page) and its door PIN (admin-only — never in a public read). |
 | **PricingRule** | Per `event × ageCategory × pricingType`: `dailyRate`, `nightRate` and the four `*Discount` fields (subtracted). |
 | **MealPricingRule** | The event's meal price list: per `mealType × ageCategory × pricingType` (36 cells), what one meal costs one person. Keyed by the eater's **meal** tier. |
 | **EventMeal** | A meal slot on a given day: `mealType`, `price`, `isClosed`. `price` is a legacy mirror of the 15+/standard cell, used only by an event with no price list. |
-| **Registration** | The submission: home `centerId`, arrival/departure, `hasAccommodation`, `email`, `gdprConsent`, `totalPrice`, `status`, `idempotencyKey`, `registrationNumber`, `locale`, `ipAddress`. |
+| **Registration** | The submission: home `centerId`, arrival/departure, `hasAccommodation`, `email`, `gdprConsent`, `totalPrice`, `status`, `paymentMethod` (cash / card-QR-transfer, set with paid), `idempotencyKey`, `registrationNumber`, `locale`, `ipAddress`. |
 | **Participant** | One person: `ageCategory`, two independent tiers — `pricingType` (stay/accommodation) and `mealPricingType` (meals) — `mealType` (diet), computed prices. |
 | **ParticipantMeal** | `Participant ↔ EventMeal` join with the charged price. |
+| **ParticipantMealHelp** | A kitchen-help offer: `Participant ↔ EventMeal` with `kind` — help prepare or cook. Never priced. |
 | **AuditLog** | Append-only trail: `userId` plus the author's `actorEmail` (kept when an admin is removed), `action`, `entityType`, `entityId`, `oldData`/`newData`, `ip`. |
 
 **Enums:** `AgeCategory` · `PricingType` (standard / supported / surplus) · `ArrivalTime` ·
 `EarlyDeparture` · `EventStatus` (draft / published / closed / archived) · `MealType`
 (breakfast / lunch / dinner) · `MealCategory` (meat / vegetarian) · `RegistrationStatus`
-(registered / cancelled / paid) · `UserRole` (super_admin / admin).
+(registered / cancelled / paid) · `UserRole` (super_admin / admin) · `MealDeadlineMode` (single /
+per day / relative) · `MealHelpKind` (prep / cook) · `PaymentMethod` (cash / card).
 
 </details>
 

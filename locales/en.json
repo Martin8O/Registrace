@@ -362,7 +362,7 @@
       "save": "Save event",
       "saveChanges": "Save changes",
       "saveAndPublish": "Save and publish",
-      "editLockedNote": "This event is already published or has registrations, so you can change only the basic info, contacts, capacity, status and the meal registration deadline. Center, schedule, pricing and meals are locked. Until someone registers, you can unlock them by setting the event back to Draft.",
+      "editLockedNote": "This event is already published or has registrations, so you can change only the basic info, contacts, capacity, status, the meal registration deadline, the kitchen-help offer and the door PINs. Center, schedule, pricing and meals are locked. Until someone registers, you can unlock them by setting the event back to Draft.",
       "validationError": "Please fix the highlighted fields.",
       "errorsTitle": "The form has errors:",
       "draftRestored": "We brought back the event you were working on (last changed {time}). Carry on where you left off.",
