@@ -948,7 +948,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   offered Draft, that the server's two refusals (the event is over; back to draft) are worded
   rather than reported as a failed save, that a locked event's save sends the status only when
   the admin changed it (echoing the one the page was opened with would undo a colleague's
-  hand-close), that a payload the server's schema refuses says so instead of "try again", and
+  manual close), that a payload the server's schema refuses says so instead of "try again", and
   that an event that is over opens as its whole review with no step, no field and no save —
   printing the **stored** price list, where a cell the event never priced is 0 (what the engine
   charges) and not the catalogue default the wizard proposes for a new event. A save that does
