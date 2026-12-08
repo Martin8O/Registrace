@@ -31,6 +31,13 @@ const submitParticipantSchema = calculateParticipantSchema.extend({
   // Required diet — meat or vegetarian (the form starts every person on meat).
   // Price is identical for both, so it stays out of the calculate-price schema.
   mealType: z.enum(mealCategoryValues),
+  // The kitchen-help offer (M63b): meal slots this person offers to help prepare,
+  // and slots they offer to cook. Optional — absent on a public submit means no
+  // offer; absent on the admin full edit means "leave the stored offers as they
+  // are" (an editor without the field must not wipe them). Which ids survive is
+  // decided in the service, the only layer that holds the event.
+  helpPrepMealIds: z.array(z.string().min(1).max(64)).max(200).optional(),
+  cookMealIds: z.array(z.string().min(1).max(64)).max(200).optional(),
 });
 
 // ─── Shared base fields ───────────────────────────────────────────────────────

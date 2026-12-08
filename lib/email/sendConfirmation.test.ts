@@ -213,3 +213,46 @@ describe("the meals summary collapses what would otherwise repeat", () => {
     expect(out).not.toContain(CS.meals_total!);
   });
 });
+
+// ─── Kitchen-help offers (M63b) ───────────────────────────────────────────────
+describe("the kitchen-help section", () => {
+  const helpSection = (data: ConfirmationEmailData) => {
+    const all = textOf(data);
+    const from = all.indexOf(CS.help_title!);
+    if (from === -1) return null;
+    return all.slice(from, all.indexOf(CS.participants!, from));
+  };
+
+  it("is absent when nobody offered anything", () => {
+    expect(helpSection(mail({ participants: [person("Jan", [])] }))).toBeNull();
+  });
+
+  it("one person: each meal with what was offered, no names, in calendar order", () => {
+    const jan = {
+      ...person("Jan", []),
+      mealHelp: [
+        { ...SAT, mealType: "LUNCH", kind: "COOK" },
+        { ...FRI, mealType: "DINNER", kind: "PREP" },
+        { ...SAT, mealType: "LUNCH", kind: "PREP" },
+      ],
+    };
+    const text = helpSection(mail({ participants: [jan] }))!;
+    expect(text).toContain(`Pátek 18. 9. · Večeře ${CS.help_PREP}`);
+    expect(text).toContain(`Sobota 19. 9. · Oběd ${CS.help_COOK} · ${CS.help_PREP}`);
+    expect(text.indexOf("Pátek")).toBeLessThan(text.indexOf("Sobota"));
+    expect(text).not.toContain("Jan");
+  });
+
+  it("a group: every offer names who made it", () => {
+    const jan = { ...person("Jan", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "COOK" }] };
+    const eva = { ...person("Eva", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "PREP" }] };
+    const text = helpSection(mail({ participants: [jan, eva] }))!;
+    expect(text).toContain(`${CS.help_COOK} (Jan) · ${CS.help_PREP} (Eva)`);
+  });
+
+  it("escapes the names it prints", () => {
+    const evil = { ...person("<b>x</b>", []), mealHelp: [{ ...FRI, mealType: "LUNCH", kind: "COOK" }] };
+    const html = buildHtml(mail({ participants: [evil, person("Eva", [])] }), "cs");
+    expect(html).not.toContain("<b>x</b>");
+  });
+});

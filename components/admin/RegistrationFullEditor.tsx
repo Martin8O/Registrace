@@ -51,6 +51,9 @@ export type FullEditorParticipant = {
   mealPricingType: Tier
   mealType: Diet
   mealIds: string[]
+  // Kitchen-help offers (M63b) by meal slot id.
+  helpPrepMealIds: string[]
+  cookMealIds: string[]
   totalPrice: number
 }
 
@@ -78,6 +81,8 @@ export type FullEditorData = {
     participationPricingTypes: string[]
     mealPricingTypes: string[]
     mealDeadline: string | null
+    // Whether the event asks for kitchen help (M63b).
+    mealHelpOffer?: boolean
   }
 }
 
@@ -158,6 +163,8 @@ function draftFrom(data: FullEditorData): Draft {
       // Sorted, here and on every toggle: the order meals were ticked in is not a
       // change, and must not read as one (unsaved-changes, a price request).
       mealIds: [...p.mealIds].sort(),
+      helpPrepMealIds: [...(p.helpPrepMealIds ?? [])].sort(),
+      cookMealIds: [...(p.cookMealIds ?? [])].sort(),
     })),
   }
 }
@@ -199,8 +206,12 @@ function previewBody(key: string, centerId: string) {
   }
 }
 
-function participantsPayload(d: Draft) {
+// `withHelp`: the kitchen-help offers are sent only when the editor shows them
+// (M63b). Left out, the server keeps whatever is stored — so an event that no
+// longer asks for help never has its stored offers wiped by a name fix.
+function participantsPayload(d: Draft, withHelp: boolean) {
   return d.participants.map((p) => ({
+    ...(withHelp ? { helpPrepMealIds: p.helpPrepMealIds, cookMealIds: p.cookMealIds } : {}),
     ...(p.id ? { id: p.id } : {}),
     fullName: p.fullName,
     ageCategory: p.ageCategory,
@@ -338,6 +349,11 @@ function EditorBody({
     0,
   )
   const anyRefused = refusedCount > 0
+  // The kitchen-help block (M63b): shown when the event asks for help, or when
+  // anyone already offered some (the offer may have been switched off since).
+  const showHelp =
+    ev.mealHelpOffer === true ||
+    data.participants.some((p) => (p.helpPrepMealIds?.length ?? 0) + (p.cookMealIds?.length ?? 0) > 0)
 
   // Set by a save that went through, until the refresh remounts this body — see
   // the leave guard below. Any further edit means the remount did not come (the
@@ -403,8 +419,19 @@ function EditorBody({
           mealPricingType: 'STANDARD',
           mealType: 'MEAT',
           mealIds: [],
+          helpPrepMealIds: [],
+          cookMealIds: [],
         },
       ],
+    })
+  }
+
+  function toggleHelp(key: string, field: 'helpPrepMealIds' | 'cookMealIds', mealId: string) {
+    const p = draft.participants.find((x) => x.key === key)
+    if (!p) return
+    const ids = p[field]
+    changeParticipant(key, {
+      [field]: ids.includes(mealId) ? ids.filter((id) => id !== mealId) : [...ids, mealId].sort(),
     })
   }
 
@@ -545,7 +572,7 @@ function EditorBody({
       arrivalTime: draft.arrivalTime,
       departureDateId: draft.departureDateId,
       earlyDeparture: draft.earlyDeparture,
-      participants: participantsPayload(draft),
+      participants: participantsPayload(draft, showHelp),
     }
     if (!registrationFullUpdateSchema.safeParse(body).success) {
       setError({ message: t('registrationDetail.saveRefused.validation') })
@@ -855,6 +882,31 @@ function EditorBody({
                     <p className="mt-2 text-sm text-neutral-600">{t('registrationDetail.strandedMealsNote')}</p>
                   ) : null}
                 </Field>
+
+                {showHelp && (
+                  <Field label={t('registrationDetail.helpOffer')}>
+                    <HelpOfferGrid
+                      participantKey={p.key}
+                      dates={sortedDates}
+                      meals={ev.meals.filter(
+                        (m) =>
+                          (presentFor.has(m.id) && !m.isClosed) ||
+                          p.helpPrepMealIds.includes(m.id) ||
+                          p.cookMealIds.includes(m.id),
+                      )}
+                      prep={p.helpPrepMealIds}
+                      cook={p.cookMealIds}
+                      isOutside={(m) => !presentFor.has(m.id) || m.isClosed}
+                      dayLabel={dayLabel}
+                      mealLabel={(m) => t(`mealType.${m.mealType}`)}
+                      prepLabel={t('registrationDetail.helpPrep')}
+                      cookLabel={t('registrationDetail.helpCook')}
+                      outsideLabel={t('registrationDetail.outsideStay')}
+                      emptyLabel={t('registrationDetail.noMealsInStay')}
+                      onToggle={(field, mealId) => toggleHelp(p.key, field, mealId)}
+                    />
+                  </Field>
+                )}
 
                 <div className="price-field mt-4">
                   <span className="text-sm text-neutral-700">{t('registrationDetail.participantPrice')}</span>
@@ -1183,6 +1235,85 @@ function TierSelect({
           </option>
         ))}
       </select>
+    </div>
+  )
+}
+
+// The kitchen-help offers of one participant (M63b): per meal of the stay, two
+// ticks. An offer outside the stay (one held from before, the stay moved since)
+// stays ticked and labelled, never hidden — the admin unticks it deliberately.
+// The server keeps it only while the stay has not moved.
+function HelpOfferGrid({
+  participantKey,
+  dates,
+  meals,
+  prep,
+  cook,
+  isOutside,
+  dayLabel,
+  mealLabel,
+  prepLabel,
+  cookLabel,
+  outsideLabel,
+  emptyLabel,
+  onToggle,
+}: {
+  participantKey: string
+  dates: EventDateDTO[]
+  meals: EventMealDTO[]
+  prep: string[]
+  cook: string[]
+  isOutside: (m: EventMealDTO) => boolean
+  dayLabel: (d: EventDateDTO) => string
+  mealLabel: (m: EventMealDTO) => string
+  prepLabel: string
+  cookLabel: string
+  outsideLabel: string
+  emptyLabel: string
+  onToggle: (field: 'helpPrepMealIds' | 'cookMealIds', mealId: string) => void
+}) {
+  const ORDER: Record<string, number> = { BREAKFAST: 0, LUNCH: 1, DINNER: 2 }
+  const days = dates
+    .map((d) => ({
+      d,
+      slots: meals
+        .filter((m) => m.eventDateId === d.id)
+        .sort((a, b) => (ORDER[a.mealType] ?? 0) - (ORDER[b.mealType] ?? 0)),
+    }))
+    .filter((x) => x.slots.length > 0)
+  if (days.length === 0) return <p className="text-sm text-neutral-500">{emptyLabel}</p>
+  return (
+    <div className="space-y-3">
+      {days.map(({ d, slots }) => (
+        <div key={d.id}>
+          <p className="text-sm font-medium text-neutral-600">{dayLabel(d)}</p>
+          <div className="mt-1 space-y-1">
+            {slots.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="w-24 text-neutral-700">{mealLabel(m)}</span>
+                {(
+                  [
+                    ['helpPrepMealIds', prep, prepLabel],
+                    ['cookMealIds', cook, cookLabel],
+                  ] as const
+                ).map(([field, ids, label]) => (
+                  <label key={field} className="flex cursor-pointer items-center gap-1.5 text-neutral-800">
+                    <input
+                      type="checkbox"
+                      data-testid={`help-${field === 'helpPrepMealIds' ? 'prep' : 'cook'}-${participantKey}-${m.id}`}
+                      className="h-4 w-4 accent-primary-600"
+                      checked={ids.includes(m.id)}
+                      onChange={() => onToggle(field, m.id)}
+                    />
+                    {label}
+                  </label>
+                ))}
+                {isOutside(m) && <span className="text-xs font-medium text-gold-800">{outsideLabel}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

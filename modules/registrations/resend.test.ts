@@ -64,6 +64,7 @@ const stored = (status: "REGISTERED" | "PAID" | "CANCELLED") => ({
       mealType: "MEAT",
       totalPrice: 380,
       meals: [],
+      mealHelp: [],
     },
   ],
 });

@@ -63,6 +63,7 @@ export default async function EditEventPage({
     mealDeadlineMode: event.mealDeadlineMode,
     mealDeadlineDaysBefore: event.mealDeadlineDaysBefore ?? undefined,
     mealDeadlineTime: event.mealDeadlineTime ?? '',
+    mealHelpOffer: event.mealHelpOffer,
     status: event.status,
   }
 

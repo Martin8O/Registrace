@@ -60,6 +60,8 @@ export default async function RegistrationDetailPage({
       mealPricingType: p.mealPricingType as FullEditorData['participants'][number]['mealPricingType'],
       mealType: p.mealType as FullEditorData['participants'][number]['mealType'],
       mealIds: p.mealIds,
+      helpPrepMealIds: p.helpPrepMealIds,
+      cookMealIds: p.cookMealIds,
       totalPrice: p.totalPrice,
     })),
     event: {
@@ -69,6 +71,7 @@ export default async function RegistrationDetailPage({
       participationPricingTypes: detail.eventParticipationPricingTypes,
       mealPricingTypes: detail.eventMealPricingTypes,
       mealDeadline: detail.eventMealDeadline,
+      mealHelpOffer: detail.eventMealHelpOffer,
     },
   }
 

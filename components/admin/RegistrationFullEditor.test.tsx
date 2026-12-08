@@ -40,11 +40,11 @@ const MEAL_RULES = [
 
 const ADULT: FullEditorParticipant = {
   id: "p1", fullName: "Jan Novák", ageCategory: "AGE_15_PLUS", pricingType: "SURPLUS",
-  mealPricingType: "SUPPORTED", mealType: "MEAT", mealIds: ["b1", "l1"], totalPrice: 445,
+  mealPricingType: "SUPPORTED", mealType: "MEAT", mealIds: ["b1", "l1"], helpPrepMealIds: [], cookMealIds: [], totalPrice: 445,
 };
 const CHILD: FullEditorParticipant = {
   id: "p2", fullName: "Eva Malá", ageCategory: "AGE_8_14", pricingType: "SUPPORTED",
-  mealPricingType: "SURPLUS", mealType: "VEGETARIAN", mealIds: ["l1"], totalPrice: 180,
+  mealPricingType: "SURPLUS", mealType: "VEGETARIAN", mealIds: ["l1"], helpPrepMealIds: [], cookMealIds: [], totalPrice: 180,
 };
 
 function data(over: Partial<Omit<FullEditorData, "event">> & { event?: Partial<FullEditorData["event"]> } = {}): FullEditorData {
@@ -756,5 +756,48 @@ describe("resending the confirmation", () => {
     fireEvent.change(byId("fullName-p1")!, { target: { value: "Jan Novák ml." } });
     expect(resendButton().disabled).toBe(true);
     expect(screen.getByText(RD.resendNeedsSave)).toBeTruthy();
+  });
+});
+
+// ─── Kitchen-help offers (M63b) ───────────────────────────────────────────────
+describe("kitchen-help offers in the editor", () => {
+  const help = (kind: "prep" | "cook", p: string, m: string) =>
+    screen.queryByTestId(`help-${kind}-${p}-${m}`) as HTMLInputElement | null;
+
+  it("not asked and never offered: no block, and the save leaves the offers out", async () => {
+    renderEditor();
+    expect(screen.queryByText(RD.helpOffer)).toBeNull();
+    await priced();
+    fireEvent.change(byId("fullName-p1")!, { target: { value: "Jan N." } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(calls("/full")).toHaveLength(1));
+    expect(fullBody().participants[0]).not.toHaveProperty("helpPrepMealIds");
+  });
+
+  it("asked: the stored offers are ticked, a change is saved for every person", async () => {
+    renderEditor(data({ event: { mealHelpOffer: true }, participants: [{ ...ADULT, cookMealIds: ["l1"] }, CHILD] }));
+    expect(help("cook", "p1", "l1")!.checked).toBe(true);
+    expect(help("prep", "p1", "l1")!.checked).toBe(false);
+    await priced();
+    fireEvent.click(help("prep", "p2", "l2")!);
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(calls("/full")).toHaveLength(1));
+    expect(fullBody().participants[0]).toMatchObject({ helpPrepMealIds: [], cookMealIds: ["l1"] });
+    expect(fullBody().participants[1]).toMatchObject({ helpPrepMealIds: ["l2"], cookMealIds: [] });
+  });
+
+  it("switched off since, but someone offered: still shown, so nothing is lost on save", () => {
+    renderEditor(data({ participants: [{ ...ADULT, helpPrepMealIds: ["b1"] }, CHILD] }));
+    expect(screen.getAllByText(RD.helpOffer).length).toBeGreaterThan(0);
+    expect(help("prep", "p1", "b1")!.checked).toBe(true);
+  });
+
+  it("an offer outside a moved stay stays ticked and is labelled, never silently unticked", () => {
+    renderEditor(data({ event: { mealHelpOffer: true }, participants: [{ ...ADULT, cookMealIds: ["b1"] }, CHILD] }));
+    fireEvent.click(radio("arrivalDateId-d2"));
+    expect(help("cook", "p1", "b1")!.checked).toBe(true);
+    const row = help("cook", "p1", "b1")!.closest("div")!;
+    expect(row.textContent).toContain(RD.outsideStay);
   });
 });

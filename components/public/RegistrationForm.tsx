@@ -71,6 +71,9 @@ type Props = {
   // UTC ISO meal-ordering cut-off (or null). Past it, meal selection is disabled
   // (the server is authoritative — it strips meals submitted after the deadline).
   mealRegistrationDeadline: string | null
+  // Whether the event asks for kitchen help (M63b): per participant and per meal
+  // of their stay, "I'll help prepare" / "I'll cook". Optional for older callers.
+  mealHelpOffer?: boolean
 }
 
 const AGE_CATEGORIES = ['AGE_0_3', 'AGE_4_7', 'AGE_8_14', 'AGE_15_PLUS'] as const
@@ -128,6 +131,8 @@ function makeParticipant(): RegistrationFormValues['participants'][number] {
     mealPricingType: 'STANDARD',
     mealType: 'MEAT',
     mealIds: [],
+    helpPrepMealIds: [],
+    cookMealIds: [],
   }
 }
 
@@ -138,6 +143,11 @@ function makeParticipant(): RegistrationFormValues['participants'][number] {
 function offeredTiers(set: string[]): readonly string[] {
   const offered = PRICING_TYPES.filter((t) => set.includes(t))
   return offered.length > 0 ? offered : PRICING_TYPES
+}
+
+// A tick list as an array whatever the form library holds for it.
+function idsOf(value: unknown): string[] {
+  return Array.isArray(value) ? (value as string[]) : []
 }
 
 function formatCzk(value: number): string {
@@ -154,6 +164,7 @@ export default function RegistrationForm({
   participationPricingTypes,
   mealPricingTypes,
   mealRegistrationDeadline,
+  mealHelpOffer = false,
 }: Props) {
   const t = useTranslations('form')
   const locale = useLocale()
@@ -373,16 +384,38 @@ export default function RegistrationForm({
   useEffect(() => {
     const parts = getValues('participants')
     parts.forEach((p, i) => {
-      const current = p.mealIds ?? []
+      const current = idsOf(p.mealIds)
       const filtered = current.filter((id) => availableMealIds.has(id))
       if (filtered.length !== current.length) {
         setValue(`participants.${i}.mealIds`, filtered, { shouldDirty: true })
       }
+      // Kitchen-help offers follow the STAY, not the ordering deadline (M63b).
+      for (const key of ['helpPrepMealIds', 'cookMealIds'] as const) {
+        const held = idsOf(p[key])
+        const kept = held.filter((id) => stayMealIds.has(id))
+        if (kept.length !== held.length) {
+          setValue(`participants.${i}.${key}`, kept, { shouldDirty: true })
+        }
+      }
     })
-  }, [availableMealIds, getValues, setValue])
+  }, [availableMealIds, stayMealIds, getValues, setValue])
 
   // ─── Debounced server price call (presentation only — no client math) ───
   const allValues = watch()
+
+  // The meal and kitchen-help ticks are written by hand rather than through
+  // register(): for a lone checkbox (a stay with a single served slot) the form
+  // library yields a string or `false` instead of an array whenever the field's
+  // default was not an array — which is the case for every person added after the
+  // first — and the submit was then refused with nothing on screen saying why.
+  function toggleId(i: number, key: 'mealIds' | 'helpPrepMealIds' | 'cookMealIds', id: string) {
+    const current = idsOf(getValues(`participants.${i}.${key}`))
+    setValue(
+      `participants.${i}.${key}`,
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+      { shouldDirty: true },
+    )
+  }
   const calcPayload = {
     eventId: allValues.eventId,
     arrivalDateId: allValues.arrivalDateId,
@@ -769,7 +802,8 @@ export default function RegistrationForm({
                                     id={domId}
                                     value={slot.id}
                                     className="peer sr-only"
-                                    {...register(`participants.${i}.mealIds`)}
+                                    checked={idsOf(allValues.participants?.[i]?.mealIds).includes(slot.id)}
+                                    onChange={() => toggleId(i, 'mealIds', slot.id)}
                                   />
                                   <label htmlFor={domId} className="pill-label cursor-pointer">
                                     {t(mealLabelKey[slot.mealType] ?? slot.mealType)} ·{' '}
@@ -785,6 +819,58 @@ export default function RegistrationForm({
                   </div>
                   )}
                 </Field>
+
+                {/* Kitchen-help offer (M63b): per meal of this person's stay, two
+                    independent ticks. Not tied to ordering the meal (someone may
+                    cook a dinner they do not eat) nor to its ordering deadline. */}
+                {mealHelpOffer && stayMealIds.size > 0 && (
+                  <Field label={t('help_offer')}>
+                    <p className="text-xs text-neutral-500">{t('help_offer_note')}</p>
+                    <div className="mt-3 space-y-4">
+                      {sortedDates.map((d) => {
+                        const slots = meals
+                          .filter((m) => m.eventDateId === d.id && stayMealIds.has(m.id))
+                          .sort(
+                            (a, b) =>
+                              (MEAL_SLOT_ORDER[a.mealType] ?? 0) - (MEAL_SLOT_ORDER[b.mealType] ?? 0),
+                          )
+                        if (slots.length === 0) return null
+                        return (
+                          <div key={d.id}>
+                            <p className="text-sm font-medium text-neutral-600">{dateLabelById[d.id]}</p>
+                            <div className="mt-2 space-y-2">
+                              {slots.map((slot) => (
+                                <div key={slot.id} className="flex flex-wrap items-center gap-2">
+                                  <span className="w-24 text-sm text-neutral-700">
+                                    {t(mealLabelKey[slot.mealType] ?? slot.mealType)}
+                                  </span>
+                                  {(['helpPrepMealIds', 'cookMealIds'] as const).map((key) => {
+                                    const domId = `${key === 'helpPrepMealIds' ? 'help-prep' : 'help-cook'}-${i}-${slot.id}`
+                                    return (
+                                      <div key={key}>
+                                        <input
+                                          type="checkbox"
+                                          id={domId}
+                                          value={slot.id}
+                                          className="peer sr-only"
+                                          checked={idsOf(allValues.participants?.[i]?.[key]).includes(slot.id)}
+                                          onChange={() => toggleId(i, key, slot.id)}
+                                        />
+                                        <label htmlFor={domId} className="pill-label cursor-pointer">
+                                          {t(key === 'helpPrepMealIds' ? 'help_prep' : 'help_cook')}
+                                        </label>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </Field>
+                )}
 
                 {/* Read-only prices — server-authoritative (invariant 3) */}
                 <div className="mt-4 space-y-2">

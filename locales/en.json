@@ -96,7 +96,11 @@
     "add_another_participant": "Add another participant",
     "center_placeholder": "— choose your centre —",
     "meals_closed_days_notice": "Meals for these days can no longer be ordered (the deadline has passed): {days}.",
-    "success_meals_dropped": "The meal-ordering deadline for one of the days passed before you sent the form. Meals for that day are therefore not in your registration, and the price is lower by them than the form showed."
+    "success_meals_dropped": "The meal-ordering deadline for one of the days passed before you sent the form. Meals for that day are therefore not in your registration, and the price is lower by them than the form showed.",
+    "help_offer": "Help in the kitchen",
+    "help_offer_note": "Optional. If you can, mark which meals you will help prepare or which you will cook.",
+    "help_prep": "I'll help prepare",
+    "help_cook": "I'll cook"
   },
   "meta": {
     "siteName": "DWB Event Registration",
@@ -415,7 +419,8 @@
         "isClosed": "Closed",
         "mealDeadlineMode": "Meal ordering deadline",
         "mealDeadlineDaysBefore": "How many days before",
-        "mealDeadlineTime": "At what time"
+        "mealDeadlineTime": "At what time",
+        "mealHelpOffer": "Offer registrants to help with meals"
       },
       "schedule": {
         "eventDays": "Event days",
@@ -466,7 +471,8 @@
         "excluded": "Not offered",
         "priceListTitle": "Meal price list",
         "priceListNote": "These prices apply to the whole event — each day only decides whether a meal is served. Every category starts at the same price, except ages 0–3, which start at 0; lower it where a different one should apply (older children, or the supported tier).",
-        "availabilityTitle": "Availability per day"
+        "availabilityTitle": "Availability per day",
+        "helpOfferNote": "The form shows “I'll help prepare” and “I'll cook” for every meal of the stay. Who offered what appears in the meal overview on the registrations page and in the export; the offer is also in the confirmation e-mail. It does not affect the price."
       },
       "preview": {
         "intro": "Review the entered data.",
@@ -478,7 +484,9 @@
         "noPricing": "No pricing rules.",
         "noMeals": "No meals.",
         "notSet": "—",
-        "mealPrices": "Meal price list"
+        "mealPrices": "Meal price list",
+        "yes": "Yes",
+        "no": "No"
       },
       "errors": {
         "required": "Required",
@@ -532,7 +540,9 @@
         "participants": "Participants",
         "total": "Total",
         "status": "Status"
-      }
+      },
+      "mealStatsHelpPrep": "Will help prepare",
+      "mealStatsCook": "Will cook"
     },
     "registrationDetail": {
       "title": "Registration detail",
@@ -614,7 +624,10 @@
       "leaveWarning": "You have unsaved changes. Leave anyway?",
       "priceFailed": "The price could not be calculated.",
       "priceRetry": "Calculate again",
-      "deadlinePassedDays": "The meal ordering deadline has passed for these days: {days}. You can still edit meals — let the kitchen know about the change."
+      "deadlinePassedDays": "The meal ordering deadline has passed for these days: {days}. You can still edit meals — let the kitchen know about the change.",
+      "helpOffer": "Help in the kitchen",
+      "helpPrep": "will help prepare",
+      "helpCook": "will cook"
     },
     "centers": {
       "title": "Centers",

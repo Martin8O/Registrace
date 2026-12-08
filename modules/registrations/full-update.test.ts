@@ -13,6 +13,7 @@ const h = vi.hoisted(() => {
     registration: { updateMany: vi.fn(), update: vi.fn(), count: vi.fn() },
     participant: { update: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
     participantMeal: { updateMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
+    participantMealHelp: { deleteMany: vi.fn(), createMany: vi.fn() },
   };
   const prisma = {
     registration: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -21,6 +22,7 @@ const h = vi.hoisted(() => {
     eventDate: { findMany: vi.fn() },
     eventMeal: { findMany: vi.fn() },
     participantMeal: { findMany: vi.fn() },
+    participantMealHelp: { findMany: async () => [] },
     $transaction: vi.fn(),
   };
   return { prisma, tx, logAuditEvent: vi.fn() };
@@ -712,5 +714,76 @@ describe("counts of people read only live participants (M50 removes people by so
     expect(h.prisma.registration.findMany.mock.calls[0]![0].include.participants.where).toEqual({
       deletedAt: null,
     });
+  });
+});
+
+// ─── Kitchen-help offers (M63b) ───────────────────────────────────────────────
+describe("applyFullUpdate — kitchen-help offers", () => {
+  const withHelp = (help: { eventMealId: string; kind: string }[]) => ({ ...ADULT, mealHelp: help }) as typeof ADULT;
+  const helpWrites = () => ({
+    deleted: h.tx.participantMealHelp.deleteMany.mock.calls.map((c) => c[0].where.participantId),
+    created: h.tx.participantMealHelp.createMany.mock.calls.flatMap((c) => c[0].data),
+  });
+
+  it("an editor that does not send them leaves the stored offers alone", async () => {
+    h.prisma.registration.findFirst.mockResolvedValue(stored({ participants: [withHelp([{ eventMealId: "b1", kind: "COOK" }]), CHILD] }));
+    await applyFullUpdate("r1", input(), SUPER);
+    expect(helpWrites()).toEqual({ deleted: [], created: [] });
+  });
+
+  it("sent and changed: replaces that participant's offers, dropping slots outside the stay or not served", async () => {
+    h.prisma.registration.findFirst.mockResolvedValue(stored({ participants: [withHelp([{ eventMealId: "b1", kind: "COOK" }]), CHILD] }));
+    await applyFullUpdate(
+      "r1",
+      input({ participants: [{ ...asInput(ADULT), helpPrepMealIds: ["l2", "d2", "nope"], cookMealIds: ["b1"] }, asInput(CHILD)] }),
+      SUPER,
+    );
+    // d2 dinner is excluded by the event; "nope" is not a slot.
+    expect(helpWrites()).toEqual({
+      deleted: ["p1"],
+      created: [
+        { participantId: "p1", eventMealId: "l2", kind: "PREP" },
+        { participantId: "p1", eventMealId: "b1", kind: "COOK" },
+      ],
+    });
+  });
+
+  it("sent unchanged: nothing is written", async () => {
+    h.prisma.registration.findFirst.mockResolvedValue(stored({ participants: [withHelp([{ eventMealId: "b1", kind: "COOK" }]), CHILD] }));
+    await applyFullUpdate("r1", input({ participants: [{ ...asInput(ADULT), helpPrepMealIds: [], cookMealIds: ["b1"] }, asInput(CHILD)] }), SUPER);
+    expect(helpWrites()).toEqual({ deleted: [], created: [] });
+  });
+
+  it("an offer held outside an UNMOVED stay is kept; once the stay moves it goes", async () => {
+    // Stay d2 → d3: b1 lies outside it, but the participant already offered it.
+    const outside = stored({ arrivalDateId: "d2", participants: [{ ...withHelp([{ eventMealId: "b1", kind: "PREP" }]), meals: [] }] });
+    h.prisma.registration.findFirst.mockResolvedValue(outside);
+    const me = { ...asInput(ADULT), mealIds: [], helpPrepMealIds: ["b1", "b3"], cookMealIds: [] };
+    await applyFullUpdate("r1", input({ arrivalDateId: "d2", participants: [me] }), SUPER);
+    expect(helpWrites().created).toEqual([
+      { participantId: "p1", eventMealId: "b1", kind: "PREP" },
+      { participantId: "p1", eventMealId: "b3", kind: "PREP" },
+    ]);
+
+    vi.clearAllMocks();
+    h.prisma.registration.findFirst.mockResolvedValue(outside);
+    h.prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(h.tx));
+    h.tx.registration.updateMany.mockResolvedValue({ count: 1 });
+    await applyFullUpdate("r1", input({ arrivalDateId: "d3", participants: [me] }), SUPER);
+    expect(helpWrites().created).toEqual([{ participantId: "p1", eventMealId: "b3", kind: "PREP" }]);
+  });
+
+  it("a person added in the editor gets their offers on the new row", async () => {
+    const newcomer = { ...asInput(CHILD), id: undefined, fullName: "Nový", mealIds: [], helpPrepMealIds: [], cookMealIds: ["d3"] };
+    await applyFullUpdate("r1", input({ participants: [asInput(ADULT), asInput(CHILD), newcomer] }), SUPER);
+    expect(helpWrites()).toEqual({ deleted: [], created: [{ participantId: "p-new", eventMealId: "d3", kind: "COOK" }] });
+  });
+
+  it("the audit records the offers before and after", async () => {
+    h.prisma.registration.findFirst.mockResolvedValue(stored({ participants: [withHelp([{ eventMealId: "b1", kind: "COOK" }]), CHILD] }));
+    await applyFullUpdate("r1", input({ participants: [{ ...asInput(ADULT), helpPrepMealIds: ["l1"], cookMealIds: [] }, asInput(CHILD)] }), SUPER);
+    const entry = h.logAuditEvent.mock.calls[0]![0];
+    expect(entry.oldData.participants[0]).toMatchObject({ helpPrepMealIds: [], cookMealIds: ["b1"] });
+    expect(entry.newData.participants[0]).toMatchObject({ helpPrepMealIds: ["l1"], cookMealIds: [] });
   });
 });

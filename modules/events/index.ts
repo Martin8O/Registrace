@@ -105,6 +105,9 @@ export type EventDetailDTO = PublishedEventDTO & {
   mealDeadlineMode: MealDeadlineModeValue;
   mealDeadlineDaysBefore: number | null;
   mealDeadlineTime: string | null;
+  // Whether registrants are offered, per meal, "I'll help prepare / I'll cook"
+  // (M63b) — the public form shows the block only when this is true.
+  mealHelpOffer: boolean;
   // The two independent tier sets this event offers (M40): which tiers a person
   // may pick for their stay, and which for their meals. Both always contain
   // STANDARD; an event predating M40 offers all three in both, which is what it
@@ -272,6 +275,7 @@ function toEventDetailDTO(event: EventDetailRow): EventDetailDTO {
     mealDeadlineMode: event.mealDeadlineMode,
     mealDeadlineDaysBefore: event.mealDeadlineDaysBefore,
     mealDeadlineTime: event.mealDeadlineTime,
+    mealHelpOffer: event.mealHelpOffer,
     participationPricingTypes: event.participationPricingTypes,
     mealPricingTypes: event.mealPricingTypes,
     startDate: toIsoDay(event.startDate),
@@ -639,6 +643,7 @@ export async function createEvent(
         maxRegistrations: input.maxRegistrations ?? null,
         mealRegistrationDeadline: null,
         ...deadline.event,
+        mealHelpOffer: input.mealHelpOffer ?? false,
         centerId: input.centerId,
         createdBy: ctx.userId,
         startDate: input.startDate,
@@ -717,6 +722,7 @@ export async function createEvent(
         mealDeadlineDaysBefore: event.mealDeadlineDaysBefore,
         mealDeadlineTime: event.mealDeadlineTime,
         mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
+        mealHelpOffer: event.mealHelpOffer,
       },
     };
   });
@@ -857,6 +863,7 @@ async function loadEventForUpdate(id: string, ctx: AdminContext) {
       mealDeadlineMode: true,
       mealDeadlineDaysBefore: true,
       mealDeadlineTime: true,
+      mealHelpOffer: true,
       dates: { select: { id: true, date: true, mealDeadline: true } },
       _count: { select: { registrations: true } },
     },
@@ -930,6 +937,9 @@ export async function updateEvent(
     startIso,
   );
   Object.assign(data, deadline.event);
+  // The help offer changes no price and no stored row, so it stays editable on
+  // a live event like the deadline (M63b).
+  if (input.mealHelpOffer !== undefined) data.mealHelpOffer = input.mealHelpOffer;
   if (input.status !== undefined) data.status = input.status;
 
   // Only the days whose deadline actually changes are written.
@@ -1024,6 +1034,7 @@ async function replaceDraftEventRelations(
     if (input.startDate !== undefined) data.startDate = input.startDate;
     if (input.endDate !== undefined) data.endDate = input.endDate;
     Object.assign(data, deadline.event);
+    if (input.mealHelpOffer !== undefined) data.mealHelpOffer = input.mealHelpOffer;
     // The two tier sets travel with the price lists they govern, so they are
     // writable exactly where those are: an editable draft with no registrations.
     // They deliberately do NOT appear in the scalar-only whitelist above — once
@@ -1104,6 +1115,7 @@ async function replaceDraftEventRelations(
       ...deadline.event,
       mealRegistrationDeadline: deadline.event.mealRegistrationDeadline?.toISOString(),
       mealDeadlinesPerDay: perDayForAudit(deadline.perDay),
+      mealHelpOffer: input.mealHelpOffer,
       replacedRelations: true,
     },
   });

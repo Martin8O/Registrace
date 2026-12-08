@@ -65,7 +65,7 @@ const centers = [{ id: "c1", name_cs: "Těnovice", name_en: "Tenovice" }];
 const ALL = ["STANDARD", "SUPPORTED", "SURPLUS"];
 
 function renderForm(
-  over: { participationPricingTypes?: string[]; mealPricingTypes?: string[]; meals?: typeof meals; dates?: typeof dates } = {},
+  over: { participationPricingTypes?: string[]; mealPricingTypes?: string[]; meals?: typeof meals; dates?: typeof dates; mealHelpOffer?: boolean } = {},
 ) {
   return render(
     <NextIntlClientProvider locale="cs" messages={cs}>
@@ -79,6 +79,7 @@ function renderForm(
         participationPricingTypes={over.participationPricingTypes ?? ALL}
         mealPricingTypes={over.mealPricingTypes ?? ALL}
         mealRegistrationDeadline={null}
+        mealHelpOffer={over.mealHelpOffer}
       />
     </NextIntlClientProvider>,
   );
@@ -559,5 +560,86 @@ describe("meal deadline per day", () => {
     expect(document.getElementById("meal-0-m_b2")).not.toBeNull();
     expect(document.getElementById("meal-0-m_b3")).not.toBeNull();
     expect(screen.queryByText(/Jídla na tyto dny už objednat nejde/)).toBeNull();
+  });
+});
+
+// ─── Kitchen-help offer (M63b) ────────────────────────────────────────────────
+describe("the kitchen-help offer", () => {
+  const pickStay = () => {
+    click("arrivalDateId-d1");
+    click("arrivalTime-MORNING");
+    click("departureDateId-d3");
+    click("participants.0.ageCategory-AGE_15_PLUS");
+  };
+
+  it("is not shown when the event does not ask for help", () => {
+    renderForm();
+    pickStay();
+    expect(screen.queryByText(cs.form.help_offer)).toBeNull();
+  });
+
+  it("lists the stay's served meals with both ticks — the excluded dinner is not one", () => {
+    renderForm({ mealHelpOffer: true });
+    pickStay();
+    expect(screen.getByText(cs.form.help_offer)).toBeTruthy();
+    expect(document.getElementById("help-prep-0-m_b2")).not.toBeNull();
+    expect(document.getElementById("help-cook-0-m_l2")).not.toBeNull();
+    expect(document.getElementById("help-prep-0-m_d2")).toBeNull();
+  });
+
+  it("sends what was ticked with the registration, apart from the meals ordered", async () => {
+    const submit = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ registrationNumber: "1", confirmationSent: true }) });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url).includes("submit")) return submit(url, init);
+      return Promise.resolve({ ok: true, json: async () => ({ participants: [], totalPrice: 0 }) });
+    }));
+    renderForm({ mealHelpOffer: true });
+    pickStay();
+    click("earlyDeparture-NONE");
+    click("accommodation-yes");
+    click("participants.0.mealType-MEAT");
+    click("help-cook-0-m_l2");
+    click("help-prep-0-m_b2");
+    fireEvent.change(document.getElementById("fullName-0")!, { target: { value: "Jan Novák" } });
+    fireEvent.change(document.getElementById("centerId")!, { target: { value: "c1" } });
+    fireEvent.change(document.getElementById("email")!, { target: { value: "jan@example.cz" } });
+    fireEvent.click(document.querySelector('input[name="gdprConsent"]')!);
+    fireEvent.click(screen.getByRole("button", { name: cs.form.register }));
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    const body = JSON.parse(submit.mock.calls[0]![1].body);
+    expect(body.participants[0]).toMatchObject({ mealIds: [], helpPrepMealIds: ["m_b2"], cookMealIds: ["m_l2"] });
+  });
+
+  // A stay with ONE served slot and a second person: a lone checkbox used to come
+  // back as a string for anyone added after the first, and the submit was refused.
+  it("a second person's lone meal and help ticks are sent as lists", async () => {
+    const submit = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ registrationNumber: "1", confirmationSent: true }) });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url).includes("submit")) return submit(url, init);
+      return Promise.resolve({ ok: true, json: async () => ({ participants: [], totalPrice: 0 }) });
+    }));
+    const oneSlot = [{ id: "m_b2", eventDateId: "d2", mealType: "BREAKFAST" as const, price: 80, isClosed: false }];
+    renderForm({ mealHelpOffer: true, meals: oneSlot });
+    pickStay();
+    click("earlyDeparture-NONE");
+    click("accommodation-yes");
+    click("participants.0.mealType-MEAT");
+    fireEvent.click(screen.getByRole("button", { name: cs.form.add_another_participant }));
+    click("participants.1.ageCategory-AGE_15_PLUS");
+    click("participants.1.mealType-MEAT");
+    click("meal-1-m_b2");
+    click("help-cook-1-m_b2");
+    fireEvent.change(document.getElementById("fullName-0")!, { target: { value: "Jan Novák" } });
+    fireEvent.change(document.getElementById("fullName-1")!, { target: { value: "Eva Nováková" } });
+    fireEvent.change(document.getElementById("centerId")!, { target: { value: "c1" } });
+    fireEvent.change(document.getElementById("email")!, { target: { value: "jan@example.cz" } });
+    fireEvent.click(document.querySelector('input[name="gdprConsent"]')!);
+    // A stay change afterwards must not crash the pruning either.
+    click("departureDateId-d2");
+    click("departureDateId-d3");
+    fireEvent.click(screen.getByRole("button", { name: cs.form.register }));
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    const body = JSON.parse(submit.mock.calls[0]![1].body);
+    expect(body.participants[1]).toMatchObject({ mealIds: ["m_b2"], helpPrepMealIds: [], cookMealIds: ["m_b2"] });
   });
 });

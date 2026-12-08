@@ -70,7 +70,10 @@ export default function RegistrationsTable({
     : null
 
   // Only surface the meal panel when there is actually something to cook.
-  const hasMealData = mealStats.some((d) => d.meals.some((m) => m.count > 0))
+  // Kitchen-help offers (M63b): the two name columns appear only once somebody
+  // has offered something, so an event without the offer looks as it always did.
+  const hasHelpData = mealStats.some((d) => d.meals.some((m) => m.helpPrep.length + m.cook.length > 0))
+  const hasMealData = mealStats.some((d) => d.meals.some((m) => m.count > 0)) || hasHelpData
   // Only surface the accommodation panel when someone is actually staying over.
   const hasNightData = nightStats.some((n) => n.count > 0)
 
@@ -174,6 +177,12 @@ export default function RegistrationsTable({
                   <th className="px-3 py-2 text-right font-medium">{t('registrations.mealStatsTotal')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('registrations.mealStatsMeat')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('registrations.mealStatsVege')}</th>
+                  {hasHelpData && (
+                    <>
+                      <th className="px-3 py-2 font-medium">{t('registrations.mealStatsHelpPrep')}</th>
+                      <th className="px-3 py-2 font-medium">{t('registrations.mealStatsCook')}</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -196,6 +205,12 @@ export default function RegistrationsTable({
                       <td className="px-3 py-2 text-right font-mono tabular-nums text-neutral-700">
                         {m.vege}
                       </td>
+                      {hasHelpData && (
+                        <>
+                          <td className="px-3 py-2 text-neutral-700">{m.helpPrep.join(', ')}</td>
+                          <td className="px-3 py-2 text-neutral-700">{m.cook.join(', ')}</td>
+                        </>
+                      )}
                     </tr>
                   )),
                 )}

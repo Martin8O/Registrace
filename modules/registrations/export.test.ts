@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   eventDateFindMany: vi.fn(),
   eventMealFindMany: vi.fn(),
   participantMealFindMany: vi.fn(),
+  participantMealHelpFindMany: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -20,6 +21,7 @@ vi.mock("@/lib/db", () => ({
     eventDate: { findMany: h.eventDateFindMany },
     eventMeal: { findMany: h.eventMealFindMany },
     participantMeal: { findMany: h.participantMealFindMany },
+    participantMealHelp: { findMany: (...a: unknown[]) => h.participantMealHelpFindMany(...a) ?? Promise.resolve([]) },
   },
 }));
 
@@ -205,7 +207,7 @@ describe("buildRegistrationExportWorkbook", () => {
     ]);
     // Kitchen sheets carry their headers even with no event in scope (no "Akce"
     // column — the event name is the sheet title now).
-    expect(sheets[1]!.headers).toEqual(["Den", "Jídlo", "Celkem", "Masitá", "Vegetariánská"]);
+    expect(sheets[1]!.headers).toEqual(["Den", "Jídlo", "Celkem", "Masitá", "Vegetariánská", "Pomohou s přípravou", "Uvaří"]);
     expect(sheets[1]!.rows).toHaveLength(0);
     expect(sheets[2]!.headers).toEqual(["Noc", "Počet osob"]);
     expect(sheets[2]!.rows).toHaveLength(0);
@@ -296,6 +298,38 @@ describe("buildRegistrationExportWorkbook — unknown / out-of-scope event", () 
     const { sheets } = await buildRegistrationExportWorkbook({ eventId: "e1" }, ctx, "cs");
     expect(sheets).toHaveLength(5);
     expect(sheets.every((s) => s.title === "Praha — Letní kurz")).toBe(true);
+  });
+});
+
+// M63b: who offered to help prepare / cook each meal, by name, in the Jídlo sheet.
+describe("the Jídlo sheet's kitchen-help columns", () => {
+  it("names the helpers of each meal, preparing and cooking apart", async () => {
+    h.eventFindFirst.mockResolvedValue({
+      id: "e1", title_cs: "Kurz", title_en: "Course", center: { name_cs: "Praha", name_en: "Prague" },
+      dates: [], pricingRules: [], registrations: [],
+    });
+    h.findMany.mockResolvedValue([]);
+    h.eventDateFindMany.mockResolvedValue([{ id: "d1", label_cs: "Pá", label_en: "Fri", sortOrder: 0 }]);
+    h.eventMealFindMany.mockResolvedValue([
+      { id: "m1", eventDateId: "d1", mealType: "LUNCH" },
+      { id: "m2", eventDateId: "d1", mealType: "DINNER" },
+    ]);
+    h.participantMealFindMany.mockResolvedValue([{ eventMealId: "m1", participant: { mealType: "MEAT" } }]);
+    h.participantMealHelpFindMany.mockResolvedValue([
+      { eventMealId: "m1", kind: "PREP", participant: { fullName: "Jan" } },
+      { eventMealId: "m1", kind: "COOK", participant: { fullName: "Eva" } },
+      { eventMealId: "m1", kind: "PREP", participant: { fullName: "Ota" } },
+    ]);
+    const { sheets } = await buildRegistrationExportWorkbook({ eventId: "e1" }, ctx, "cs");
+    expect(sheets[1]!.rows).toEqual([
+      ["Pá", "Oběd", 1, 1, 0, "Jan, Ota", "Eva"],
+      ["Pá", "Večeře", 0, 0, 0, "", ""],
+    ]);
+    // Only active people of this event, the query says so itself.
+    const where = h.participantMealHelpFindMany.mock.calls[0]![0].where;
+    expect(where.eventMeal).toEqual({ eventId: "e1" });
+    expect(where.participant.deletedAt).toBeNull();
+    expect(where.participant.registration.status).toEqual({ in: ["REGISTERED", "PAID"] });
   });
 });
 

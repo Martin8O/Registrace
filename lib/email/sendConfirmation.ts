@@ -31,6 +31,9 @@ export type ConfirmationParticipant = {
   // already wrapped to four lines of near-identical text. The template groups
   // them by day instead, and it cannot do that from a sentence.
   meals: ConfirmationMeal[];
+  // Kitchen-help offers (M63b): the slots this person offered to help prepare
+  // (PREP) or to cook (COOK). Empty when none, or when the event offers no help.
+  mealHelp?: (ConfirmationMeal & { kind: string })[];
   subtotal: number; // whole CZK (invariant 10)
 };
 
@@ -83,6 +86,10 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     diet: "Typ stravy",
     meals_count: "Objednaná jídla",
     meals_none: "K této registraci není objednané žádné jídlo.",
+    help_title: "Nabídka pomoci v kuchyni",
+    help_intro: "Děkujeme! Nabídli jste pomoc s těmito jídly:",
+    help_PREP: "pomohu s přípravou",
+    help_COOK: "uvařím",
     BREAKFAST: "Snídaně",
     LUNCH: "Oběd",
     DINNER: "Večeře",
@@ -141,6 +148,10 @@ export const TEXT: Record<Lang, Record<string, string>> = {
     diet: "Diet",
     meals_count: "Meals ordered",
     meals_none: "No meals are ordered for this registration.",
+    help_title: "Offer to help in the kitchen",
+    help_intro: "Thank you! You offered to help with these meals:",
+    help_PREP: "I'll help prepare",
+    help_COOK: "I'll cook",
     BREAKFAST: "Breakfast",
     LUNCH: "Lunch",
     DINNER: "Dinner",
@@ -426,6 +437,37 @@ export function buildHtml(data: ConfirmationEmailData, lang: Lang): string {
       </td></tr>
     </table>`;
 
+  // Kitchen-help offers (M63b): one line per day + meal, in calendar and meal
+  // order, each with what was offered and — on a group booking — by whom. Absent
+  // entirely when nobody offered anything.
+  const helpLines = new Map<string, { order: number; day: string; mealType: string; parts: string[] }>();
+  data.participants.forEach((p) => {
+    for (const h of p.mealHelp ?? []) {
+      const key = `${h.order}|${h.mealType}`;
+      const line = helpLines.get(key) ?? { order: h.order, day: h.day, mealType: h.mealType, parts: [] };
+      line.parts.push(solo ? t(`help_${h.kind}`) : `${t(`help_${h.kind}`)} (${esc(p.fullName)})`);
+      helpLines.set(key, line);
+    }
+  });
+  const helpSection =
+    helpLines.size === 0
+      ? ""
+      : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            ${sectionTitle(t("help_title"))}
+          </table>
+          <p style="margin:10px 0 4px;font-size:14px;color:${C.text};">${t("help_intro")}</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            ${[...helpLines.values()]
+              .sort((a, b) => a.order - b.order || MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType))
+              .map(
+                (l) => `<tr>
+              <td style="padding:5px 14px 5px 0;font-size:14px;color:${C.text};vertical-align:top;white-space:nowrap;width:190px;">${esc(l.day)} · ${t(l.mealType)}</td>
+              <td style="padding:5px 0;font-size:14px;color:${C.muted};vertical-align:top;line-height:1.5;">${l.parts.join(" · ")}</td>
+            </tr>`,
+              )
+              .join("")}
+          </table>`;
+
   const participantsTable = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:10px;">
       <thead><tr>
@@ -477,6 +519,7 @@ export function buildHtml(data: ConfirmationEmailData, lang: Lang): string {
             ${sectionTitle(t("meals_by_day"))}
           </table>
           ${mealsByDay}
+          ${helpSection}
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             ${sectionTitle(t("participants"))}

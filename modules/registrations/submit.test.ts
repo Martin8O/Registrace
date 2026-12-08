@@ -19,12 +19,14 @@ const h = vi.hoisted(() => {
   const center = { findFirst: vi.fn() };
   const participant = { create: vi.fn() };
   const participantMeal = { createMany: vi.fn() };
+  const participantMealHelp = { createMany: vi.fn() };
   const prisma = {
     registration,
     event,
     center,
     participant,
     participantMeal,
+    participantMealHelp,
     // Run the transaction callback against the same mocked delegates.
     $transaction: vi.fn(),
   };
@@ -131,6 +133,7 @@ beforeEach(() => {
       registration: h.prisma.registration,
       participant: h.prisma.participant,
       participantMeal: h.prisma.participantMeal,
+      participantMealHelp: h.prisma.participantMealHelp,
       event: h.prisma.event,
     }),
   );
@@ -615,6 +618,46 @@ describe("submitRegistration — meal deadline per day", () => {
     });
     const res = await submitRegistration(bothMeals, meta);
     expect(res.mealsDropped).toBe(true);
+    expect(h.prisma.participantMeal.createMany).not.toHaveBeenCalled();
+  });
+});
+
+// ─── Kitchen-help offer (M63b) ────────────────────────────────────────────────
+describe("submitRegistration — kitchen-help offer", () => {
+  const meals = [
+    { id: "m_b", eventDateId: "d_fri", mealType: "BREAKFAST", price: 80, isClosed: false, label_cs: "Snídaně", label_en: "Breakfast" },
+    { id: "m_l", eventDateId: "d_fri", mealType: "LUNCH", price: 80, isClosed: true, label_cs: "Oběd", label_en: "Lunch" },
+  ];
+  const offering = {
+    ...validInput,
+    participants: [{ ...validInput.participants[0]!, mealIds: [], helpPrepMealIds: ["m_b", "m_l", "bogus", "m_b"], cookMealIds: ["m_b"] }],
+  };
+  const helpRows = () => h.prisma.participantMealHelp.createMany.mock.calls[0]?.[0]?.data;
+
+  it("stores only the event's served slots in the stay, once each, both kinds independently", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({ ...fakeEvent, meals, mealHelpOffer: true });
+    await submitRegistration(offering, meta);
+    expect(helpRows()).toEqual([
+      { participantId: "p1", eventMealId: "m_b", kind: "PREP" },
+      { participantId: "p1", eventMealId: "m_b", kind: "COOK" },
+    ]);
+    // …and the confirmation carries them, with their day.
+    expect(h.sendRegistrationConfirmation.mock.calls[0]![0].participants[0].mealHelp).toEqual([
+      { day: "Pá", order: 0, mealType: "BREAKFAST", kind: "PREP" },
+      { day: "Pá", order: 0, mealType: "BREAKFAST", kind: "COOK" },
+    ]);
+  });
+
+  it("an event that does not ask for help stores nothing", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({ ...fakeEvent, meals, mealHelpOffer: false });
+    await submitRegistration(offering, meta);
+    expect(h.prisma.participantMealHelp.createMany).not.toHaveBeenCalled();
+    expect(h.sendRegistrationConfirmation.mock.calls[0]![0].participants[0].mealHelp).toEqual([]);
+  });
+
+  it("an offer does not order the meal — the price stays the stay's alone", async () => {
+    h.prisma.event.findFirst.mockResolvedValue({ ...fakeEvent, meals, mealHelpOffer: true });
+    await submitRegistration(offering, meta);
     expect(h.prisma.participantMeal.createMany).not.toHaveBeenCalled();
   });
 });

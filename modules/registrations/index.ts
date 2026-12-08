@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db";
 import { calculatePricing, participationByDay } from "@/modules/pricing";
 import { resolveMealPrice, effectiveMealPricingType } from "@/lib/utils/mealPrice";
 import { getAvailableMealIds } from "@/lib/utils/mealAvailability";
+import { mealHelpIdsOf, mealHelpRows, sanitizeMealHelp, type MealHelpIds } from "@/lib/utils/mealHelp";
 import {
   dayMealDeadline,
   isDeadlinePassed,
@@ -252,8 +253,26 @@ export async function submitRegistration(
     return meal === undefined || !closedDayIds.has(meal.eventDateId);
   };
   const mealsDropped = input.participants.some((p) => !p.mealIds.every(isMealOrderable));
+  // Kitchen-help offers (M63b): only this event's served slots inside the stay,
+  // and only when the event offers help at all. Not tied to ordering the meal,
+  // nor to its deadline — the offer is about the kitchen, not the headcount.
+  const helpAllowed = new Set(
+    [
+      ...getAvailableMealIds(
+        {
+          arrivalDateId: input.arrivalDateId,
+          arrivalTime: input.arrivalTime,
+          departureDateId: input.departureDateId,
+          earlyDeparture: input.earlyDeparture,
+        },
+        event.dates.map((d) => ({ id: d.id, date: d.date.toISOString().slice(0, 10), label_cs: d.label_cs, label_en: d.label_en, sortOrder: d.sortOrder })),
+        event.meals,
+      ),
+    ].filter((id) => mealById.get(id)?.isClosed === false),
+  );
   const participantsInput = input.participants.map((p) => ({
     ...p,
+    ...sanitizeMealHelp(p, helpAllowed, event.mealHelpOffer === true),
     // Unknown ids are left for the check below, which drops them as before.
     mealIds: p.mealIds.filter(isMealOrderable),
     // The tier that prices THIS person's meals, resolved once here so the engine,
@@ -418,6 +437,12 @@ export async function submitRegistration(
             })),
           });
         }
+        const helpRows = mealHelpRows(p);
+        if (helpRows.length > 0) {
+          await tx.participantMealHelp.createMany({
+            data: helpRows.map((h) => ({ participantId: participant.id, ...h })),
+          });
+        }
       }
 
       return { id: registration.id, registrationNumber };
@@ -484,6 +509,12 @@ export async function submitRegistration(
               mealType: m.mealType,
             }];
           }),
+        mealHelp: mealHelpRows(p).flatMap((h) => {
+          const slot = mealById.get(h.eventMealId);
+          const day = slot ? dateById.get(slot.eventDateId) : undefined;
+          if (!slot || !day) return [];
+          return [{ dayLabel_cs: day.label_cs, dayLabel_en: day.label_en, order: day.sortOrder, mealType: slot.mealType, kind: h.kind }];
+        }),
       })),
     },
     lang,
@@ -554,6 +585,8 @@ type ConfirmationSource = {
     // `order` is the event day's sortOrder — grouping keys on it, never on the
     // label, which is human text and not sortable.
     meals: { dayLabel_cs: string; dayLabel_en: string; order: number; mealType: string }[];
+    // Kitchen-help offers (M63b), same day shape as the meals plus the kind.
+    mealHelp: { dayLabel_cs: string; dayLabel_en: string; order: number; mealType: string; kind: string }[];
   }>;
 };
 
@@ -587,6 +620,12 @@ function buildConfirmationEmailData(
         day: pick(m.dayLabel_cs, m.dayLabel_en),
         order: m.order,
         mealType: m.mealType,
+      })),
+      mealHelp: p.mealHelp.map((h) => ({
+        day: pick(h.dayLabel_cs, h.dayLabel_en),
+        order: h.order,
+        mealType: h.mealType,
+        kind: h.kind,
       })),
       subtotal: p.subtotal,
     })),
@@ -638,6 +677,9 @@ export type AdminRegistrationDetailParticipant = {
   // The ordered meal slots by id — what the full editor (M50b) ticks.
   mealIds: string[];
   meals: { label_cs: string; label_en: string; mealType: string }[];
+  // Kitchen-help offers (M63b) by meal slot id — what the editor ticks.
+  helpPrepMealIds: string[];
+  cookMealIds: string[];
 };
 
 export type AdminRegistrationDetailDTO = {
@@ -679,6 +721,8 @@ export type AdminRegistrationDetailDTO = {
   // Each day carries its RESOLVED meal deadline (M63a, lib/utils/mealDeadline).
   eventDates: { id: string; date: string; label_cs: string; label_en: string; sortOrder: number; mealDeadline: string | null }[];
   eventMealDeadline: string | null;
+  // Whether the event asks registrants for kitchen help (M63b).
+  eventMealHelpOffer: boolean;
   totalPrice: number;
   updatedAt: string;
   participants: AdminRegistrationDetailParticipant[];
@@ -689,7 +733,9 @@ export type DayMealStat = {
   label_cs: string;
   label_en: string;
   // count = total portions; meat + vege split by each booker's diet choice.
-  meals: { mealType: string; count: number; meat: number; vege: number }[];
+  // helpPrep / cook = names of the people who offered to help prepare / to cook
+  // that meal (M63b), in registration order.
+  meals: { mealType: string; count: number; meat: number; vege: number; helpPrep: string[]; cook: string[] }[];
 };
 
 // Centre/role filter fragment shared by the admin reads. ADMIN is scoped to the
@@ -751,7 +797,10 @@ export async function getRegistrationForDetail(
       participants: {
         where: { deletedAt: null },
         orderBy: { sortOrder: "asc" },
-        include: { meals: { include: { eventMeal: true } } },
+        include: {
+          meals: { include: { eventMeal: true } },
+          mealHelp: { select: { eventMealId: true, kind: true } },
+        },
       },
     },
   });
@@ -818,6 +867,7 @@ export async function getRegistrationForDetail(
       })),
     ),
     eventMealDeadline: r.event.mealRegistrationDeadline?.toISOString() ?? null,
+    eventMealHelpOffer: r.event.mealHelpOffer,
     totalPrice: r.totalPrice,
     updatedAt: r.updatedAt.toISOString(),
     participants: r.participants.map((p) => ({
@@ -836,6 +886,7 @@ export async function getRegistrationForDetail(
         label_en: pm.eventMeal.label_en,
         mealType: pm.eventMeal.mealType,
       })),
+      ...mealHelpIdsOf(p.mealHelp),
     })),
   };
 }
@@ -1001,6 +1052,7 @@ async function loadRegistrationForFullEdit(id: string) {
           totalPrice: true,
           sortOrder: true,
           meals: { select: { id: true, eventMealId: true, price: true } },
+          mealHelp: { select: { eventMealId: true, kind: true } },
         },
       },
     },
@@ -1017,6 +1069,9 @@ type FullEditParticipantPlan = {
   totalPrice: number;
   // Every meal this person keeps or gets, each priced for them at their MEAL tier.
   meals: { eventMealId: string; price: number }[];
+  // Their kitchen-help offers after the save (M63b); null = the editor did not
+  // send them, so the stored ones stay exactly as they are.
+  help: MealHelpIds | null;
 };
 
 type FullEditPlan = {
@@ -1165,9 +1220,26 @@ async function prepareFullUpdate(
     hasAccommodation: input.hasAccommodation && ev.dates.length > 1,
   });
 
+  // Kitchen-help offers (M63b), only when the editor sent them. The same window
+  // as meals — the event's served slots inside the new stay — with the same
+  // exemption: an offer the person already holds outside the stay is kept while
+  // the stay does not move. Not gated on the event's flag (that only decides
+  // whether the public form asks), so switching the offer off never erases what
+  // people already offered. Anything else is dropped rather than refused, so an
+  // offer can never block a save the way stranded meals once did.
+  const servedInStay = [...presentFor].filter((id) => mealById.get(id)?.isClosed === false);
+  const helpOf = (p: (typeof input.participants)[number]): MealHelpIds | null => {
+    if (p.helpPrepMealIds === undefined && p.cookMealIds === undefined) return null;
+    const current = p.id ? storedById.get(p.id) : undefined;
+    const allowed = new Set(servedInStay);
+    if (stayUnchanged && current) for (const h of current.mealHelp ?? []) allowed.add(h.eventMealId);
+    return sanitizeMealHelp(p, allowed, true);
+  };
+
   const participants = input.participants.map((p, i) => ({
     input: p,
     current: p.id ? storedById.get(p.id) : undefined,
+    help: helpOf(p),
     participationPrice: priced.participants[i]?.participationPrice ?? 0,
     mealPrice: priced.participants[i]?.mealPrice ?? 0,
     totalPrice: priced.participants[i]?.subtotal ?? 0,
@@ -1246,6 +1318,8 @@ function fullEditAuditImage(
     mealType: string;
     totalPrice: number;
     mealIds: string[];
+    helpPrepMealIds: string[];
+    cookMealIds: string[];
   }[],
 ) {
   return {
@@ -1307,6 +1381,14 @@ export async function applyFullUpdate(
       }
     }
   });
+
+  // Help rows (M63b): a participant whose offers changed gets theirs replaced.
+  const helpKey = (ids: MealHelpIds) => JSON.stringify(mealHelpRows(ids).map((r) => `${r.kind}:${r.eventMealId}`).sort());
+  const helpToReplace = plan.participants.flatMap((p, index) =>
+    p.help !== null && helpKey(p.help) !== helpKey(mealHelpIdsOf(p.current?.mealHelp ?? []))
+      ? [{ participantId: p.current?.id ?? null, index, rows: mealHelpRows(p.help) }]
+      : [],
+  );
 
   let nextSortOrder = Math.max(-1, ...stored.participants.map((p) => p.sortOrder)) + 1;
   const createdIds = new Map<number, string>();
@@ -1401,6 +1483,13 @@ export async function applyFullUpdate(
       for (const [price, ids] of groupMealSnapshotsByPrice([{ mealSnapshots: mealRowsToReprice }])) {
         await tx.participantMeal.updateMany({ where: { id: { in: ids } }, data: { price } });
       }
+      for (const h of helpToReplace) {
+        const participantId = h.participantId ?? createdIds.get(h.index)!;
+        if (h.participantId) await tx.participantMealHelp.deleteMany({ where: { participantId } });
+        if (h.rows.length > 0) {
+          await tx.participantMealHelp.createMany({ data: h.rows.map((r) => ({ participantId, ...r })) });
+        }
+      }
     },
     { maxWait: 5_000, timeout: 15_000 },
   );
@@ -1422,6 +1511,7 @@ export async function applyFullUpdate(
         mealType: p.mealType,
         totalPrice: p.totalPrice,
         mealIds: p.meals.map((m) => m.eventMealId),
+        ...mealHelpIdsOf(p.mealHelp ?? []),
       })),
     ),
     newData: fullEditAuditImage(
@@ -1435,6 +1525,7 @@ export async function applyFullUpdate(
         mealType: p.input.mealType,
         totalPrice: p.totalPrice,
         mealIds: p.meals.map((m) => m.eventMealId),
+        ...(p.help ?? mealHelpIdsOf(p.current?.mealHelp ?? [])),
       })),
     ),
   });
@@ -1465,7 +1556,10 @@ export async function resendConfirmation(
         // The slot's DAY as well as the slot: the confirmation groups meals by
         // day, so a resend that loaded only the meal would have to fall back to
         // the composed label and lose the grouping the first mail had.
-        include: { meals: { include: { eventMeal: { include: { eventDate: true } } } } },
+        include: {
+          meals: { include: { eventMeal: { include: { eventDate: true } } } },
+          mealHelp: { include: { eventMeal: { include: { eventDate: true } } } },
+        },
       },
     },
   });
@@ -1507,6 +1601,13 @@ export async function resendConfirmation(
           dayLabel_en: pm.eventMeal.eventDate.label_en,
           order: pm.eventMeal.eventDate.sortOrder,
           mealType: pm.eventMeal.mealType,
+        })),
+        mealHelp: p.mealHelp.map((h) => ({
+          dayLabel_cs: h.eventMeal.eventDate.label_cs,
+          dayLabel_en: h.eventMeal.eventDate.label_en,
+          order: h.eventMeal.eventDate.sortOrder,
+          mealType: h.eventMeal.mealType,
+          kind: h.kind,
         })),
       })),
     },
@@ -1550,7 +1651,11 @@ export async function getEventMealStats(
   });
   if (!event) return [];
 
-  const [dates, meals, participantMeals] = await Promise.all([
+  const activeParticipant = {
+    deletedAt: null,
+    registration: { status: { in: ["REGISTERED" as const, "PAID" as const] }, deletedAt: null },
+  };
+  const [dates, meals, participantMeals, helpRows] = await Promise.all([
     prisma.eventDate.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" } }),
     prisma.eventMeal.findMany({ where: { eventId, isClosed: false } }),
     prisma.participantMeal.findMany({
@@ -1564,7 +1669,21 @@ export async function getEventMealStats(
       // The booker's diet drives the meat/vege split of each portion.
       select: { eventMealId: true, participant: { select: { mealType: true } } },
     }),
+    // Kitchen-help offers (M63b) of the same active people — shown whether or
+    // not the event still asks for them, so switching the offer off never hides
+    // what was already offered.
+    prisma.participantMealHelp.findMany({
+      where: { eventMeal: { eventId }, participant: activeParticipant },
+      select: { eventMealId: true, kind: true, participant: { select: { fullName: true } } },
+      orderBy: [{ participant: { registration: { createdAt: "asc" } } }, { participant: { sortOrder: "asc" } }],
+    }),
   ]);
+  const helpByMeal = new Map<string, { helpPrep: string[]; cook: string[] }>();
+  for (const h of helpRows) {
+    const entry = helpByMeal.get(h.eventMealId) ?? { helpPrep: [], cook: [] };
+    (h.kind === "COOK" ? entry.cook : entry.helpPrep).push(h.participant.fullName);
+    helpByMeal.set(h.eventMealId, entry);
+  }
 
   const statByMeal = new Map<string, { count: number; meat: number; vege: number }>();
   for (const pm of participantMeals) {
@@ -1587,7 +1706,8 @@ export async function getEventMealStats(
     const dayMeals = (mealsByDate.get(d.id) ?? [])
       .map((m) => {
         const s = statByMeal.get(m.id) ?? { count: 0, meat: 0, vege: 0 };
-        return { mealType: m.mealType as string, count: s.count, meat: s.meat, vege: s.vege };
+        const help = helpByMeal.get(m.id) ?? { helpPrep: [], cook: [] };
+        return { mealType: m.mealType as string, count: s.count, meat: s.meat, vege: s.vege, ...help };
       })
       .sort((a, b) => (MEAL_STAT_ORDER[a.mealType] ?? 0) - (MEAL_STAT_ORDER[b.mealType] ?? 0));
     if (dayMeals.length > 0) {
@@ -1710,17 +1830,19 @@ const EXPORT_HEADERS: Record<ExportLang, {
 const EXPORT_SHEETS: Record<ExportLang, {
   all: string; selection: string; meals: string; accommodation: string;
   day: string; meal: string; total: string; meat: string;
-  vege: string; night: string; people: string;
+  vege: string; night: string; people: string; helpPrep: string; cook: string;
 }> = {
   cs: {
     all: "Data – vše", selection: "Data – výběr", meals: "Jídlo", accommodation: "Ubytování",
     day: "Den", meal: "Jídlo", total: "Celkem", meat: "Masitá",
     vege: "Vegetariánská", night: "Noc", people: "Počet osob",
+    helpPrep: "Pomohou s přípravou", cook: "Uvaří",
   },
   en: {
     all: "Data – all", selection: "Data – selection", meals: "Meals", accommodation: "Accommodation",
     day: "Day", meal: "Meal", total: "Total", meat: "Meat",
     vege: "Vegetarian", night: "Night", people: "People",
+    helpPrep: "Will help prepare", cook: "Will cook",
   },
 };
 
@@ -1992,6 +2114,8 @@ async function buildMealAndAccommodationSheets(
         m.count,
         m.meat,
         m.vege,
+        m.helpPrep.join(", "),
+        m.cook.join(", "),
       ]);
     }
   }
@@ -2003,7 +2127,7 @@ async function buildMealAndAccommodationSheets(
   return {
     meals: {
       sheetName: S.meals,
-      headers: [S.day, S.meal, S.total, S.meat, S.vege],
+      headers: [S.day, S.meal, S.total, S.meat, S.vege, S.helpPrep, S.cook],
       rows: mealRows,
     },
     accommodation: {

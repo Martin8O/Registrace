@@ -65,6 +65,8 @@ type EventFormValues = {
   mealDeadlineMode: MealDeadlineModeValue
   mealDeadlineDaysBefore?: number
   mealDeadlineTime?: string
+  // Ask registrants, per meal, "I'll help prepare / I'll cook" (M63b).
+  mealHelpOffer: boolean
   status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
 }
 
@@ -189,6 +191,7 @@ const FIELD_STEP: Record<keyof EventFormValues, number> = {
   mealDeadlineMode: 4,
   mealDeadlineDaysBefore: 4,
   mealDeadlineTime: 4,
+  mealHelpOffer: 3,
   status: 4,
 }
 
@@ -485,6 +488,7 @@ export default function EventStepper({
       mealDeadlineMode: initial?.mealDeadlineMode ?? 'SINGLE',
       mealDeadlineDaysBefore: initial?.mealDeadlineDaysBefore,
       mealDeadlineTime: initial?.mealDeadlineTime ?? '',
+      mealHelpOffer: initial?.mealHelpOffer ?? false,
       status: initial?.status ?? 'DRAFT',
     },
   })
@@ -689,6 +693,8 @@ export default function EventStepper({
           // (M63a); the server checks per-day values against the stored days.
           ...deadlinePayload(data),
           mealRegistrationDeadline: data.mealDeadlineMode === 'SINGLE' ? deadline : '',
+          // Changes no price and no stored row, so editable on a live event too.
+          mealHelpOffer: data.mealHelpOffer ?? false,
           // Only a status the admin CHANGED is sent. The form holds the status
           // from when the page was opened; echoing it back on every save let a
           // form opened before another admin closed the event silently publish
@@ -938,7 +944,7 @@ export default function EventStepper({
               ...parsed,
               values:
                 parsedValues && typeof parsedValues === 'object' && !Array.isArray(parsedValues)
-                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', ...parsedValues }
+                  ? { mealDeadlineMode: 'SINGLE', mealDeadlineTime: '', mealHelpOffer: false, ...parsedValues }
                   : parsedValues,
             }
           : null
@@ -1335,6 +1341,20 @@ export default function EventStepper({
           <p className="text-sm text-neutral-500">
             {relationsLocked ? t('eventForm.editLockedNote') : t('eventForm.meals.intro')}
           </p>
+
+          {/* Kitchen-help offer (M63b): not part of the price list, so it stays
+              editable even when the meals below are locked. */}
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-neutral-200 bg-stone-50 p-4 text-sm text-neutral-800">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
+              {...register('mealHelpOffer')}
+            />
+            <span>
+              <span className="font-medium">{t('eventForm.fields.mealHelpOffer')}</span>
+              <span className="block text-xs text-neutral-500">{t('eventForm.meals.helpOfferNote')}</span>
+            </span>
+          </label>
 
           {/* The event's meal tiers — its own set, not the one above. A SURPLUS
               stay with SUPPORTED meals is a valid, intended combination. */}
@@ -1756,6 +1776,10 @@ export default function EventStepper({
           </PreviewBlock>
 
           <PreviewBlock title={t('eventForm.preview.meals')}>
+            <PreviewRow
+              label={t('eventForm.fields.mealHelpOffer')}
+              value={values.mealHelpOffer ? t('eventForm.preview.yes') : t('eventForm.preview.no')}
+            />
             {days.length === 0 ? (
               <p className="text-sm text-neutral-500">{t('eventForm.preview.noMeals')}</p>
             ) : (

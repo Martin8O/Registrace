@@ -96,7 +96,11 @@
     "add_another_participant": "Přidat dalšího účastníka",
     "center_placeholder": "— vyberte své centrum —",
     "meals_closed_days_notice": "Jídla na tyto dny už objednat nejde (uzávěrka proběhla): {days}.",
-    "success_meals_dropped": "Uzávěrka objednávek jídla pro některý den proběhla dřív, než jste formulář odeslali. Jídla na ten den proto v registraci nejsou a cena je o ně nižší, než ukazoval formulář."
+    "success_meals_dropped": "Uzávěrka objednávek jídla pro některý den proběhla dřív, než jste formulář odeslali. Jídla na ten den proto v registraci nejsou a cena je o ně nižší, než ukazoval formulář.",
+    "help_offer": "Pomoc v kuchyni",
+    "help_offer_note": "Nepovinné. Pokud můžete, označte, s kterým jídlem pomůžete s přípravou nebo které uvaříte.",
+    "help_prep": "Pomohu s přípravou",
+    "help_cook": "Uvařím"
   },
   "meta": {
     "siteName": "Registrace na akce BDC",
@@ -415,7 +419,8 @@
         "isClosed": "Uzavřeno",
         "mealDeadlineMode": "Uzávěrka objednávek jídla",
         "mealDeadlineDaysBefore": "Kolik dní předem",
-        "mealDeadlineTime": "V kolik hodin"
+        "mealDeadlineTime": "V kolik hodin",
+        "mealHelpOffer": "Nabídnout registrujícím pomoc s jídlem"
       },
       "schedule": {
         "eventDays": "Dny akce",
@@ -466,7 +471,8 @@
         "excluded": "Není v nabídce",
         "priceListTitle": "Ceník jídla",
         "priceListNote": "Ceny platí pro celou akci — u každého dne se pak už jen určuje, zda se jídlo podává. Výchozí cena je pro všechny kategorie stejná, jen děti 0–3 roky začínají na 0; snižte ji tam, kde má platit jiná (např. starší děti nebo podporovaná hladina).",
-        "availabilityTitle": "Nabídka po dnech"
+        "availabilityTitle": "Nabídka po dnech",
+        "helpOfferNote": "Ve formuláři se u každého jídla pobytu objeví volby „Pomohu s přípravou“ a „Uvařím“. Kdo co nabídl, uvidíte v přehledu jídel u registrací a v exportu; nabídka přijde i v potvrzovacím e-mailu. Na cenu nemá vliv."
       },
       "preview": {
         "intro": "Zkontrolujte zadané údaje.",
@@ -478,7 +484,9 @@
         "noPricing": "Žádná cenová pravidla.",
         "noMeals": "Žádná jídla.",
         "notSet": "—",
-        "mealPrices": "Ceník jídla"
+        "mealPrices": "Ceník jídla",
+        "yes": "Ano",
+        "no": "Ne"
       },
       "errors": {
         "required": "Povinné pole",
@@ -532,7 +540,9 @@
         "participants": "Účastníci",
         "total": "Celkem",
         "status": "Stav"
-      }
+      },
+      "mealStatsHelpPrep": "Pomohou s přípravou",
+      "mealStatsCook": "Uvaří"
     },
     "registrationDetail": {
       "title": "Detail registrace",
@@ -614,7 +624,10 @@
       "leaveWarning": "Máte neuložené změny. Opravdu odejít?",
       "priceFailed": "Cenu se nepodařilo spočítat.",
       "priceRetry": "Spočítat znovu",
-      "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro tyto dny: {days}. Jídla můžete přesto upravit — o změně dejte vědět kuchyni."
+      "deadlinePassedDays": "Uzávěrka objednávek stravy už proběhla pro tyto dny: {days}. Jídla můžete přesto upravit — o změně dejte vědět kuchyni.",
+      "helpOffer": "Pomoc v kuchyni",
+      "helpPrep": "pomůže s přípravou",
+      "helpCook": "uvaří"
     },
     "centers": {
       "title": "Centra",
@@ -947,6 +960,12 @@
             },
             {
               "p": "Uzávěrka je vidět i <b>na veřejné stránce akce</b> (u uzávěrky po dnech seznam dnů s jejich termíny) a v náhledu sdíleného odkazu, takže ji nemusíš nikam opisovat. Jde ji změnit i u zveřejněné akce. Ve formuláři zmizí jen jídla dnů, jejichž uzávěrka proběhla; ostatní dny jdou objednat dál."
+            },
+            {
+              "h": "Pomoc v kuchyni"
+            },
+            {
+              "p": "V kroku Jídla můžeš zaškrtnout <i>Nabídnout registrujícím pomoc s jídlem</i>. Pak ve formuláři u každého jídla pobytu uvidí každý účastník volby <b>Pomohu s přípravou</b> a <b>Uvařím</b>. Kdo co nabídl, najdeš v přehledu jídel u registrací akce a v exportu (list Jídlo); nabídka je i v potvrzovacím e-mailu a v detailu registrace ji můžeš změnit. Na cenu nemá vliv a jde zapnout i u zveřejněné akce. Když ji vypneš, už nabídnuté pomoci zůstanou zachované."
             },
             {
               "p": "Kolik čeho uvařit zjistíš u konkrétní akce, viz návod <b>Seznam, statistiky a export</b>."

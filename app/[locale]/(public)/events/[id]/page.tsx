@@ -264,6 +264,7 @@ export default async function EventPage({
           participationPricingTypes={event.participationPricingTypes}
           mealPricingTypes={event.mealPricingTypes}
           mealRegistrationDeadline={event.mealRegistrationDeadline}
+          mealHelpOffer={event.mealHelpOffer}
         />
       )}
     </div>

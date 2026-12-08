@@ -741,3 +741,22 @@ describe("the meal deadline, three ways", () => {
     expect(modeRadio("SINGLE").checked).toBe(true);
   });
 });
+
+// ─── Kitchen-help offer (M63b) ────────────────────────────────────────────────
+describe("the kitchen-help offer switch", () => {
+  const sent = () => JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![1].body);
+  const box = () => document.querySelector<HTMLInputElement>('input[name="mealHelpOffer"]')!;
+
+  it("can be switched on for a live event, whose meals are locked, and is sent", async () => {
+    renderWizard({ mode: "edit", status: "PUBLISHED" });
+    goToStep(F.steps.meals);
+    expect(box().checked).toBe(false);
+    fireEvent.click(box());
+    goToStep(F.steps.preview);
+    expect(previewValue(F.fields.mealHelpOffer)!.textContent).toBe(F.preview.yes);
+    goToStep(F.steps.save);
+    fireEvent.click(buttonNamed(F.saveChanges)!);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent().mealHelpOffer).toBe(true);
+  });
+});

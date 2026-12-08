@@ -64,6 +64,13 @@ enum MealDeadlineMode {
   RELATIVE
 }
 
+// The two ways a participant can offer to help with one meal (M63b): help
+// prepare it, or cook it. Independent of each other and of ordering the meal.
+enum MealHelpKind {
+  PREP
+  COOK
+}
+
 enum RegistrationStatus {
   REGISTERED
   CANCELLED
@@ -144,6 +151,10 @@ model Event {
   // wall-clock time ("HH:MM"), that day's meals stop being orderable.
   mealDeadlineDaysBefore Int?
   mealDeadlineTime       String?
+  // Whether registrants are offered, for each meal, "I'll help prepare" / "I'll
+  // cook" (M63b). Changes no price and no stored row, so it stays editable on a
+  // live event like the meal deadline.
+  mealHelpOffer          Boolean          @default(false)
   // Human-readable registration-number support. `numberPrefix` = frozen YYEEE
   // (event's year + its per-year ordinal, e.g. "26002"); `registrationSeq` is an
   // atomically-incremented per-event registrant counter. A registration's full
@@ -266,6 +277,7 @@ model EventMeal {
   event            Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventDate        EventDate         @relation(fields: [eventDateId], references: [id], onDelete: Cascade)
   participantMeals ParticipantMeal[]
+  helpOffers       ParticipantMealHelp[]
 
   @@unique([eventDateId, mealType])
   @@index([eventId])
@@ -344,6 +356,7 @@ model Participant {
 
   registration Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   meals        ParticipantMeal[]
+  mealHelp     ParticipantMealHelp[]
 
   @@index([registrationId])
 }
@@ -358,6 +371,22 @@ model ParticipantMeal {
   eventMeal   EventMeal   @relation(fields: [eventMealId], references: [id])
 
   @@unique([participantId, eventMealId])
+}
+
+// One help offer (M63b): this participant offers to help prepare (PREP) or to
+// cook (COOK) this meal slot. Only on events with Event.mealHelpOffer; never
+// priced, never derived from what the person ordered.
+model ParticipantMealHelp {
+  id            String       @id @default(cuid())
+  participantId String
+  eventMealId   String
+  kind          MealHelpKind
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  eventMeal   EventMeal   @relation(fields: [eventMealId], references: [id])
+
+  @@unique([participantId, eventMealId, kind])
+  @@index([eventMealId])
 }
 
 model AuditLog {

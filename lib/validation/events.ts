@@ -87,6 +87,9 @@ const eventFields = {
     )
     .max(400)
     .optional(),
+  // Offer registrants "I'll help prepare / I'll cook" for each meal (M63b).
+  // Optional — absent on create = off, absent on update = unchanged.
+  mealHelpOffer: z.boolean().optional(),
   // The two independent tier sets this event offers (M40): one for
   // participation/accommodation, one for meals. Optional — a payload that omits
   // them (anything written before M40) leaves the DB default of all three tiers,
