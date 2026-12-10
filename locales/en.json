@@ -1010,7 +1010,8 @@
           "saved": "Saved.",
           "paid": "Payment saved.",
           "resent": "E-mail sent.",
-          "resendFailed": "The e-mail could not be sent."
+          "resendFailed": "The e-mail could not be sent.",
+          "mailFailed": "Saved, but the e-mail to the guest could not be sent. Send it again with “Send the guest the e-mail again”."
         },
         "errors": {
           "conflict": "Someone else changed the booking meanwhile. Please reload the page.",
@@ -1099,7 +1100,7 @@
     "submitting": "Sending…",
     "success": {
       "title": "You are not done yet",
-      "body": "We have sent an e-mail to {email}. Open it and click the link. Only then do we hold the place and the centre receives your request.",
+      "body": "We have sent an e-mail to {email}. Open it, click the button and complete the booking on the page that opens. Only then do we hold the place and the centre receives your request.",
       "number": "Booking number",
       "resend": "Send the link again",
       "resent": "We have sent the link again.",

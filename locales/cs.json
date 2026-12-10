@@ -1010,7 +1010,8 @@
           "saved": "Uloženo.",
           "paid": "Platba uložena.",
           "resent": "E-mail odeslán.",
-          "resendFailed": "E-mail se nepodařilo odeslat."
+          "resendFailed": "E-mail se nepodařilo odeslat.",
+          "mailFailed": "Uloženo, ale e-mail hostovi se nepodařilo odeslat. Pošlete ho znovu tlačítkem „Poslat hostovi e-mail znovu“."
         },
         "errors": {
           "conflict": "Rezervaci mezitím změnil někdo jiný. Načtěte prosím stránku znovu.",
@@ -1926,7 +1927,7 @@
     "submitting": "Odesílám…",
     "success": {
       "title": "Ještě nejste hotovi",
-      "body": "Poslali jsme e-mail na {email}. Otevřete ho a klikněte na odkaz. Teprve pak místo zablokujeme a centrum dostane vaši žádost.",
+      "body": "Poslali jsme e-mail na {email}. Otevřete ho, klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak místo zablokujeme a centrum dostane vaši žádost.",
       "number": "Číslo rezervace",
       "resend": "Poslat odkaz znovu",
       "resent": "Odkaz jsme poslali znovu.",

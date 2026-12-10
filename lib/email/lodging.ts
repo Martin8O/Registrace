@@ -26,7 +26,7 @@ export type GuestMailKind = "verify" | "held" | "confirmed" | "changed" | "rejec
 
 const CS = {
   verify_subject: "Dokončete rezervaci ubytování",
-  verify_lead: "Ještě nejste hotovi. Klikněte na tlačítko, teprve pak se místo zablokuje a centrum dostane vaši žádost.",
+  verify_lead: "Ještě nejste hotovi. Klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak se místo zablokuje a centrum dostane vaši žádost.",
   verify_button: "Dokončit rezervaci",
   verify_note: "Odkaz platí 24 hodin. Pokud jste rezervaci neodesílali, e-mail ignorujte.",
   held_subject: "Žádost o ubytování přijata",
@@ -59,7 +59,7 @@ const T: Record<Lang, Record<keyof typeof CS, string>> = {
   cs: CS,
   en: {
     verify_subject: "Complete your accommodation booking",
-    verify_lead: "You are not done yet. Click the button: only then is the place held and the centre receives your request.",
+    verify_lead: "You are not done yet. Click the button and complete the booking on the page that opens. Only then is the place held and the centre receives your request.",
     verify_button: "Complete booking",
     verify_note: "The link is valid for 24 hours. If you did not make this booking, ignore this e-mail.",
     held_subject: "Accommodation request received",

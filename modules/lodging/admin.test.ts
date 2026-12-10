@@ -181,8 +181,9 @@ describe("the full edit", () => {
 
   it("only the admin's note changed: nothing is mailed", async () => {
     givenBooking(stored());
-    await updateLodgingBooking("b1", edit({ adminNote: "volá v pondělí" }), admin(), () => NOW);
+    const r = await updateLodgingBooking("b1", edit({ adminNote: "volá v pondělí" }), admin(), () => NOW);
     expect(h.sendLodgingMail).not.toHaveBeenCalled();
+    expect(r.mailSent).toBeNull(); // no mail was due, so none can have failed
     expect(h.prisma.lodgingGuest.createMany).not.toHaveBeenCalled();
   });
 
@@ -206,9 +207,10 @@ describe("the full edit", () => {
 
   it("edit-and-confirm confirms a waiting request in the same write and mails 'confirmed'", async () => {
     givenBooking(stored({ status: "PENDING", holdExpiresAt: new Date(NOW.getTime() + 1) }));
-    await updateLodgingBooking("b1", edit({ confirm: true }), admin(), () => NOW);
+    const r = await updateLodgingBooking("b1", edit({ confirm: true }), admin(), () => NOW);
     expect(h.prisma.lodgingBooking.updateMany.mock.calls[0]![0].data).toMatchObject({ status: "CONFIRMED", decidedAt: NOW });
     expect(h.sendLodgingMail.mock.calls[0]![1].subject).toContain("potvrzeno");
+    expect(r.mailSent).toBe(true);
   });
 
   it("a type withdrawn since may stay on the booking that has it", async () => {

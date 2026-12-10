@@ -514,13 +514,19 @@ describe("decideLodgingBooking", () => {
     ).rejects.toBeInstanceOf(LodgingConflictError);
   });
 
-  it("a decision that committed is reported as done even when its e-mail cannot be built", async () => {
+  it("a decision that committed is reported as done even when its e-mail cannot be built — and says the mail did not go", async () => {
     h.prisma.lodgingBooking.findUnique.mockImplementation((args: { select?: unknown }) =>
       args.select ? Promise.reject(new Error("db hiccup")) : Promise.resolve(pendingRow()),
     );
     await expect(
       decideLodgingBooking("b1", { action: "CONFIRM", updatedAt: seen }, admin(), () => NOW),
-    ).resolves.toMatchObject({ status: "CONFIRMED" });
+    ).resolves.toMatchObject({ status: "CONFIRMED", mailSent: false });
+    h.prisma.lodgingBooking.findUnique.mockReset();
+    h.prisma.lodgingBooking.findUnique.mockResolvedValue(pendingRow());
+    h.sendLodgingMail.mockResolvedValue({ sent: false, error: "down" });
+    await expect(
+      decideLodgingBooking("b1", { action: "CONFIRM", updatedAt: seen }, admin(), () => NOW),
+    ).resolves.toMatchObject({ status: "CONFIRMED", mailSent: false });
   });
 
   it("rejecting stores the reason and takes no lock", async () => {

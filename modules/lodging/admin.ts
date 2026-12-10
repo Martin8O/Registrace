@@ -440,7 +440,7 @@ export async function updateLodgingBooking(
   input: LodgingUpdateInput,
   ctx: AdminContext,
   clock: Clock = systemClock,
-): Promise<{ id: string; updatedAt: Date; totalPrice: number; status: BookingStatus }> {
+): Promise<{ id: string; updatedAt: Date; totalPrice: number; status: BookingStatus; mailSent: boolean | null }> {
   const head = await editHead(id, ctx, input);
   const seen = new Date(input.updatedAt);
 
@@ -519,14 +519,16 @@ export async function updateLodgingBooking(
       totalPrice: result.totalPrice,
     },
   });
-  if (result.guestVisible) {
-    await mailGuest(id, result.email, result.locale, input.confirm ? "confirmed" : "changed");
-  }
+  // null: nothing the guest would notice changed, so no mail was due.
+  const mailSent = result.guestVisible
+    ? await mailGuest(id, result.email, result.locale, input.confirm ? "confirmed" : "changed")
+    : null;
   return {
     id,
     updatedAt: result.fresh.updatedAt,
     totalPrice: result.totalPrice,
     status: result.fresh.status as BookingStatus,
+    mailSent,
   };
 }
 

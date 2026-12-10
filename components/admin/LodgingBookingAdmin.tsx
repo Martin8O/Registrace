@@ -60,7 +60,10 @@ export default function LodgingBookingAdmin({ booking }: { booking: LodgingBooki
         body: body === undefined ? undefined : JSON.stringify(body),
       })
       if (res.ok) {
-        setToast(ok)
+        // A decision or edit that stands but whose mail to the guest failed says
+        // so, instead of the usual "the guest got an e-mail".
+        const done = (await res.json().catch(() => ({}))) as { data?: { mailSent?: boolean | null } }
+        setToast(done.data?.mailSent === false ? t('booking.done.mailFailed') : ok)
         router.refresh()
         return true
       }
@@ -226,7 +229,7 @@ export default function LodgingBookingAdmin({ booking }: { booking: LodgingBooki
       )}
 
       {editing ? (
-        <BookingEditor booking={booking} busy={busy} send={send} onClose={() => setEditing(false)} />
+        <BookingEditor booking={booking} busy={busy} send={send} errorText={errorText} onClose={() => setEditing(false)} />
       ) : (
         <>
           <section className="section-card">
@@ -356,11 +359,13 @@ function BookingEditor({
   booking,
   busy,
   send,
+  errorText,
   onClose,
 }: {
   booking: LodgingBookingDetail
   busy: boolean
   send: (url: string, method: string, body: unknown, ok: string) => Promise<boolean>
+  errorText: (status: number, data: { error?: string; shortages?: { night: string }[] }) => string
   onClose: () => void
 }) {
   const t = useTranslations('admin.lodging')
@@ -383,10 +388,21 @@ function BookingEditor({
 
   // The new total and any night that would not fit, before saving (S7).
   type Preview = { oldTotal: number; newTotal: number; shortages: { night: string }[] }
-  const [preview, setPreview] = useState<{ key: string; data: Preview | null } | null>(null)
+  // A refused preview carries its sentence instead of a total, so an edit the
+  // server will not take (say, three adults with two adults named) says why
+  // rather than leaving "calculating…" on screen.
+  const [preview, setPreview] = useState<{ key: string; data: Preview | null; refused: string | null } | null>(null)
   const payloadKey = JSON.stringify({ checkIn, checkOut, items, guests })
   const debounced = useDebounce(payloadKey, 400)
   const shownPreview = preview?.key === payloadKey ? preview.data : null
+  // Nothing is asked of the server for a stay that ends before it starts or a
+  // guest still without a name; say so instead of "calculating…".
+  const shownRefusal =
+    !namesOk || checkOut <= checkIn
+      ? t('booking.errors.invalid')
+      : preview?.key === payloadKey
+        ? preview.refused
+        : null
   useEffect(() => {
     if (!namesOk || checkOut <= checkIn) return
     const controller = new AbortController()
@@ -403,9 +419,14 @@ function BookingEditor({
         confirm: !canSave,
       }),
     })
-      .then(async (res) =>
-        setPreview({ key: debounced, data: res.ok ? ((await res.json()) as { data: Preview }).data : null }),
-      )
+      .then(async (res) => {
+        if (res.ok) {
+          setPreview({ key: debounced, data: ((await res.json()) as { data: Preview }).data, refused: null })
+        } else {
+          const body = (await res.json().catch(() => ({}))) as { error?: string; shortages?: { night: string }[] }
+          setPreview({ key: debounced, data: null, refused: errorText(res.status, body) })
+        }
+      })
       .catch(() => {})
     return () => controller.abort()
   }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -556,13 +577,18 @@ function BookingEditor({
           <textarea id="le-note" rows={2} className="bdc-input" value={adminNote} onChange={(e) => setAdminNote(e.target.value)} />
         </div>
       </div>
-      <p aria-live="polite" className="text-sm font-medium text-neutral-800">
-        {!shownPreview
+      <p aria-live="polite" className={`text-sm font-medium ${shownRefusal ? 'text-danger-700' : 'text-neutral-800'}`}>
+        {shownRefusal
+          ? shownRefusal
+          : !shownPreview
           ? t('booking.edit.checking')
           : shownPreview.newTotal !== shownPreview.oldTotal
             ? t('booking.edit.newTotal', { old: fmt(shownPreview.oldTotal), new: fmt(shownPreview.newTotal) })
             : t('booking.edit.sameTotal', { total: fmt(shownPreview.oldTotal) })}
       </p>
+      {shownPreview && booking.paid && shownPreview.newTotal !== shownPreview.oldTotal && (
+        <p className="text-sm text-danger-700">{t('booking.errors.paidTotal')}</p>
+      )}
       {shownPreview && shownPreview.shortages.length > 0 && (
         <p className="text-sm text-danger-700">
           {t('booking.edit.short', {

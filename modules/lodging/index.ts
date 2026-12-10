@@ -702,7 +702,7 @@ export async function decideLodgingBooking(
   input: LodgingDecisionInput,
   ctx: AdminContext,
   clock: Clock = systemClock,
-): Promise<{ id: string; status: BookingStatus; updatedAt: Date }> {
+): Promise<{ id: string; status: BookingStatus; updatedAt: Date; mailSent: boolean }> {
   const rule = ACTION_RULES[input.action];
   const head = await prisma.lodgingBooking.findFirst({
     where: { id, deletedAt: null },
@@ -801,6 +801,9 @@ export async function decideLodgingBooking(
 
   const lang: Lang = before.locale === "en" ? "en" : "cs";
   const summary = await loadSummaryForMail(id, lang);
+  // Whether the guest was actually told: the decision stands either way, but the
+  // admin must not read "the guest got an e-mail" when the mail never left.
+  let mailSent = false;
   if (summary) {
     const r = await sendLodgingMail(
       before.email,
@@ -808,6 +811,7 @@ export async function decideLodgingBooking(
         reason: after.rejectReason,
       }),
     );
+    mailSent = r.sent;
     if (!r.sent)
       console.error(`[lodging] ${rule.mail} mail failed for ${id}: ${r.error}`);
   }
@@ -815,6 +819,7 @@ export async function decideLodgingBooking(
     id,
     status: after.status as BookingStatus,
     updatedAt: after.updatedAt,
+    mailSent,
   };
 }
 
