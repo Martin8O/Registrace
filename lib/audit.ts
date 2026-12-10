@@ -31,7 +31,12 @@ export type AuditAction =
   | "user.invite"
   | "user.update"
   | "user.remove"
-  | "user.password_reset";
+  | "user.password_reset"
+  | "lodging.verify"
+  | "lodging.expire"
+  | "lodging.confirm"
+  | "lodging.reject"
+  | "lodging.cancel";
 
 export type AuditParams = {
   userId: string | null; // actor (= Supabase auth uuid / User.id); null only for system writes

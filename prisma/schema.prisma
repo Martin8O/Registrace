@@ -100,6 +100,9 @@ model User {
   centers       UserCenter[]
   createdEvents Event[]
 
+  lodgingDecisions LodgingBooking[]
+  lodgingOptOuts   LodgingNotifyOptOut[]
+
   @@index([email])
 }
 
@@ -125,6 +128,12 @@ model Center {
   registrations Registration[]
   admins        UserCenter[]
   events        Event[]
+
+  lodging         CenterLodging?
+  lodgingTypes    LodgingUnitType[]
+  lodgingClosures LodgingClosure[]
+  lodgingBookings LodgingBooking[]
+  lodgingOptOuts  LodgingNotifyOptOut[]
 }
 
 model Event {
@@ -447,4 +456,213 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ─── Year-round accommodation booking ("lodging", M65) ──────────────────────
+// Accommodation only, booked per centre outside any event. Deliberately NOT an
+// Event: an event is a fixed run of days with meals, programme and a lifecycle
+// that closes it; this offer runs all year. Rules that hold it together live in
+// modules/lodging (engine.ts = pure capacity/price/window rules).
+
+// How a type is sold. PER_BED: single beds (a dormitory), each guest takes one.
+// WHOLE_UNIT: a room or cabin booked whole, however many sleep in it.
+enum LodgingSellMode {
+  PER_BED
+  WHOLE_UNIT
+}
+
+// UNVERIFIED: submitted, the guest has not clicked the e-mail link — holds
+// NOTHING and no admin is told. PENDING: link clicked, capacity held until
+// holdExpiresAt. A PENDING past holdExpiresAt no longer holds anything even
+// before the daily job stores EXPIRED (derived on read).
+enum LodgingBookingStatus {
+  UNVERIFIED
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+// A separate axis from the booking status: confirmed is not paid. Online payment,
+// when it comes, adds a payment record whose success sets PAID.
+enum LodgingPaymentStatus {
+  UNPAID
+  PAID
+}
+
+// One per centre that has ever switched lodging on. Besides the settings it is
+// the row every occupancy-changing write locks (SELECT … FOR UPDATE) first.
+model CenterLodging {
+  centerId  String   @id
+  enabled   Boolean  @default(false)
+  maxNights Int      @default(14)
+  info_cs   String?
+  info_en   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  center Center @relation(fields: [centerId], references: [id])
+}
+
+model LodgingUnitType {
+  id             String          @id @default(cuid())
+  centerId       String
+  name_cs        String
+  name_en        String
+  description_cs String?
+  description_en String?
+  sellMode       LodgingSellMode
+  // PER_BED: number of beds. WHOLE_UNIT: number of identical rooms/cabins.
+  quantity       Int
+  // WHOLE_UNIT only: how many people one unit sleeps. Null for PER_BED.
+  maxPersons     Int?
+  // PER_BED only: CZK per adult per night. WHOLE_UNIT prices adults through
+  // occupancyPrices instead. Null for WHOLE_UNIT.
+  priceAdult     Int?
+  // Both modes: CZK per child per night (PER_BED: the child's bed; WHOLE_UNIT:
+  // added on top of the adults' occupancy price).
+  priceChild     Int
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  center          Center                  @relation(fields: [centerId], references: [id])
+  occupancyPrices LodgingOccupancyPrice[]
+  closures        LodgingClosure[]
+  bookingItems    LodgingBookingItem[]
+
+  @@index([centerId])
+}
+
+// WHOLE_UNIT: the price per night of one unit holding exactly `adults` adults
+// (1..maxPersons). Children are added at the type's priceChild each.
+model LodgingOccupancyPrice {
+  id            String @id @default(cuid())
+  unitTypeId    String
+  adults        Int
+  pricePerNight Int
+
+  unitType LodgingUnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([unitTypeId, adults])
+}
+
+// A period the centre does not sell (its own event, repairs). Nights are
+// half-open [fromNight, toNight), the same convention as a booking's
+// [checkIn, checkOut). unitTypeId null = the whole centre (quantity null);
+// quantity null = all of that type, n = n beds/units out. Deleting a type
+// deletes its closures: SET NULL would turn "2 beds out" into "centre closed".
+model LodgingClosure {
+  id         String    @id @default(cuid())
+  centerId   String
+  unitTypeId String?
+  fromNight  DateTime  @db.Date
+  toNight    DateTime  @db.Date
+  quantity   Int?
+  note       String?
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  center   Center           @relation(fields: [centerId], references: [id])
+  unitType LodgingUnitType? @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  @@index([centerId, fromNight])
+}
+
+model LodgingBooking {
+  id                 String               @id @default(cuid())
+  centerId           String
+  // Digits only ("9" + YY + 6-digit per-year sequence) so it can later serve
+  // as a bank-transfer reference.
+  bookingNumber      String               @unique
+  checkIn            DateTime             @db.Date // first night
+  checkOut           DateTime             @db.Date // departure day (exclusive)
+  email              String
+  phone              String?
+  guestNote          String?
+  adminNote          String?
+  locale             String               @default("cs")
+  status             LodgingBookingStatus @default(UNVERIFIED)
+  // E-mail link: only the SHA-256 of the token is stored.
+  verifyTokenHash    String?              @unique
+  verifyExpiresAt    DateTime?
+  verifiedAt         DateTime?
+  holdExpiresAt      DateTime?
+  decidedAt          DateTime?
+  decidedById        String?              @db.Uuid
+  rejectReason       String?
+  totalPrice         Int
+  paymentStatus      LodgingPaymentStatus @default(UNPAID)
+  paymentMethod      PaymentMethod?
+  paidAt             DateTime?
+  // When the guest was told the request lapsed (daily job). Null + EXPIRED =
+  // the notice failed and can be resent.
+  expiryNoticeSentAt DateTime?
+  idempotencyKey     String?              @unique
+  ipAddress          String?
+  gdprConsent        Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  deletedAt          DateTime?
+
+  center    Center               @relation(fields: [centerId], references: [id])
+  decidedBy User?                @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  items     LodgingBookingItem[]
+  guests    LodgingGuest[]
+
+  @@index([centerId, checkIn])
+  @@index([status, holdExpiresAt])
+  @@index([email])
+}
+
+// What a booking holds. WHOLE_UNIT: one row per unit. PER_BED: one row per
+// type; every person in it takes a bed. Prices are snapshots of the rates used.
+model LodgingBookingItem {
+  id            String @id @default(cuid())
+  bookingId     String
+  unitTypeId    String
+  adults        Int
+  children      Int
+  pricePerNight Int
+  totalPrice    Int
+
+  booking  LodgingBooking  @relation(fields: [bookingId], references: [id])
+  unitType LodgingUnitType @relation(fields: [unitTypeId], references: [id])
+
+  @@index([bookingId])
+  @@index([unitTypeId])
+}
+
+model LodgingGuest {
+  id          String      @id @default(cuid())
+  bookingId   String
+  fullName    String
+  ageCategory AgeCategory
+  sortOrder   Int         @default(0)
+  deletedAt   DateTime?
+
+  booking LodgingBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+// Every ADMIN of a centre gets its new-request e-mails unless he opted out
+// here. Resolved at send time against the current UserCenter rows.
+model LodgingNotifyOptOut {
+  centerId String
+  userId   String @db.Uuid
+
+  center Center @relation(fields: [centerId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([centerId, userId])
+}
+
+// Per-year sequence behind bookingNumber. Incremented inside the submit's
+// transaction, so a rollback releases the number.
+model LodgingCounter {
+  year Int @id
+  seq  Int @default(0)
 }

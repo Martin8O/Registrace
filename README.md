@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-755%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-821%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -273,7 +273,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 755 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 821 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -711,7 +711,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **755 Vitest tests** across 48 files, with **no database required**:
+`npm test` runs **821 Vitest tests** across 50 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -885,6 +885,20 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
+- **Year-round accommodation** (25 + 41) — the pure rules of booking a centre's beds, rooms and
+  cabins outside any event: calendar dates carried as plain days and the Prague date around
+  midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
+  of the next from July), the stay limits, beds priced per adult and per child, a whole unit
+  priced by its number of adults plus the child rate, a price gap refused rather than priced as
+  free, children never booked alone, closures and holds counted per night, and the last bed
+  fitting exactly once. Plus the
+  services against a mocked database: a request holds nothing until the e-mail link is
+  confirmed, only the hash of that link's token is stored, every input of a capacity decision is
+  read after the centre lock — the clock included, so a wait on the lock cannot keep a lapsed
+  hold alive — a lapsed hold frees its place at that instant, a request whose link was never
+  clicked can never be confirmed, two admins (or an admin and the daily job) cannot both decide,
+  one failing row never stops the daily job, a committed decision is never reported as failed
+  because of its e-mail, and new-request mail never goes to nobody.
 - **Export & auth** (24 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet

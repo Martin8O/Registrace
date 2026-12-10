@@ -59,3 +59,17 @@ export function formatPragueDateTimeLocal(date: Date): string {
   if (hour === "24") hour = "00";
   return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
 }
+
+// The Europe/Prague calendar date ("YYYY-MM-DD") at an instant. A day that
+// starts at Prague midnight: at 23:30 Prague (21:30/22:30 UTC) it is already
+// the next day here while UTC still says today.
+export function pragueDate(instant: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
