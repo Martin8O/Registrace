@@ -45,12 +45,9 @@ const CS = {
   number: "Číslo rezervace",
   center: "Centrum",
   stay: "Pobyt",
-  nights: "nocí",
   what: "Ubytování",
   guests: "Hosté",
   total: "Celkem",
-  adults: "dosp.",
-  children: "děti",
   info: "Informace centra",
   currency: "Kč",
 };
@@ -78,12 +75,9 @@ const T: Record<Lang, Record<keyof typeof CS, string>> = {
     number: "Booking number",
     center: "Centre",
     stay: "Stay",
-    nights: "nights",
     what: "Accommodation",
     guests: "Guests",
     total: "Total",
-    adults: "adults",
-    children: "children",
     info: "Information from the centre",
     currency: "CZK",
   },
@@ -99,6 +93,12 @@ const C = {
   line: "#E2DBD2",
   font: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
 };
+
+// "1 noc / 2 noci / 5 nocí": Czech picks the noun by the number (1, 2–4, else).
+function count(lang: Lang, n: number, cs: [string, string, string], en: [string, string]): string {
+  if (lang === "en") return `${n} ${n === 1 ? en[0] : en[1]}`;
+  return `${n} ${n === 1 ? cs[0] : n >= 2 && n <= 4 ? cs[1] : cs[2]}`;
+}
 
 export function esc(value: string): string {
   return value
@@ -138,7 +138,10 @@ function summaryHtml(s: LodgingEmailSummary, lang: Lang): string {
     `<td style="padding:6px 0;color:${C.text};font-size:14px;vertical-align:top;">${value}</td></tr>`;
   const items = s.items
     .map((i) => {
-      const who = [i.adults ? `${i.adults} ${t.adults}` : "", i.children ? `${i.children} ${t.children}` : ""]
+      const who = [
+        i.adults ? count(lang, i.adults, ["dospělý", "dospělí", "dospělých"], ["adult", "adults"]) : "",
+        i.children ? count(lang, i.children, ["dítě", "děti", "dětí"], ["child", "children"]) : "",
+      ]
         .filter(Boolean)
         .join(", ");
       return `${esc(i.name)} (${who}) – ${money(i.totalPrice, lang)}`;
@@ -147,7 +150,7 @@ function summaryHtml(s: LodgingEmailSummary, lang: Lang): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border-top:1px solid ${C.line};">
     ${row(t.number, `<strong>${esc(s.bookingNumber)}</strong>`)}
     ${row(t.center, esc(s.centerName))}
-    ${row(t.stay, `${formatDay(s.checkIn, lang)} – ${formatDay(s.checkOut, lang)} (${s.nights} ${t.nights})`)}
+    ${row(t.stay, `${formatDay(s.checkIn, lang)} – ${formatDay(s.checkOut, lang)} (${count(lang, s.nights, ["noc", "noci", "nocí"], ["night", "nights"])})`)}
     ${row(t.what, items)}
     ${row(t.guests, s.guests.map(esc).join(", "))}
     ${row(t.total, `<strong>${money(s.totalPrice, lang)}</strong>`)}
@@ -224,7 +227,9 @@ export function buildAdminDigestMail(
         `${p.guests} os., propadne ${esc(formatInstant(p.holdUntil, "cs"))}</li>`,
     )
     .join("");
-  let body = para(`Centrum <strong>${esc(centerName)}</strong> má ${pending.length} nevyřízených žádostí:`);
+  const n = pending.length;
+  const noun = n === 1 ? "nevyřízenou žádost" : n >= 2 && n <= 4 ? "nevyřízené žádosti" : "nevyřízených žádostí";
+  let body = para(`Centrum <strong>${esc(centerName)}</strong> má ${n} ${noun}:`);
   body += `<ul style="padding-left:20px;font-size:14px;color:${C.text};">${rows}</ul>`;
   if (listUrl) body += para(`<a href="${esc(listUrl)}" style="color:${C.crimson};">Otevřít žádosti</a>`);
   return { subject: `${title} – ${centerName}`, html: page(title, body) };

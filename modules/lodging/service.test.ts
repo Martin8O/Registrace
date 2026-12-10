@@ -615,6 +615,8 @@ describe("runLodgingDailyJob", () => {
     const r = await runLodgingDailyJob(NOW);
     expect(r.digests).toEqual([{ centerId: "c1", pending: 1, sent: true }]);
     expect(h.sendLodgingMail.mock.calls[0]![0]).toEqual(["admin1@example.com"]);
+    // Czech counts its nouns: one request is "1 nevyřízenou žádost", not "1 … žádostí".
+    expect(h.sendLodgingMail.mock.calls[0]![1].html).toContain("má 1 nevyřízenou žádost:");
   });
 });
 

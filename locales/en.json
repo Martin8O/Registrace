@@ -836,7 +836,8 @@
           "quantity": "Capacity",
           "prices": "Prices per night",
           "actions": "Actions"
-        }
+        },
+        "incomplete": "You can save once both names, the number and every price are filled in."
       },
       "closures": {
         "title": "Closed periods",

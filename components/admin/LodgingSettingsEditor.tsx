@@ -410,6 +410,9 @@ export default function LodgingSettingsEditor({ view }: { view: LodgingSettingsV
             )}
             <p className="text-sm text-neutral-500">{t('types.childHint')}</p>
 
+            {!typeFormComplete(typeForm) && (
+              <p className="text-sm text-neutral-600">{t('types.incomplete')}</p>
+            )}
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"

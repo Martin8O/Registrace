@@ -836,7 +836,8 @@
           "quantity": "Kapacita",
           "prices": "Ceny za noc",
           "actions": "Akce"
-        }
+        },
+        "incomplete": "Uložit půjde, až vyplníte oba názvy, počet a všechny ceny."
       },
       "closures": {
         "title": "Zavřená období",

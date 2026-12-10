@@ -211,6 +211,10 @@ describe("the full edit", () => {
     expect(h.prisma.lodgingBooking.updateMany.mock.calls[0]![0].data).toMatchObject({ status: "CONFIRMED", decidedAt: NOW });
     expect(h.sendLodgingMail.mock.calls[0]![1].subject).toContain("potvrzeno");
     expect(r.mailSent).toBe(true);
+    // Czech counts its nouns: two nights are "2 noci", one adult "1 dospělý".
+    const html: string = h.sendLodgingMail.mock.calls[0]![1].html;
+    expect(html).toContain("(2 noci)");
+    expect(html).toContain("D (1 dospělý)");
   });
 
   it("a type withdrawn since may stay on the booking that has it", async () => {
