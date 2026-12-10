@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 
 const h = vi.hoisted(() => {
   const prisma = {
+    center: { findMany: vi.fn() },
     centerLodging: { findUnique: vi.fn() },
     lodgingUnitType: { findMany: vi.fn() },
     lodgingClosure: { findMany: vi.fn() },
@@ -22,7 +23,14 @@ vi.mock("@/lib/email/lodging", async (orig) => ({
   sendLodgingMail: h.sendLodgingMail,
 }));
 
-import { getPublicAvailability, getPublicLodgingOffer, peekLodgingVerification, quoteLodging, resendLodgingLink } from "./public";
+import {
+  getPublicAvailability,
+  getPublicLodgingOffer,
+  listPublicCentres,
+  peekLodgingVerification,
+  quoteLodging,
+  resendLodgingLink,
+} from "./public";
 import { LodgingInvalidError } from "./index";
 
 const NOW = new Date("2027-03-01T10:00:00Z");
@@ -83,6 +91,41 @@ describe("the public offer", () => {
     expect(await getPublicLodgingOffer("c1", NOW)).toBeNull();
     h.prisma.centerLodging.findUnique.mockResolvedValue(offerRow({}, [gappyCabin]));
     expect(await getPublicLodgingOffer("c1", NOW)).toBeNull();
+  });
+});
+
+describe("the homepage centre picker", () => {
+  const centre = (id: string, enabled: boolean | null, types: unknown[]) => ({
+    id,
+    name_cs: `C-${id}`,
+    name_en: `E-${id}`,
+    lodging: enabled === null ? null : { enabled },
+    lodgingTypes: types,
+  });
+
+  it("asks only for active centres with a visible event or lodging switched on", async () => {
+    h.prisma.center.findMany.mockResolvedValue([]);
+    await listPublicCentres(["e1", "e1"]);
+    const where = h.prisma.center.findMany.mock.calls[0]![0].where;
+    expect(where.isActive).toBe(true);
+    expect(where.OR).toEqual([{ id: { in: ["e1"] } }, { lodging: { is: { enabled: true } } }]);
+  });
+
+  it("marks lodging only where a guest could book, and drops a centre with nothing to offer", async () => {
+    h.prisma.center.findMany.mockResolvedValue([
+      centre("both", true, [dorm]),
+      centre("eventsOnly", null, []),
+      centre("off", false, [dorm]), // switched off for now, fully priced
+      centre("pricing", true, [gappyCabin]), // switched on, no type complete (defensive)
+      centre("lodgingOnly", true, [gappyCabin, dorm]),
+    ]);
+    const list = await listPublicCentres(["both", "eventsOnly", "off"]);
+    expect(list.map((c) => [c.id, c.lodging, c.events])).toEqual([
+      ["both", true, true],
+      ["eventsOnly", false, true],
+      ["off", false, true],
+      ["lodgingOnly", true, false],
+    ]);
   });
 });
 

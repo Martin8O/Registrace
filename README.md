@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-904%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-906%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -80,6 +80,11 @@ bilingual flow:
    transfer**, resend confirmations, and export a per-event XLSX for the kitchen,
    accommodation and **settlement** — always scoped to the centres they manage. A built-in
    help page and "?" hints beside the harder fields explain how everything works.
+4. A centre may also offer **accommodation any time of the year** — dormitory beds, whole rooms
+   and whole cabins, outside any event. A guest picks the dates in a calendar of free places,
+   confirms the request on the page an e-mail link opens (only then is the place held, for 24
+   hours), and the
+   centre's admins confirm, change or reject it; the guest is e-mailed the outcome.
 
 It is **live in production at [registrace.online](https://registrace.online)** on Vercel +
 Supabase, and has been through a full internal build (B1–B8), a production-hardening pass
@@ -163,8 +168,8 @@ single source of orientation for anyone joining the project.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/admin-help.png" width="80%" alt="Admin help page (Czech): the event-lock rule first, then eight task recipes with a table of contents" /><br/>
-  <em>Built-in admin help (Czech only) — the one rule that matters most, then eight task recipes; the "?" hints on the admin screens link straight into them.</em>
+  <img src="docs/screenshots/admin-help.png" width="80%" alt="Admin help page (Czech): the event-lock rule first, then nine task recipes with a table of contents" /><br/>
+  <em>Built-in admin help (Czech only) — the one rule that matters most, then nine task recipes; the "?" hints on the admin screens link straight into them.</em>
 </p>
 
 ---
@@ -201,6 +206,12 @@ single source of orientation for anyone joining the project.
   email whose meal summary is grouped **by day** and collapsed twice — meals of one day with the
   same eaters share a line, and a meal nobody missed reads "everyone (N)" rather than ten
   repeated names, so a ten-person booking of 132 meals fits in seven lines.
+- **Centres and year-round accommodation** — a picker on the homepage leads to each centre's own
+  page: its current events and, where the centre offers it, accommodation any time of the year.
+  A month calendar shows the free places per type, the price is quoted live (adults and children
+  per night; a whole room or cabin priced by its number of adults plus a child surcharge), and
+  the request is held only once the guest opens the link in the e-mail and confirms it there —
+  so nobody can block a centre's beds with made-up addresses. Pay on site; the centre confirms.
 - **Privacy-first** — in-app GDPR consent, server-validated honeypot, idempotent submit. No
   cookie banner, because nothing here needs consent: the only cookies are the strictly necessary
   ones (the admin session and the chosen locale), there is no ad tech or cross-site tracking,
@@ -251,9 +262,18 @@ single source of orientation for anyone joining the project.
   (details and the important caveat under [Security & privacy](#security--privacy)).
 - **Audit log** — a forensic trail of admin actions (actor — or *system* for the daily job —
   action, entity, IP, time, and a before/after diff).
-- **Built-in help** — a help page with eight task recipes (before the first event, creating an
+- **Year-round accommodation** — per centre, opt-in: the admin defines the types (beds sold
+  one by one, or whole rooms / cabins with a price per number of adults), closes periods such as
+  the centre's own events, and sees the occupancy four weeks at a time. Each admin switches the
+  request e-mails on or off for himself (a super-admin for anyone), and they never go to nobody:
+  if everyone opts out, every admin of the centre gets them, and a centre with no admin sends
+  them to the super-admins. Requests wait in a list: confirm, edit (re-priced, with the new
+  total shown first), reject, cancel, mark paid; an unanswered request lapses after 24 hours and
+  the guest is told. Admins are e-mailed about each new request at once, and every morning while
+  anything waits. Per-centre XLSX export of the stays and guests.
+- **Built-in help** — a help page with nine task recipes (before the first event, creating an
   event, prices, meals and the deadline, kitchen help and door PINs, changing a registration,
-  payments and the settlement, lists and export) and "?" hints beside the fourteen fields whose
+  payments and the settlement, lists and export, year-round accommodation) and "?" hints beside the fourteen fields whose
   meaning is not obvious, most of them linking to their recipe. Czech only, by decision: the
   admins are Czech centres, and one well-kept language beats two drifting ones.
 
@@ -273,7 +293,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 904 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 906 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -410,9 +430,40 @@ none at all. Because the tier is real at every age, the admin registration detai
 confirmation email and the export all print **both** tiers for **every** participant, children
 included.
 
+### Year-round accommodation
+
+Accommodation outside events is its own module (`modules/lodging`), not a kind of event: an
+event is a dated programme with a per-person price list, while a lodging booking is nights in
+counted units. Its pure rules live in `modules/lodging/engine.ts` (dates, the booking window,
+pricing, per-night occupancy), the database work in the services beside it.
+
+```
+guest submits  ──►  UNVERIFIED (holds nothing) ──► e-mail with a one-time link (24 h)
+                                                      │  the page only shows the request;
+                                                      ▼  the guest's click (POST) holds it
+                    PENDING, place held 24 h  ──► admins e-mailed now + every morning
+                          │            │
+              confirm / edit           no answer in 24 h
+                          ▼            ▼
+                    CONFIRMED       EXPIRED (place free at once; guest e-mailed by the daily job)
+                    (or REJECTED / CANCELLED — guest e-mailed each time)
+```
+
+- **Whether a booking holds its place is derived on read**: confirmed, or waiting with its hold
+  still in the future. The daily job (`/api/cron/lodging`) only writes the status to match and
+  sends the e-mails, so a missed run never keeps a place blocked.
+- **Every write that can take a place locks the centre's lodging row first** and reads its
+  inputs — the clock included — after the lock, so two guests clicking for the last bed at once
+  get exactly one booking.
+- Prices are stored with the booking when the guest submits it; an admin edit re-prices only
+  when the dates or the accommodation change, and never moves the total of a paid booking.
+- Payment is on site for now. Whether a booking is paid is its own column, apart from its
+  status, and the booking number is numeric — so online payment can be added later beside it
+  without changing what exists.
+
 ### Data model
 
-13 Prisma models, 12 enums, 15 applied migrations. The source of truth is
+22 Prisma models, 15 enums, 17 applied migrations. The source of truth is
 [`prisma/schema.prisma`](prisma/schema.prisma).
 
 <details>
@@ -432,13 +483,24 @@ included.
 | **Participant** | One person: `ageCategory`, two independent tiers — `pricingType` (stay/accommodation) and `mealPricingType` (meals) — `mealType` (diet), computed prices. |
 | **ParticipantMeal** | `Participant ↔ EventMeal` join with the charged price. |
 | **ParticipantMealHelp** | A kitchen-help offer: `Participant ↔ EventMeal` with `kind` — help prepare or cook. Never priced. |
+| **CenterLodging** | A centre's accommodation switch: `enabled`, `maxNights` (default 14, 1–60), bilingual guest info. |
+| **LodgingUnitType** | A kind of accommodation: `sellMode` (per bed / whole unit), `quantity`, `maxPersons`, the adult and child price per night, `isActive`. |
+| **LodgingOccupancyPrice** | A whole unit's price per night by its number of adults. |
+| **LodgingClosure** | Nights not let — the whole centre, a whole type or part of one — e.g. the centre's own events. Soft-deleted. |
+| **LodgingBooking** | A request: numeric `bookingNumber`, nights, contact, `status`, the hashed e-mail link, the hold's end, who decided, `totalPrice`, and `paymentStatus` / `paymentMethod` apart from the status. |
+| **LodgingBookingItem** | One bed group or unit in a booking: type, adults, children, price. |
+| **LodgingGuest** | A guest's name and age category. |
+| **LodgingNotifyOptOut** | An admin who switched the request e-mails off for a centre. |
+| **LodgingCounter** | The per-year sequence behind booking numbers. |
 | **AuditLog** | Append-only trail: `userId` plus the author's `actorEmail` (kept when an admin is removed), `action`, `entityType`, `entityId`, `oldData`/`newData`, `ip`. |
 
 **Enums:** `AgeCategory` · `PricingType` (standard / supported / surplus) · `ArrivalTime` ·
 `EarlyDeparture` · `EventStatus` (draft / published / closed / archived) · `MealType`
 (breakfast / lunch / dinner) · `MealCategory` (meat / vegetarian) · `RegistrationStatus`
 (registered / cancelled / paid) · `UserRole` (super_admin / admin) · `MealDeadlineMode` (single /
-per day / relative) · `MealHelpKind` (prep / cook) · `PaymentMethod` (cash / card).
+per day / relative) · `MealHelpKind` (prep / cook) · `PaymentMethod` (cash / card) ·
+`LodgingSellMode` (per bed / whole unit) · `LodgingBookingStatus` (unverified / pending /
+confirmed / rejected / cancelled / expired) · `LodgingPaymentStatus` (unpaid / paid).
 
 </details>
 
@@ -451,6 +513,9 @@ per day / relative) · `MealHelpKind` (prep / cook) · `PaymentMethod` (cash / c
 - `GET  /api/events` · `GET /api/events/[id]` — 60/min per IP
 - `POST /api/registration/calculate-price` — 60/min per IP
 - `POST /api/registration/submit` — 10/hour per IP
+- Accommodation — `POST /api/lodging/submit` (10/hour per IP), `POST /api/lodging/quote`
+  (300/hour), `POST /api/lodging/verify` (the button on the e-mail link's page, 30/hour),
+  `POST /api/lodging/resend` (5/hour), `GET /api/lodging/[centerId]/availability` (300/hour)
 
 **Admin** (edge: session + rate-limit + CSRF; handler: role/ownership)
 - Events — `GET`/`POST /api/admin/events`, `GET`/`PUT /api/admin/events/[id]`,
@@ -463,12 +528,17 @@ per day / relative) · `MealHelpKind` (prep / cook) · `PaymentMethod` (cash / c
 - Admins — `GET`/`POST /api/admin/users`, `PUT`/`DELETE /api/admin/users/[id]`,
   `POST /api/admin/users/[id]/reset-password`
 - Audit — `GET /api/admin/audit-log`
+- Accommodation — set-up: `PUT /api/admin/lodging/centres/[centerId]` (settings),
+  `POST …/types`, `POST …/closures`, `PUT …/notify`; `PUT`/`PATCH /api/admin/lodging/types/[typeId]`
+  (edit a type, take it out of / back into the offer); `DELETE /api/admin/lodging/closures/[closureId]`
+  (reopen). Requests: `PUT /api/admin/lodging/bookings/[id]` (edit), `POST …/decision`,
+  `POST …/preview`, `POST …/resend`, `PUT …/payment`; `POST /api/admin/lodging/export`
 
 **Auth** — `GET /api/auth/me` (60/min per IP; login/logout go through the Supabase browser
 client, not a route handler).
 
-**Scheduled** (Vercel Cron, not matched by `proxy.ts`) — `GET /api/cron/event-lifecycle`, daily
-(`vercel.json`). Requires `Authorization: Bearer $CRON_SECRET` — the header Vercel adds itself —
+**Scheduled** (Vercel Cron, not matched by `proxy.ts`) — `GET /api/cron/event-lifecycle` and
+`GET /api/cron/lodging` (lapsed requests, the admins' morning reminder), daily (`vercel.json`). Requires `Authorization: Bearer $CRON_SECRET` — the header Vercel adds itself —
 and **fails closed** with 503 when the secret is unset. The bearer is checked first and only
 failed attempts are rate-limited (10/min per IP), so the real run can never be throttled;
 `?dryRun=1` reports what would change without writing.
@@ -502,7 +572,7 @@ Validation errors return a canonical `400 { error, details }` (Zod issues) via t
 - **No browser-direct data access** — the Supabase anon key is used for **Auth only**; the JS
   client never reads or writes tables. Every data access goes through Prisma on the server,
   which connects directly and bypasses RLS by design.
-- **RLS** — enabled **deny-all** on all 14 public tables (the 13 models + `_prisma_migrations`):
+- **RLS** — enabled **deny-all** on all 23 public tables (the 22 models + `_prisma_migrations`):
   row security is on and **zero policies** are defined, so nothing is reachable through the
   anon key. This is a **backstop**, not the access control — the real authorization is the
   role/ownership gate in the handlers and services. It lives **in the migrations**
@@ -554,7 +624,7 @@ Validation errors return a canonical `400 { error, details }` (Zod issues) via t
 - Routing and UI copy use **next-intl 4**; locales are `cs` (default) and `en`, prefixed in
   the URL (`/cs/...`, `/en/...`) and handled in `proxy.ts`.
 - **UI strings** live in [`locales/cs.json`](locales/cs.json) / [`locales/en.json`](locales/en.json);
-  keys are namespaced (`form`, `home`, `event`, `badge`, `admin`, …).
+  keys are namespaced (`form`, `home`, `event`, `badge`, `lodging`, `admin`, …).
 - **Event content** is bilingual in the database (`title_cs` / `title_en`, etc.) — not in the
   locale files — so admins author both languages per event.
 - The confirmation **email** renders in the visitor's original locale (persisted on the
@@ -640,7 +710,7 @@ noted.
 | `RESEND_API_KEY` | Resend API key for confirmation emails. |
 | `NEXT_PUBLIC_APP_URL` | The app's own origin — used for invite/reset links, the admin CSRF check **and** `metadataBase` (every absolute URL in a link preview). A wrong value silently 403s every admin write. |
 | `EMAIL_FROM` | Verified sender, e.g. `BDC Registrace <noreply@send.registrace.online>`. |
-| `CRON_SECRET` | Bearer token Vercel sends with the daily `/api/cron/event-lifecycle` call (Vercel adds the header itself once the variable exists on the project). Any random string of 32+ chars. Unset → the endpoint refuses to run (503) and event statuses stay manual. |
+| `CRON_SECRET` | Bearer token Vercel sends with the daily `/api/cron/event-lifecycle` and `/api/cron/lodging` calls (Vercel adds the header itself once the variable exists on the project). Any random string of 32+ chars. Unset → both endpoints refuse to run (503): event statuses stay manual, and lapsed accommodation requests are neither marked nor e-mailed, nor do admins get the morning reminder (the places themselves are freed regardless). |
 | `OWNER_USER_IDS` | Comma-separated Supabase Auth **user UUIDs** allowed to manage super-admins (preferred, immutable). Find them in Supabase → Authentication → Users. |
 | `OWNER_EMAILS` | Legacy fallback — verified emails allowed to manage super-admins. Both owner lists empty → nobody can manage super-admins. |
 | `HELP_CONTACT_EMAIL` | *Optional.* The address the admin help page offers for questions it does not answer. Server-only; unset → that line is left out. |
@@ -675,13 +745,15 @@ Database utilities: `npx prisma migrate deploy` (apply migrations), `npx prisma 
 
 ```
 app/
-  [locale]/(public)/           public pages (home, event detail + registration form)
+  [locale]/(public)/           public pages (home, event detail + registration form,
+                               centre page + accommodation booking, the e-mail link's page)
   [locale]/admin/(panel)/      admin panel — dashboard, events, registrations,
-                               centres (/admin/centers), admins (/admin/users), logs, help, profile
+                               accommodation (/admin/lodging), centres (/admin/centers),
+                               admins (/admin/users), logs, help, profile
   [locale]/admin/login|set-password|auth/confirm   auth entry points
   api/                         route handlers (public + admin) + _lib (guard, http, full-edit refusals)
 components/{public,admin,shared}   UI components
-modules/{events,registrations,pricing,auth,centers,users}   business services (no fat handlers)
+modules/{events,registrations,pricing,auth,centers,users,lodging}   business services (no fat handlers)
 lib/                           infrastructure
   {db,security,email,export,metadata,og,supabase,utils,mock,admin}/   modules
   validation/                  client-safe Zod schemas + the admin password policy
@@ -689,14 +761,14 @@ lib/                           infrastructure
   auth-errors.ts               Supabase auth-error code → next-intl key
 locales/{cs,en}.json           UI translations (+ the Czech-only admin help, in cs.json)
 prisma/
-  schema.prisma · migrations/  data layer (9 applied migrations)
+  schema.prisma · migrations/  data layer (17 applied migrations)
   seed.ts                      the 25 centre rows (no demo data — see Getting started)
   promote-super-admin.ts       one-off super-admin bootstrap
 public/images/                 static assets (BDC logo)
 proxy.ts                       edge middleware (i18n + session + admin hardening + CSP)
 i18n/request.ts                next-intl request config
 next.config.ts                 static security headers
-vercel.json                    function region (dub1) + the daily lifecycle cron
+vercel.json                    function region (dub1) + the two daily crons
 assets/                        font for the link-preview cards (Crimson Pro, OFL)
 prisma.config.ts               Prisma CLI config (reads DIRECT_URL)
 vitest.config.ts               test runner config
@@ -711,7 +783,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **904 Vitest tests** across 56 files, with **no database required**:
+`npm test` runs **906 Vitest tests** across 56 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -886,7 +958,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Year-round accommodation** (25 + 42 + 26 + 7 + 3 + 13 + 24) — the pure rules of booking a centre's beds, rooms and
+- **Year-round accommodation** (25 + 42 + 26 + 7 + 3 + 15 + 24) — the pure rules of booking a centre's beds, rooms and
   cabins outside any event: calendar dates carried as plain days and the Prague date around
   midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
   of the next from July), the stay limits, beds priced per adult and per child, a whole unit
@@ -911,7 +983,8 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   and 2099 — a closure "until 31. 12. 9999" would have been stored and closed nothing. And the
   public side: only active, fully priced types are offered, free places are counts from tomorrow
   on for at most 62 nights, the price quote writes nothing, the page behind the e-mail link shows
-  the request without holding anything (mail scanners open links on their own), a stay that has
+  the request without holding anything (mail scanners open links on their own), the homepage
+  picker lists a centre for its events or for accommodation a guest could actually book, a stay that has
   already begun is never held, and "send the link again" issues a new token only for a request
   still waiting for its click whose link has not expired — and only once the new mail is ready,
   so a failure never kills the link already sent. And the admin's handling: the list holds only requests whose link
@@ -1145,9 +1218,10 @@ read-only. That suite exists because
 - **Domain:** `registrace.online` — apex canonical, `www` → 308 → apex, DNS kept at Wedos.
 - **Email:** Resend sends from the verified subdomain `send.registrace.online`
   (DKIM/SPF/DMARC), isolating sending reputation.
-- **Scheduled job:** `vercel.json` registers a daily cron (`15 2 * * *`, UTC) that calls
-  `GET /api/cron/event-lifecycle`. It needs **`CRON_SECRET`** set on the Vercel project — Vercel
-  then sends it as the bearer itself; without it the endpoint answers 503 every night and event
+- **Scheduled jobs:** `vercel.json` registers two daily crons (UTC): `15 2 * * *` calls
+  `GET /api/cron/event-lifecycle`, `0 6 * * *` calls `GET /api/cron/lodging` (lapsed requests,
+  the admins' morning reminder). Both need **`CRON_SECRET`** set on the Vercel project — Vercel
+  then sends it as the bearer itself; without it both answer 503 every night and event
   statuses stay manual, with the only symptom in the cron log. On the Hobby plan the run lands
   anywhere inside the scheduled hour and delivery is best-effort; the job reconciles rather than
   steps, so a missed or doubled run is harmless. Check a fresh deploy with
@@ -1177,7 +1251,8 @@ app is **deployed and verified in production**. A multi-agent security audit has
 its findings fixed. Since then: two independent price tiers with a per-age meal price list, a
 daily lifecycle job, link previews, a full admin registration editor, the built-in admin help,
 and — for longer courses and on-site settlement — a meal deadline per day, the kitchen-help
-offer, door PINs in the confirmation, cash vs card payments and a regrouped settlement sheet.
+offer, door PINs in the confirmation, cash vs card payments and a regrouped settlement sheet;
+and year-round accommodation booking in the centres that offer it.
 
 **Known parking-lot items** (non-blocking):
 

@@ -62,6 +62,14 @@ export type PublicLodgingOffer = {
   types: PublicLodgingType[];
 };
 
+// A type a guest can book: active (the reads below ask only for those) and
+// fully priced. The type editor cannot save a type without its prices, so the
+// price check is a defence, kept in this one place for both the offer and the
+// homepage picker — they must never disagree about whether a centre has rooms.
+function isBookableType(t: UnitTypeInput): boolean {
+  return priceListGap(t) === null;
+}
+
 // The centre's offer, or null when it offers none: inactive centre, lodging
 // switched off, or no type a guest could actually book.
 export async function getPublicLodgingOffer(centerId: string, now: Date = new Date()): Promise<PublicLodgingOffer | null> {
@@ -89,7 +97,7 @@ export async function getPublicLodgingOffer(centerId: string, now: Date = new Da
   });
   if (!row || !row.enabled || !row.center.isActive) return null;
   const types = row.center.lodgingTypes
-    .filter((t) => priceListGap({ ...t, occupancyPrices: t.occupancyPrices } as UnitTypeInput) === null)
+    .filter(isBookableType)
     .map((t) => ({
       id: t.id,
       name_cs: t.name_cs,
@@ -117,6 +125,43 @@ export async function getPublicLodgingOffer(centerId: string, now: Date = new Da
 // A centre's public identity, or null for an unknown or inactive one.
 export async function getPublicCentre(id: string): Promise<{ id: string; name_cs: string; name_en: string } | null> {
   return prisma.center.findFirst({ where: { id, isActive: true }, select: { id: true, name_cs: true, name_en: true } });
+}
+
+export type PublicCentreEntry = { id: string; name_cs: string; name_en: string; lodging: boolean; events: boolean };
+
+// The homepage's centre picker: every active centre that has something to
+// offer right now — a visible event (the caller passes the centres of the
+// events it already shows) or accommodation a guest could actually book.
+// A centre whose lodging is switched on but has no bookable type is listed only
+// for its events, exactly as its own page then offers no accommodation.
+export async function listPublicCentres(eventCentreIds: readonly string[]): Promise<PublicCentreEntry[]> {
+  const withEvents = new Set(eventCentreIds);
+  const rows = await prisma.center.findMany({
+    where: {
+      isActive: true,
+      OR: [{ id: { in: [...withEvents] } }, { lodging: { is: { enabled: true } } }],
+    },
+    select: {
+      id: true,
+      name_cs: true,
+      name_en: true,
+      lodging: { select: { enabled: true } },
+      lodgingTypes: {
+        where: { isActive: true },
+        include: { occupancyPrices: { select: { adults: true, pricePerNight: true } } },
+      },
+    },
+    orderBy: [{ sortOrder: "asc" }, { name_cs: "asc" }],
+  });
+  return rows
+    .map((c) => ({
+      id: c.id,
+      name_cs: c.name_cs,
+      name_en: c.name_en,
+      lodging: c.lodging?.enabled === true && c.lodgingTypes.some(isBookableType),
+      events: withEvents.has(c.id),
+    }))
+    .filter((c) => c.lodging || c.events);
 }
 
 // The longest stretch one availability read may cover.

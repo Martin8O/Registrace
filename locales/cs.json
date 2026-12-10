@@ -112,7 +112,11 @@
     "heading": "Registrace na akce BDC",
     "subheading": "Klikněte na název akce pro otevření registrace.",
     "homeButton": "Domů",
-    "openRegistration": "Registrovat"
+    "openRegistration": "Registrovat",
+    "centresPick": "Centra a ubytování",
+    "centresHint": "Akce v centru a ubytování kdykoli během roku.",
+    "centreEvents": "akce",
+    "centreLodging": "ubytování"
   },
   "badge": {
     "published": "otevřeno",
@@ -1028,7 +1032,7 @@
   "help": {
     "page": {
       "title": "Nápověda",
-      "lede": "Osm návodů podle toho, co právě potřebuješ udělat. Nic z toho není potřeba číst dopředu. Většina otazníků u polí vede rovnou sem.",
+      "lede": "Devět návodů podle toho, co právě potřebuješ udělat. Nic z toho není potřeba číst dopředu. Většina otazníků u polí vede rovnou sem.",
       "lock": {
         "title": "Nejdůležitější věta: akce se zamyká",
         "p1": "Dokud je akce <b>koncept a nikdo se nepřihlásil</b>, jde na ní změnit úplně všechno. Jakmile ji <b>publikuješ</b>, nebo dorazí první registrace, zamknou se <b>centrum, termín, ceník a strava</b>: počítají se z nich ceny všech, kdo se přihlásí. <b>Dokud se nikdo nepřihlásil, jde to ještě vrátit</b>: přepni akci zpátky na <i>Koncept</i>, ulož a otevři ji znovu. S první registrací se zamkne natrvalo, i kdyby ta registrace byla později zrušená.",
@@ -1046,7 +1050,7 @@
         "open": "zůstane přístupné",
         "locked": "po publikování nebo první registraci"
       },
-      "footer": "Tahle stránka pokrývá běžný provoz akce. Přiřazení center, zakládání správců a audit řeší super-admin. Když něco z toho potřebuješ, napiš mu.",
+      "footer": "Tahle stránka pokrývá běžný provoz akcí a ubytování. Přiřazení center, zakládání správců a audit řeší super-admin. Když něco z toho potřebuješ, napiš mu.",
       "recipes": [
         {
           "id": "zaklady",
@@ -1564,6 +1568,137 @@
             },
             {
               "small": "Export se zapisuje do auditu: kdo a kdy ho stáhl."
+            }
+          ]
+        },
+        {
+          "id": "ubytovani",
+          "title": "Ubytování kdykoli během roku",
+          "blocks": [
+            {
+              "p": "Centrum může na webu nabízet <b>ubytování i mimo akce</b>: postele v dormitory, celé pokoje a celé chatky. Host si na stránce centra vybere termín v kalendáři volných míst, druh ubytování a kdo pojede. Ty pak žádost potvrdíš, upravíš, nebo zamítneš. Všechno je v menu pod <k>Ubytování</k>."
+            },
+            {
+              "h": "Nastavení centra"
+            },
+            {
+              "p": "V <k>Ubytování</k> najdeš dole seznam center. U svého klikni na <k>Nastavit</k>. Tam je:"
+            },
+            {
+              "ul": [
+                "<b>Druhy ubytování</b> (<k>Přidat druh</k>). U každého zvolíš, jak se prodává: <i>Po postelích (dormitory)</i> (počet postelí, cena za dospělého a za dítě na noc), nebo <i>Celý pokoj nebo chatka</i> (kolik jich je, kolik lidí se vejde do jednoho, cena za noc podle počtu dospělých a příplatek za každé dítě).",
+                "<b>Základní nastavení</b>: přepínač <k>Nabízet ubytování na webu</k>, nejvíc nocí v jedné rezervaci (výchozí 14, jde nastavit 1 až 60) a informace pro hosty česky a anglicky, třeba příjezd, klíče nebo domácí řád. Host je uvidí u rezervace i v potvrzení.",
+                "<b>Zavřená období</b>: kdy se nepronajímá nic, nebo jen část.",
+                "<b>Zprávy o nových žádostech</b>: kdo z adminů centra dostává e-maily.",
+                "<b>Obsazenost</b>: přehled na čtyři týdny, kolik je kde volno a co je zavřené."
+              ]
+            },
+            {
+              "callout": "Zapnout nabízení jde, až má centrum <b>aspoň jeden druh ubytování v nabídce</b>. Druh se uloží jen se všemi cenami, takže host vždycky vidí, kolik zaplatí."
+            },
+            {
+              "h": "Ceny"
+            },
+            {
+              "p": "<b>Dítě je do 14 let včetně</b>, od 15 let se platí jako dospělý. Děti nemůžou bydlet samy: v každém pokoji a chatce musí být aspoň jeden dospělý. V jedné rezervaci je nejvýš 10 osob."
+            },
+            {
+              "cards": [
+                {
+                  "title": "Dormitory · 2 noci",
+                  "rows": [
+                    [
+                      "2 dospělí × 300 × 2 noci",
+                      "1 200 Kč"
+                    ],
+                    [
+                      "1 dítě × 150 × 2 noci",
+                      "300 Kč"
+                    ]
+                  ],
+                  "sum": [
+                    "celkem",
+                    "1 500 Kč"
+                  ],
+                  "note": "Po postelích se platí za každou osobu a noc zvlášť."
+                },
+                {
+                  "title": "Chatka pro 4 · 2 noci",
+                  "rows": [
+                    [
+                      "cena pro 2 dospělé 1 200 × 2 noci",
+                      "2 400 Kč"
+                    ],
+                    [
+                      "příplatek 2 děti × 100 × 2 noci",
+                      "400 Kč"
+                    ]
+                  ],
+                  "sum": [
+                    "celkem",
+                    "2 800 Kč"
+                  ],
+                  "note": "Celá chatka se platí podle počtu dospělých v ní, za každé dítě se přičte příplatek."
+                }
+              ]
+            },
+            {
+              "p": "Cena se uloží ve chvíli, kdy host žádost odešle. Když později změníš ceník, uložené rezervace se nezmění. Přepočítá se jen ta, ve které sám změníš termín nebo ubytování."
+            },
+            {
+              "h": "Jak rezervace probíhá"
+            },
+            {
+              "ul": [
+                "Host odešle formulář a přijde mu e-mail s odkazem. Odkaz otevře stránku s jeho žádostí a <b>místo se zablokuje až ve chvíli, kdy tam host klikne na tlačítko Dokončit rezervaci</b>. Žádost, kterou takhle nedokončil, nic neblokuje a ty ji v seznamu neuvidíš. Když host říká, že na odkaz klikl, a ty nic nevidíš, nejspíš tlačítko nezmáčkl.",
+                "Po kliknutí drží místo <b>24 hodin</b>. Adminům centra, kteří mají zprávy zapnuté, hned přijde e-mail o nové žádosti. Dokud nějaká žádost čeká, přijde jim navíc každé ráno připomínka. Když si zprávy vypnou všichni, chodí všem adminům centra, takže se žádost nikdy neztratí.",
+                "Žádost najdeš v <k>Ubytování</k> na záložce <k>Čeká na potvrzení</k>. V detailu ji <k>Potvrdit</k>, <k>Upravit</k>, nebo <k>Zamítnout</k>. K zamítnutí i ke zrušení můžeš připsat zprávu hostovi, přijde mu v e-mailu. Host dostane e-mail s výsledkem.",
+                "Když žádost do 24 hodin nikdo nevyřídí, <b>propadne</b>: místo se uvolní a host dostane e-mail. Propadlou žádost jde ještě potvrdit, pokud je pořád volno, pobyt ještě neskončil a objednané ubytování je pořád v nabídce."
+              ]
+            },
+            {
+              "callout": "Host od začátku ví, že rezervace platí, <b>až když ji centrum potvrdí</b>. Do té doby jen čeká, tak ho nenechávej dlouho."
+            },
+            {
+              "h": "Úpravy, zrušení a platba"
+            },
+            {
+              "ul": [
+                "<k>Upravit</k> mění termín, ubytování, hosty, telefon a poznámku admina. Ještě před uložením uvidíš novou cenu. U čekající i propadlé žádosti je i <k>Uložit a potvrdit</k>, které udělá obojí naráz.",
+                "Když se změní termín, ubytování nebo hosté, dostane host e-mail se změnou. Telefon a poznámka admina se mu neposílají.",
+                "Potvrzenou rezervaci jde <k>Zrušit rezervaci</k>. Místo se uvolní a host dostane e-mail. Host sám rušit nemůže, ozve se centru.",
+                "Platí se na místě. Po zaplacení dej <k>Označit jako zaplaceno</k> a zvol hotově, nebo kartou / převodem. Jde to jen u potvrzené rezervace. Úprava, která by změnila cenu zaplacené rezervace, nejde: nejdřív <k>Zrušit zaplacení</k>.",
+                "<k>Poslat hostovi e-mail znovu</k> pošle poslední zprávu ještě jednou, třeba když se hostovi ztratila."
+              ]
+            },
+            {
+              "h": "Zavřená období a akce v centru"
+            },
+            {
+              "p": "Během akcí centra se ubytování rozděluje přes registraci na akci, ne tady. <b>Na dny akce proto ubytování zavři.</b> V <k>Zavřená období</k> zvol první a poslední noc (včetně) a co zavřít: celé centrum, nebo jeden druh, a u něj všechno, nebo jen několik postelí či pokojů. Na zavřené noci si host nic nezarezervuje."
+            },
+            {
+              "p": "Zavřít nejde tolik, aby nezbylo místo pro rezervace, které už jsou potvrzené nebo čekají. Ty nejdřív vyřeš s hosty."
+            },
+            {
+              "h": "Co nejde"
+            },
+            {
+              "ul": [
+                "Druh, který už někdo rezervoval, nejde přepnout mezi postelemi a celým pokojem. Druh se nemaže, jen <k>Vyřadit z nabídky</k>. To jde, až na něj od dneška nikdo nemá potvrzenou rezervaci ani čekající žádost, a nikdy u posledního druhu centra, které ubytování nabízí. Staré rezervace v záznamech zůstanou.",
+                "Postele ani pokoje nejde ubrat pod to, co je od dneška rezervované.",
+                "Rezervovat jde od zítřka. Do konce června do konce letošního roku, od 1. července až do konce příštího roku.",
+                "Centrum, které má platné rezervace ubytování, nejde vyřadit."
+              ]
+            },
+            {
+              "h": "Export"
+            },
+            {
+              "p": "V <k>Ubytování</k> → <k>Export do Excelu</k> zvol centrum a období. Sešit má dva listy: <i>Rezervace</i> (všechny žádosti, na které host klikl, i se stavem) a <i>Hosté</i> (jména jen u rezervací, které platí nebo drží místo)."
+            },
+            {
+              "small": "Potvrzení, zamítnutí, úpravy, platby i export se zapisují do auditu: kdo a kdy."
             }
           ]
         }

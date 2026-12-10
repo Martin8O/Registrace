@@ -2,12 +2,12 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { getAdminContext } from '@/modules/auth'
 
-// The admin help page: eight task recipes, in Czech only (a product decision —
+// The admin help page: nine task recipes, in Czech only (a product decision —
 // see i18n/request.ts). The texts are the `help.page` messages; this file only
 // lays them out. Each recipe is an ordered list of blocks, and every string in
 // it may carry <b>, <i> and <k> (a UI label, drawn as a key cap).
 //
-// The "?" hints on the admin screens link here by anchor (#zaklady … #seznam).
+// The "?" hints on the admin screens link here by anchor (#zaklady … #ubytovani).
 
 type Step = { title: string; chip: 'open' | 'locked' | 'check' | 'decide'; text: string }
 type Card = { title: string; rows?: [string, string][]; sum?: [string, string]; note?: string }

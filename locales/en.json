@@ -112,7 +112,11 @@
     "heading": "DWB Event Registration",
     "subheading": "Click on the event name to open registration.",
     "homeButton": "Home",
-    "openRegistration": "Register"
+    "openRegistration": "Register",
+    "centresPick": "Centres and accommodation",
+    "centresHint": "A centre's events and accommodation any time of the year.",
+    "centreEvents": "events",
+    "centreLodging": "accommodation"
   },
   "badge": {
     "published": "open",
