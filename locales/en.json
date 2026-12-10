@@ -176,6 +176,7 @@
       "dashboard": "Dashboard",
       "events": "Events",
       "registrations": "Registrations",
+      "lodging": "Accommodation",
       "centers": "Centers",
       "users": "Admins",
       "logs": "Audit logs",
@@ -305,6 +306,17 @@
           "update": "Admin updated",
           "remove": "Admin removed",
           "password_reset": "Admin password reset"
+        },
+        "lodging": {
+          "verify": "Guest confirmed an accommodation booking",
+          "expire": "Accommodation request expired",
+          "confirm": "Accommodation confirmed",
+          "reject": "Accommodation rejected",
+          "cancel": "Accommodation cancelled",
+          "settings": "Accommodation settings",
+          "type": "Accommodation type",
+          "closure": "Accommodation closed period",
+          "notify": "Accommodation e-mails"
         }
       }
     },
@@ -757,6 +769,116 @@
       "passwordSaved": "Password changed.",
       "passwordFailed": "Could not change the password.",
       "passwordMismatch": "Passwords do not match."
+    },
+    "lodging": {
+      "title": "Accommodation",
+      "intro": "Year-round accommodation in the centre: beds, rooms and cabins people book outside events too.",
+      "noCentres": "You do not manage any centre.",
+      "on": "Offered",
+      "off": "Off",
+      "typeCount": "{count, plural, =0 {no types} one {# type} other {# types}}",
+      "open": "Set up",
+      "back": "Back to accommodation",
+      "settings": {
+        "title": "Basic settings",
+        "enabled": "Offer accommodation on the website",
+        "enabledHint": "Can be switched on once at least one type has all its prices filled in.",
+        "maxNights": "Most nights in one booking",
+        "infoCs": "Information for guests (CZ)",
+        "infoEn": "Information for guests (EN)",
+        "infoHint": "E.g. arrival, keys, house rules. Guests see it when booking and in the confirmation.",
+        "save": "Save settings",
+        "saved": "Settings saved."
+      },
+      "types": {
+        "title": "Types of accommodation",
+        "empty": "No type of accommodation yet.",
+        "add": "Add type",
+        "addTitle": "New type of accommodation",
+        "editTitle": "Edit type of accommodation",
+        "nameCs": "Name (CZ)",
+        "nameEn": "Name (EN)",
+        "descCs": "Description (CZ)",
+        "descEn": "Description (EN)",
+        "mode": "How it is sold",
+        "perBed": "By the bed (dormitory)",
+        "wholeUnit": "Whole room or cabin",
+        "modeLocked": "This type has been booked; how it is sold can no longer change.",
+        "quantityBeds": "Number of beds",
+        "quantityUnits": "Number of rooms / cabins of this type",
+        "maxPersons": "How many people fit in one",
+        "priceAdult": "Price per adult per night (CZK)",
+        "priceChild": "Price per child per night (CZK)",
+        "priceChildUnit": "Surcharge per child per night (CZK)",
+        "occupancyTitle": "Price per night by number of adults (CZK)",
+        "occupancyRow": "{count, plural, one {# adult} other {# adults}}",
+        "childHint": "Child = up to and including 14.",
+        "inactive": "Withdrawn",
+        "deactivate": "Withdraw from the offer",
+        "activate": "Put back on offer",
+        "saved": "Type of accommodation saved.",
+        "summaryBed": "adult {adult} CZK · child {child} CZK",
+        "summaryUnit": "from {from} CZK per night · child +{child} CZK",
+        "beds": "{count, plural, one {# bed} other {# beds}}",
+        "units": "{count} × for {persons, plural, one {# person} other {# people}}",
+        "table": {
+          "name": "Name",
+          "mode": "Sold",
+          "quantity": "Capacity",
+          "prices": "Prices per night",
+          "actions": "Actions"
+        }
+      },
+      "closures": {
+        "title": "Closed periods",
+        "hint": "When nothing (or only part) is let — the centre's own events, repairs.",
+        "empty": "No closed period.",
+        "add": "Close a period",
+        "what": "What to close",
+        "wholeCentre": "Whole centre",
+        "firstNight": "First night",
+        "lastNight": "Last night (inclusive)",
+        "quantity": "How many to close",
+        "quantityAll": "all",
+        "note": "Note (admins only)",
+        "reopen": "Re-open",
+        "saved": "Period closed.",
+        "reopened": "Period re-opened."
+      },
+      "notify": {
+        "title": "New-request e-mails",
+        "hint": "Who is e-mailed when a guest confirms a booking. If everyone switches them off, every admin of the centre gets them.",
+        "receives": "Receives e-mails",
+        "noAdmins": "The centre has no admin — the super-admins get the e-mails.",
+        "saved": "Saved."
+      },
+      "grid": {
+        "title": "Occupancy",
+        "prev": "← Previous 4 weeks",
+        "next": "Next 4 weeks →",
+        "today": "Today",
+        "legendFree": "free",
+        "legendPartly": "partly taken",
+        "legendFull": "full or closed",
+        "cell": "free {free}/{capacity}",
+        "cellClosed": "closed: {closed}",
+        "empty": "Add a type of accommodation first."
+      },
+      "errors": {
+        "generic": "Saving failed. Please try again.",
+        "busy": "Someone else is saving right now. Please try again in a moment.",
+        "validation": "Please check the fields.",
+        "no_bookable_type": "Can be switched on once at least one type on offer has all its prices filled in.",
+        "last_bookable_type": "Switch the accommodation offer off first — this is the last type that can be booked.",
+        "mode_locked": "This type has been booked; how it is sold can no longer change.",
+        "capacity_in_use": "Not possible: bookings on these nights would lose their place: {nights}.",
+        "unit_too_small": "Not possible: a booking already has more people in one unit.",
+        "price_list_incomplete": "Fill in all prices first.",
+        "closure_in_past": "This period lies entirely in the past.",
+        "closure_too_large": "You cannot close more than this type has beds or units.",
+        "type_of_other_centre": "This type belongs to another centre.",
+        "not_an_admin_of_centre": "This person is not an admin of the centre."
+      }
     }
   }
 }

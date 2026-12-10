@@ -61,7 +61,7 @@ type Lang = "cs" | "en";
 
 // A transaction that may wait on the centre lock behind another one: the
 // default 5 s interactive timeout is too tight from the dub1 region (S5).
-const LOCKED_TX = { maxWait: 5_000, timeout: 15_000 } as const;
+export const LOCKED_TX = { maxWait: 5_000, timeout: 15_000 } as const;
 
 // ─── Errors (the route handlers map each to one HTTP status) ────────────────
 
@@ -230,7 +230,7 @@ function shortagesFor(
 
 // The centre lock. It must find exactly one row: FOR UPDATE on a missing row
 // returns nothing and locks nothing, which would silently drop the guarantee.
-async function lockCentre(
+export async function lockCentre(
   tx: Prisma.TransactionClient,
   centerId: string,
 ): Promise<void> {

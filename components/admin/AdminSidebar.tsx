@@ -26,6 +26,7 @@ export default function AdminSidebar({ role }: { role: AdminRole | null }) {
     { key: 'dashboard', href: base, exact: true },
     { key: 'events', href: `${base}/events` },
     { key: 'registrations', href: `${base}/registrations` },
+    { key: 'lodging', href: `${base}/lodging` },
     // SUPER_ADMIN-only sections.
     ...(role === 'SUPER_ADMIN'
       ? [

@@ -8,7 +8,16 @@ import { isPhoneOrEmpty } from "./events";
 // modules/lodging, the only layer that has it loaded.
 
 const ageCategoryValues = ["AGE_0_3", "AGE_4_7", "AGE_8_14", "AGE_15_PLUS"] as const;
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+// A real calendar day between 2000 and 2099. The shape alone let "2027-13-01"
+// (a crash further on) and "9999-12-31" through — the day after the latter is not
+// a four-digit year, so a closure to it would be stored and close nothing.
+const dateString = z
+  .string()
+  .regex(/^20\d{2}-\d{2}-\d{2}$/)
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, "date");
 
 const lodgingItemSchema = z.object({
   unitTypeId: z.string().min(1).max(64),
@@ -55,3 +64,78 @@ export const lodgingDecisionSchema = z.object({
 });
 
 export type LodgingDecisionInput = z.infer<typeof lodgingDecisionSchema>;
+
+// ─── Admin settings (M65c) ───────────────────────────────────────────────────
+
+const money = z.number().int().min(0).max(100_000);
+const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+// A centre's lodging switch and texts. Turning it on is refused in the service
+// while the centre has no active type with a complete price list.
+export const lodgingSettingsSchema = z.object({
+  enabled: z.boolean(),
+  maxNights: z.number().int().min(1).max(60),
+  info_cs: optionalText(2000),
+  info_en: optionalText(2000),
+});
+export type LodgingSettingsInput = z.infer<typeof lodgingSettingsSchema>;
+
+// One type of accommodation. PER_BED: beds sold singly, an adult and a child
+// rate per night. WHOLE_UNIT: rooms/cabins sold whole — maxPersons, a price per
+// number of adults (1..maxPersons, every one required) plus the child rate.
+export const lodgingTypeSchema = z
+  .object({
+    name_cs: z.string().trim().min(1).max(100),
+    name_en: z.string().trim().min(1).max(100),
+    description_cs: optionalText(1000),
+    description_en: optionalText(1000),
+    sellMode: z.enum(["PER_BED", "WHOLE_UNIT"]),
+    quantity: z.number().int().min(1).max(500),
+    maxPersons: z.number().int().min(1).max(20).nullable(),
+    priceAdult: money.nullable(),
+    priceChild: money,
+    occupancyPrices: z.array(z.object({ adults: z.number().int().min(1).max(20), pricePerNight: money })).max(20),
+  })
+  .superRefine((t, ctx) => {
+    if (t.sellMode === "PER_BED") {
+      if (t.priceAdult === null) ctx.addIssue({ code: "custom", message: "adult_price", path: ["priceAdult"] });
+      return;
+    }
+    if (t.maxPersons === null) {
+      ctx.addIssue({ code: "custom", message: "max_persons", path: ["maxPersons"] });
+      return;
+    }
+    for (let a = 1; a <= t.maxPersons; a++) {
+      if (!t.occupancyPrices.some((p) => p.adults === a)) {
+        ctx.addIssue({ code: "custom", message: `occupancy_${a}`, path: ["occupancyPrices"] });
+      }
+    }
+    if (new Set(t.occupancyPrices.map((p) => p.adults)).size !== t.occupancyPrices.length) {
+      ctx.addIssue({ code: "custom", message: "occupancy_duplicate", path: ["occupancyPrices"] });
+    }
+  });
+export type LodgingTypeInput = z.infer<typeof lodgingTypeSchema>;
+
+// A closed period, as the admin enters it: first and LAST night, both inclusive
+// (the service stores it half-open). unitTypeId null = the whole centre.
+export const lodgingClosureSchema = z
+  .object({
+    unitTypeId: z.string().min(1).max(64).nullable(),
+    firstNight: dateString,
+    lastNight: dateString,
+    quantity: z.number().int().min(1).max(500).nullable(),
+    note: optionalText(500),
+  })
+  .refine((c) => c.lastNight >= c.firstNight, { message: "order", path: ["lastNight"] })
+  .refine((c) => c.unitTypeId !== null || c.quantity === null, { message: "quantity_needs_type", path: ["quantity"] });
+export type LodgingClosureInput = z.infer<typeof lodgingClosureSchema>;
+
+// Taking a type out of the offer, or putting it back.
+export const lodgingTypeActiveSchema = z.object({ isActive: z.boolean() });
+
+// Whether one admin of the centre gets its new-request e-mails.
+export const lodgingNotifySchema = z.object({
+  userId: z.string().uuid(),
+  receive: z.boolean(),
+});
+export type LodgingNotifyInput = z.infer<typeof lodgingNotifySchema>;

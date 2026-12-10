@@ -36,7 +36,11 @@ export type AuditAction =
   | "lodging.expire"
   | "lodging.confirm"
   | "lodging.reject"
-  | "lodging.cancel";
+  | "lodging.cancel"
+  | "lodging.settings"
+  | "lodging.type"
+  | "lodging.closure"
+  | "lodging.notify";
 
 export type AuditParams = {
   userId: string | null; // actor (= Supabase auth uuid / User.id); null only for system writes
