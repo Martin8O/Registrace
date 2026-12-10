@@ -43,6 +43,8 @@ export const lodgingSubmitSchema = z
     gdprConsent: z.literal(true),
     idempotencyKey: z.string().uuid(),
     honeypot: z.string().max(200).optional(),
+    // The page's language: the e-mails to the guest follow it.
+    locale: z.enum(["cs", "en"]).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.honeypot !== undefined && data.honeypot !== "") {
@@ -51,6 +53,18 @@ export const lodgingSubmitSchema = z
   });
 
 export type LodgingSubmitInput = z.infer<typeof lodgingSubmitSchema>;
+
+// The price preview: the stay, the items and the guests' ages — no contact data.
+export const lodgingQuoteSchema = z.object({
+  centerId: z.string().min(1).max(64),
+  checkIn: dateString,
+  checkOut: dateString,
+  items: z.array(lodgingItemSchema).min(1).max(10),
+  guests: z.array(z.object({ ageCategory: z.enum(ageCategoryValues) })).min(1).max(10),
+});
+export type LodgingQuoteInput = z.infer<typeof lodgingQuoteSchema>;
+
+export const lodgingResendSchema = z.object({ bookingId: z.string().min(1).max(64) });
 
 // The token from the e-mail link: 32 random bytes, base64url (43 chars).
 export const lodgingVerifyTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

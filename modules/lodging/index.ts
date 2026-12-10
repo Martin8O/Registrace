@@ -242,7 +242,7 @@ export async function lockCentre(
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
-function appBaseUrl(): string | null {
+export function appBaseUrl(): string | null {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
   if (configured) return configured;
   if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
@@ -267,6 +267,9 @@ export type LodgingSubmitResult = {
   bookingId: string;
   bookingNumber: string | null;
   verificationSent: boolean;
+  // A repeat of a request already stored: nothing was sent now, and whether the
+  // first mail went out is not recorded — the form must not claim it failed.
+  replay?: boolean;
 };
 
 // Stores the request as UNVERIFIED and mails the link. It holds nothing, so it
@@ -297,6 +300,7 @@ export async function submitLodgingBooking(
       bookingId: replay.id,
       bookingNumber: replay.bookingNumber,
       verificationSent: false,
+        replay: true,
     };
 
   const now = meta.now ?? new Date();
@@ -401,6 +405,7 @@ export async function submitLodgingBooking(
           bookingId: winner.id,
           bookingNumber: winner.bookingNumber,
           verificationSent: false,
+        replay: true,
         };
     }
     throw err;
@@ -410,7 +415,7 @@ export async function submitLodgingBooking(
   const base = appBaseUrl();
   let verificationSent = false;
   if (base) {
-    const summary = await loadSummary(created.id, meta.lang);
+    const summary = await loadSummaryForMail(created.id, meta.lang);
     if (summary) {
       const mail = buildGuestMail("verify", summary, meta.lang, {
         verifyUrl: `${base}/${meta.lang}/lodging/verify?token=${token}`,
@@ -505,6 +510,8 @@ export async function verifyLodgingBooking(
       };
       if (!b.verifyExpiresAt || b.verifyExpiresAt <= now)
         return close("link_expired");
+      // A stay that has already begun is not held any more, however the link survived.
+      if (fromDbDate(b.checkIn) < pragueDate(now)) return close("link_expired");
 
       const checkIn = fromDbDate(b.checkIn);
       const checkOut = fromDbDate(b.checkOut);
@@ -592,7 +599,7 @@ async function notifyHeld(
   });
   if (!b) return;
   const lang: Lang = b.locale === "en" ? "en" : "cs";
-  const guestSummary = await loadSummary(bookingId, lang);
+  const guestSummary = await loadSummaryForMail(bookingId, lang);
   if (guestSummary) {
     const r = await sendLodgingMail(
       b.email,
@@ -602,7 +609,7 @@ async function notifyHeld(
       console.error(`[lodging] held mail failed for ${bookingId}: ${r.error}`);
   }
   const adminSummary =
-    lang === "cs" ? guestSummary : await loadSummary(bookingId, "cs");
+    lang === "cs" ? guestSummary : await loadSummaryForMail(bookingId, "cs");
   const recipients = await resolveLodgingRecipients(b.centerId);
   if (adminSummary && recipients.length > 0) {
     const base = appBaseUrl();
@@ -786,7 +793,7 @@ export async function decideLodgingBooking(
   });
 
   const lang: Lang = before.locale === "en" ? "en" : "cs";
-  const summary = await loadSummary(id, lang);
+  const summary = await loadSummaryForMail(id, lang);
   if (summary) {
     const r = await sendLodgingMail(
       before.email,
@@ -858,7 +865,7 @@ export async function runLodgingDailyJob(
         newData: { status: "EXPIRED" },
       });
       const lang: Lang = b.locale === "en" ? "en" : "cs";
-      const summary = await loadSummary(b.id, lang);
+      const summary = await loadSummaryForMail(b.id, lang);
       const r = summary
         ? await sendLodgingMail(
             b.email,
@@ -945,7 +952,7 @@ export async function runLodgingDailyJob(
 
 // Never throws: it runs after a commit, where a failure may cost the e-mail but
 // never the write (invariant 6). A missing or unreadable booking yields null.
-async function loadSummary(
+export async function loadSummaryForMail(
   bookingId: string,
   lang: Lang,
 ): Promise<LodgingEmailSummary | null> {

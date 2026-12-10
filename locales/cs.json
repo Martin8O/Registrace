@@ -1576,5 +1576,118 @@
         }
       }
     }
+  },
+  "lodging": {
+    "anytime": "Ubytování kdykoli během roku",
+    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo zablokujeme, až potvrdíte svůj e-mail. Pak rezervaci potvrdí centrum.",
+    "eventsTitle": "Akce v centru",
+    "nothing": "Toto centrum teď nenabízí akce ani ubytování.",
+    "info": "Informace centra",
+    "offerTitle": "Co nabízíme",
+    "priceBed": "dospělý {adult} Kč · dítě {child} Kč za noc",
+    "priceUnit": "pro {persons, plural, one {# osobu} few {# osoby} other {# osob}} · od {from} Kč za noc · dítě +{child} Kč",
+    "childAge": "Dítě = do 14 let včetně.",
+    "calendar": {
+      "title": "1. Termín",
+      "pickArrival": "Klikněte na den příjezdu.",
+      "pickDeparture": "Teď klikněte na den odjezdu.",
+      "picked": "{from} – {to} ({nights, plural, one {# noc} few {# noci} other {# nocí}})",
+      "prev": "Předchozí měsíc",
+      "next": "Další měsíc",
+      "legendAll": "volno",
+      "legendSome": "něco volno",
+      "legendNone": "plno",
+      "maxNights": "Nejvýš {count, plural, one {# noc} few {# noci} other {# nocí}}.",
+      "dayFree": "{name}: volno {free}",
+      "loading": "Načítám volná místa…"
+    },
+    "choose": {
+      "title": "2. Ubytování",
+      "pickDatesFirst": "Nejdřív vyberte termín.",
+      "free": "volno {count}",
+      "full": "v tomto termínu plno",
+      "adults": "Dospělí",
+      "children": "Děti",
+      "addUnit": "Přidat",
+      "removeUnit": "Odebrat",
+      "unit": "{name} č. {n}",
+      "needAdult": "Děti nemohou bydlet bez dospělého.",
+      "maxGuests": "Nejvýš 10 osob v jedné rezervaci.",
+      "nobody": "Zvolte, kolik lidí kde bude spát."
+    },
+    "guests": {
+      "title": "3. Kdo pojede",
+      "adult": "Dospělý {n}",
+      "child": "Dítě {n}",
+      "name": "Jméno a příjmení",
+      "age": "Věk",
+      "age_0_3": "0–3 roky",
+      "age_4_7": "4–7 let",
+      "age_8_14": "8–14 let",
+      "pickAge": "Vyberte věk"
+    },
+    "contact": {
+      "title": "4. Kontakt",
+      "email": "E-mail",
+      "phone": "Telefon (nepovinné)",
+      "note": "Poznámka pro centrum (nepovinné)",
+      "gdprConsent": "Souhlasím se zpracováním osobních údajů pro účely této rezervace.",
+      "gdprDetails": "Podrobné a povinné informace najdete v <link>zásadách ochrany osobních údajů</link>."
+    },
+    "summary": {
+      "title": "Cena",
+      "total": "Celkem",
+      "info": "Platí se na místě. Rezervaci potvrdí centrum.",
+      "short": "V tomto termínu už není dost místa: {list}.",
+      "adults": "{count, plural, one {# dospělý} few {# dospělí} other {# dospělých}}",
+      "children": "{count, plural, one {# dítě} few {# děti} other {# dětí}}",
+      "nights": "{count, plural, one {# noc} few {# noci} other {# nocí}}"
+    },
+    "submit": "Odeslat rezervaci",
+    "submitting": "Odesílám…",
+    "success": {
+      "title": "Ještě nejste hotovi",
+      "body": "Poslali jsme e-mail na {email}. Otevřete ho a klikněte na odkaz. Teprve pak místo zablokujeme a centrum dostane vaši žádost.",
+      "number": "Číslo rezervace",
+      "resend": "Poslat odkaz znovu",
+      "resent": "Odkaz jsme poslali znovu.",
+      "resendFailed": "Odkaz se nepodařilo poslat. Zkuste to prosím za chvíli.",
+      "mailFailed": "E-mail se nepodařilo odeslat. Klikněte na „Poslat odkaz znovu“.",
+      "notWaiting": "Tuto rezervaci už jste dokončili, nový odkaz není potřeba.",
+      "tooLate": "Na tuto žádost už nový odkaz poslat nejde. Vytvořte prosím novou rezervaci."
+    },
+    "errors": {
+      "generic": "Něco se pokazilo. Zkuste to prosím znovu.",
+      "full": "Mezitím se místo obsadilo. Vyberte prosím jiný termín nebo druh.",
+      "invalid": "Zkontrolujte prosím termín a počty lidí.",
+      "email": "Zadejte platný e-mail.",
+      "phone": "Telefon zadejte jen číslicemi (může začínat +).",
+      "name": "Vyplňte jméno a příjmení (aspoň 2 znaky).",
+      "age": "Vyberte věk dítěte.",
+      "gdpr": "Pro odeslání je nutný souhlas se zpracováním osobních údajů.",
+      "rate": "Příliš mnoho pokusů. Zkuste to prosím později.",
+      "unavailable": "Ubytování teď v tomto centru nejde rezervovat."
+    },
+    "verify": {
+      "title": "Dokončení rezervace",
+      "ready": "Zkontrolujte údaje a klikněte na tlačítko. Teprve tím místo zablokujeme.",
+      "button": "Dokončit rezervaci",
+      "working": "Dokončuji…",
+      "held": "Hotovo. Místo pro vás držíme do {until}. Centrum vám potvrzení pošle e-mailem.",
+      "done": "Tuto rezervaci už jste dokončili. Další zprávy od centra přijdou e-mailem.",
+      "expired": "Odkaz už neplatí. Vytvořte prosím novou rezervaci.",
+      "noCapacity": "Mezitím se místo obsadilo. Zkuste prosím jiný termín.",
+      "unavailable": "Ubytování teď v tomto centru nejde rezervovat.",
+      "duplicate": "V tomto centru už máte žádost, která čeká na potvrzení. Počkejte prosím na odpověď centra.",
+      "notFound": "Tento odkaz není platný. Pokud jste si nechali poslat nový, použijte odkaz z nejnovějšího e-mailu.",
+      "busy": "Právě je hodně rezervací najednou. Zkuste to prosím znovu.",
+      "back": "Zpět na centrum",
+      "number": "Číslo rezervace",
+      "centre": "Centrum",
+      "stay": "Pobyt",
+      "guests": "Hosté",
+      "total": "Cena"
+    },
+    "metaTitle": "{centre} — ubytování a akce"
   }
 }

@@ -316,6 +316,13 @@ describe("verifyLodgingBooking", () => {
     expect((await verifyLodgingBooking(TOKEN, () => NOW)).outcome).toBe("held");
   });
 
+  it("a stay that has already begun is not held, however the link survived", async () => {
+    givenCentre();
+    givenBooking(pendingRow({ status: "UNVERIFIED", holdExpiresAt: null, checkIn: D("2027-02-28"), checkOut: D("2027-03-03") }));
+    h.prisma.lodgingBooking.updateMany.mockResolvedValue({ count: 1 });
+    expect((await verifyLodgingBooking(TOKEN, () => NOW)).outcome).toBe("link_expired");
+  });
+
   it("an expired link closes the request", async () => {
     givenCentre();
     givenBooking(pendingRow({ status: "UNVERIFIED", verifyExpiresAt: NOW }));

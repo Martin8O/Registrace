@@ -880,5 +880,118 @@
         "not_an_admin_of_centre": "This person is not an admin of the centre."
       }
     }
+  },
+  "lodging": {
+    "anytime": "Accommodation any time of the year",
+    "intro": "Choose the dates, the accommodation and who is coming. We hold the place once you confirm your e-mail; then the centre confirms the booking.",
+    "eventsTitle": "Events at the centre",
+    "nothing": "This centre offers no events or accommodation right now.",
+    "info": "Information from the centre",
+    "offerTitle": "What we offer",
+    "priceBed": "adult {adult} CZK · child {child} CZK per night",
+    "priceUnit": "for {persons, plural, one {# person} other {# people}} · from {from} CZK per night · child +{child} CZK",
+    "childAge": "Child = up to and including 14.",
+    "calendar": {
+      "title": "1. Dates",
+      "pickArrival": "Click the day you arrive.",
+      "pickDeparture": "Now click the day you leave.",
+      "picked": "{from} – {to} ({nights, plural, one {# night} other {# nights}})",
+      "prev": "Previous month",
+      "next": "Next month",
+      "legendAll": "free",
+      "legendSome": "partly free",
+      "legendNone": "full",
+      "maxNights": "At most {count, plural, one {# night} other {# nights}}.",
+      "dayFree": "{name}: {free} free",
+      "loading": "Loading free places…"
+    },
+    "choose": {
+      "title": "2. Accommodation",
+      "pickDatesFirst": "Choose the dates first.",
+      "free": "{count} free",
+      "full": "full on these dates",
+      "adults": "Adults",
+      "children": "Children",
+      "addUnit": "Add",
+      "removeUnit": "Remove",
+      "unit": "{name} no. {n}",
+      "needAdult": "Children cannot stay without an adult.",
+      "maxGuests": "At most 10 people in one booking.",
+      "nobody": "Choose how many people sleep where."
+    },
+    "guests": {
+      "title": "3. Who is coming",
+      "adult": "Adult {n}",
+      "child": "Child {n}",
+      "name": "Full name",
+      "age": "Age",
+      "age_0_3": "0–3 years",
+      "age_4_7": "4–7 years",
+      "age_8_14": "8–14 years",
+      "pickAge": "Choose the age"
+    },
+    "contact": {
+      "title": "4. Contact",
+      "email": "E-mail",
+      "phone": "Phone (optional)",
+      "note": "Note for the centre (optional)",
+      "gdprConsent": "I agree to the processing of my personal data for this booking.",
+      "gdprDetails": "Detailed and mandatory information is in the <link>privacy policy</link>."
+    },
+    "summary": {
+      "title": "Price",
+      "total": "Total",
+      "info": "Payment is on site. The centre confirms the booking.",
+      "short": "There is no longer enough room on these dates: {list}.",
+      "adults": "{count, plural, one {# adult} other {# adults}}",
+      "children": "{count, plural, one {# child} other {# children}}",
+      "nights": "{count, plural, one {# night} other {# nights}}"
+    },
+    "submit": "Send booking",
+    "submitting": "Sending…",
+    "success": {
+      "title": "You are not done yet",
+      "body": "We have sent an e-mail to {email}. Open it and click the link. Only then do we hold the place and the centre receives your request.",
+      "number": "Booking number",
+      "resend": "Send the link again",
+      "resent": "We have sent the link again.",
+      "resendFailed": "The link could not be sent. Please try again in a moment.",
+      "mailFailed": "The e-mail could not be sent. Click “Send the link again”.",
+      "notWaiting": "You have already completed this booking; no new link is needed.",
+      "tooLate": "A new link can no longer be sent for this request. Please make a new booking."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "full": "Meanwhile the place was taken. Please choose other dates or another type.",
+      "invalid": "Please check the dates and the number of people.",
+      "email": "Enter a valid e-mail.",
+      "phone": "Enter the phone in digits (it may start with +).",
+      "name": "Fill in the full name (at least 2 characters).",
+      "age": "Choose the child's age.",
+      "gdpr": "Consent to the processing of personal data is required.",
+      "rate": "Too many attempts. Please try again later.",
+      "unavailable": "Accommodation at this centre cannot be booked right now."
+    },
+    "verify": {
+      "title": "Completing the booking",
+      "ready": "Check the details and click the button. Only that holds the place.",
+      "button": "Complete booking",
+      "working": "Completing…",
+      "held": "Done. We hold the place for you until {until}. The centre will confirm by e-mail.",
+      "done": "You have already completed this booking. Further news from the centre will come by e-mail.",
+      "expired": "This link is no longer valid. Please make a new booking.",
+      "noCapacity": "Meanwhile the place was taken. Please try other dates.",
+      "unavailable": "Accommodation at this centre cannot be booked right now.",
+      "duplicate": "You already have a request waiting at this centre. Please wait for the centre's answer.",
+      "notFound": "This link is not valid. If you asked for a new one, use the link in the newest e-mail.",
+      "busy": "Many bookings are being made right now. Please try again.",
+      "back": "Back to the centre",
+      "number": "Booking number",
+      "centre": "Centre",
+      "stay": "Stay",
+      "guests": "Guests",
+      "total": "Price"
+    },
+    "metaTitle": "{centre} — accommodation and events"
   }
 }
