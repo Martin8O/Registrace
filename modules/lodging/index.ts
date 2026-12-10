@@ -98,9 +98,20 @@ export class LodgingForbiddenError extends Error {
     this.name = "LodgingForbiddenError";
   }
 }
+// The reasons a write on a booking is refused (409). Stable codes, not prose:
+// the admin screen turns each into a sentence, and rewording a message must not
+// silently turn it into "someone else changed it".
+export type LodgingConflictCode =
+  | "changed_meanwhile" // the version the admin saw is no longer the stored one
+  | "not_applicable" // the action does not apply to the booking's state
+  | "never_verified" // the guest never clicked the e-mail link
+  | "stay_over" // the stay has already ended
+  | "type_gone" // a booked type has been withdrawn from the offer
+  | "paid_total_change"; // the edit would change a paid booking's total
+
 export class LodgingConflictError extends Error {
   // 409: the booking changed meanwhile, or the action does not apply to its state.
-  constructor(message = "The booking changed meanwhile") {
+  constructor(message: LodgingConflictCode = "changed_meanwhile") {
     super(message);
     this.name = "LodgingConflictError";
   }
@@ -716,19 +727,15 @@ export async function decideLodgingBooking(
     if (b.updatedAt.getTime() !== seen.getTime())
       throw new LodgingConflictError();
     if (!rule.from.includes(b.status as BookingStatus)) {
-      throw new LodgingConflictError(
-        `Cannot ${input.action} a ${b.status} booking`,
-      );
+      throw new LodgingConflictError("not_applicable");
     }
     if (input.action === "CONFIRM") {
       // EXPIRED also ends requests whose link was never clicked: confirming one
       // would mail "confirmed" to an address that never proved itself.
       if (b.verifiedAt === null)
-        throw new LodgingConflictError(
-          "The guest never confirmed the e-mail link",
-        );
+        throw new LodgingConflictError("never_verified");
       if (fromDbDate(b.checkOut) <= pragueDate(now))
-        throw new LodgingConflictError("The stay is already over");
+        throw new LodgingConflictError("stay_over");
     }
 
     if (
@@ -747,7 +754,7 @@ export async function decideLodgingBooking(
       if (!state) throw new LodgingUnavailableError();
       // A type deactivated after the hold lapsed must not come back to life.
       if (b.items.some((i) => !state.types.get(i.unitTypeId)?.isActive)) {
-        throw new LodgingConflictError("A booked type is no longer offered");
+        throw new LodgingConflictError("type_gone");
       }
       const short = shortagesFor(state, b.items, checkIn, checkOut, now);
       if (short.length > 0) throw new LodgingNoCapacityError(short);
@@ -1024,4 +1031,20 @@ async function readSummary(
     totalPrice: b.totalPrice,
     info: info ?? null,
   };
+}
+
+// Live lodging bookings of a centre from today on — what deactivating the
+// centre would strand (S10): confirmed stays not yet over, and holds still live.
+export async function countLiveLodgingBookings(centerId: string, now: Date = new Date()): Promise<number> {
+  const today = toDbDate(pragueDate(now));
+  return prisma.lodgingBooking.count({
+    where: {
+      centerId,
+      deletedAt: null,
+      OR: [
+        { status: "CONFIRMED", checkOut: { gt: today } },
+        { status: "PENDING", holdExpiresAt: { gt: now } },
+      ],
+    },
+  });
 }

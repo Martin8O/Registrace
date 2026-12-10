@@ -83,6 +83,8 @@ export default function CentersManager({
         setToast(t('centers.deleted'))
         setForm(null)
         router.refresh()
+      } else if (res.status === 409) {
+        setError(t('centers.deleteLiveLodging'))
       } else {
         setError(t('centers.deleteFailed'))
       }

@@ -459,7 +459,7 @@ describe("decideLodgingBooking", () => {
     h.prisma.lodgingBooking.findUnique.mockResolvedValue(pendingRow({ status: "EXPIRED", holdExpiresAt: NOW }));
     await expect(
       decideLodgingBooking("b1", { action: "CONFIRM", updatedAt: seen }, admin(), () => NOW),
-    ).rejects.toThrow("no longer offered");
+    ).rejects.toThrow("type_gone");
   });
 
   it("confirms a lapsed request that still fits", async () => {
@@ -475,7 +475,7 @@ describe("decideLodgingBooking", () => {
     h.prisma.lodgingBooking.findUnique.mockResolvedValue(pendingRow({ status: "EXPIRED", verifiedAt: null }));
     await expect(
       decideLodgingBooking("b1", { action: "CONFIRM", updatedAt: seen }, admin(), () => NOW),
-    ).rejects.toThrow("never confirmed");
+    ).rejects.toThrow("never_verified");
     expect(h.prisma.lodgingBooking.updateMany).not.toHaveBeenCalled();
   });
 
@@ -485,7 +485,7 @@ describe("decideLodgingBooking", () => {
     );
     await expect(
       decideLodgingBooking("b1", { action: "CONFIRM", updatedAt: seen }, admin(), () => NOW),
-    ).rejects.toThrow("already over");
+    ).rejects.toThrow("stay_over");
   });
 
   it("reads the clock only after the lock: a stale instant would keep a lapsed hold alive", async () => {

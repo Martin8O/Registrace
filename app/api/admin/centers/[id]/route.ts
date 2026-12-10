@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/app/api/_lib/guard";
 import { validationError } from "@/app/api/_lib/http";
 import { centerUpdateSchema } from "@/lib/validation";
-import { updateCenter, setCenterActive } from "@/modules/centers";
+import { updateCenter, setCenterActive, CenterHasLiveLodgingError } from "@/modules/centers";
 
 // PUT — rename a centre (name_cs/_en). SUPER_ADMIN only. 400 invalid.
 export async function PUT(
@@ -33,7 +33,14 @@ export async function DELETE(
   if ("response" in guard) return guard.response;
 
   const { id } = await params;
-  await setCenterActive(id, false, guard.ctx);
+  try {
+    await setCenterActive(id, false, guard.ctx);
+  } catch (err) {
+    if (err instanceof CenterHasLiveLodgingError) {
+      return NextResponse.json({ error: "live_lodging", count: err.count }, { status: 409 });
+    }
+    throw err;
+  }
   return NextResponse.json({ data: { id } });
 }
 

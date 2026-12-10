@@ -153,3 +153,46 @@ export const lodgingNotifySchema = z.object({
   receive: z.boolean(),
 });
 export type LodgingNotifyInput = z.infer<typeof lodgingNotifySchema>;
+
+// ─── Admin handling of requests (M65e) ───────────────────────────────────────
+
+const paymentMethodValues = ["CASH", "CARD"] as const;
+
+// The admin's edit of a stored request: the stay (not bound by the public window
+// — a guest may arrive early or stay longer; the service caps it at 60 nights),
+// what is booked, who comes, the phone and the admin's own note. `confirm`
+// turns a waiting request into a confirmed one in the same save. `updatedAt` is
+// the version the admin saw (S2).
+export const lodgingUpdateSchema = z.object({
+  updatedAt: z.string().datetime(),
+  checkIn: dateString,
+  checkOut: dateString,
+  items: z.array(lodgingItemSchema).min(1).max(10),
+  guests: z.array(lodgingGuestSchema).min(1).max(10),
+  phone: z.string().max(50).refine(isPhoneOrEmpty, { message: "phone" }).optional(),
+  adminNote: z.string().trim().max(2000).optional(),
+  confirm: z.boolean().default(false),
+});
+export type LodgingUpdateInput = z.infer<typeof lodgingUpdateSchema>;
+
+// Paid / not paid, and how. Only a confirmed booking can be paid.
+export const lodgingPaymentSchema = z
+  .object({
+    updatedAt: z.string().datetime(),
+    paid: z.boolean(),
+    method: z.enum(paymentMethodValues).nullable(),
+  })
+  .refine((p) => !p.paid || p.method !== null, { message: "method", path: ["method"] });
+export type LodgingPaymentInput = z.infer<typeof lodgingPaymentSchema>;
+
+// The bookings export: one centre, the stays overlapping [from, to] (both
+// inclusive days), in the admin's language. POST body (invariant 17).
+export const lodgingExportSchema = z
+  .object({
+    centerId: z.string().min(1).max(64),
+    from: dateString,
+    to: dateString,
+    lang: z.enum(["cs", "en"]).default("cs"),
+  })
+  .refine((e) => e.to >= e.from, { message: "order", path: ["to"] });
+export type LodgingExportInput = z.infer<typeof lodgingExportSchema>;

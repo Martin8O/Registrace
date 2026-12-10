@@ -22,7 +22,7 @@ export type LodgingEmailSummary = {
   info: string | null; // the centre's arrival info / house rules, if any
 };
 
-export type GuestMailKind = "verify" | "held" | "confirmed" | "rejected" | "cancelled" | "expired";
+export type GuestMailKind = "verify" | "held" | "confirmed" | "changed" | "rejected" | "cancelled" | "expired";
 
 const CS = {
   verify_subject: "Dokončete rezervaci ubytování",
@@ -33,6 +33,8 @@ const CS = {
   held_lead: "Místo pro vás držíme do {until}. Centrum žádost potvrdí e-mailem.",
   confirmed_subject: "Ubytování potvrzeno",
   confirmed_lead: "Centrum vaši rezervaci potvrdilo. Platí se na místě.",
+  changed_subject: "Rezervace ubytování upravena",
+  changed_lead: "Centrum upravilo vaši rezervaci. Platí údaje níže.",
   rejected_subject: "Ubytování nepotvrzeno",
   rejected_lead: "Centrum vaši žádost bohužel nemůže přijmout.",
   cancelled_subject: "Rezervace ubytování zrušena",
@@ -64,6 +66,8 @@ const T: Record<Lang, Record<keyof typeof CS, string>> = {
     held_lead: "We are holding the place for you until {until}. The centre will confirm by e-mail.",
     confirmed_subject: "Accommodation confirmed",
     confirmed_lead: "The centre has confirmed your booking. Payment is on site.",
+    changed_subject: "Accommodation booking changed",
+    changed_lead: "The centre has changed your booking. The details below apply.",
     rejected_subject: "Accommodation not confirmed",
     rejected_lead: "Unfortunately the centre cannot accept your request.",
     cancelled_subject: "Accommodation booking cancelled",
@@ -180,7 +184,7 @@ export function buildGuestMail(
   }
   if (extra.reason) body += para(`<strong>${esc(t.reason!)}:</strong> ${esc(extra.reason)}`);
   body += summaryHtml(s, lang);
-  if (s.info && (kind === "held" || kind === "confirmed")) {
+  if (s.info && (kind === "held" || kind === "confirmed" || kind === "changed")) {
     body += `<p style="margin:16px 0 4px;font-size:13px;color:${C.muted};">${esc(t.info!)}</p>` +
       para(esc(s.info).replace(/\n/g, "<br>"));
   }

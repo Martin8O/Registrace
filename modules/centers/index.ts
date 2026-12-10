@@ -3,6 +3,7 @@
 // the only mutation (name_cs/_en). Thin handlers call these (invariant 8).
 
 import { prisma } from "@/lib/db";
+import { countLiveLodgingBookings } from "@/modules/lodging";
 import { logAuditEvent } from "@/lib/audit";
 import type { AdminContext } from "@/modules/auth";
 import type { CenterCreateInput, CenterUpdateInput } from "@/lib/validation";
@@ -99,12 +100,26 @@ export async function createCenter(
 // deletion; a hard delete would also hit the RESTRICT FKs from events /
 // registrations / admin-assignments). Inactive centres vanish from every picker
 // and the public site but keep all existing references intact.
+// Deactivating a centre that still has live accommodation bookings would take
+// their public page away and leave their guests without word (M65 S10): refused
+// until the admins have resolved them.
+export class CenterHasLiveLodgingError extends Error {
+  constructor(public readonly count: number) {
+    super(`Centre has ${count} live accommodation booking(s)`);
+    this.name = "CenterHasLiveLodgingError";
+  }
+}
+
 export async function setCenterActive(
   id: string,
   active: boolean,
   ctx: AdminContext,
 ): Promise<{ id: string }> {
   assertSuperAdmin(ctx);
+  if (!active) {
+    const live = await countLiveLodgingBookings(id);
+    if (live > 0) throw new CenterHasLiveLodgingError(live);
+  }
   await prisma.center.update({ where: { id }, data: { isActive: active } });
   await logAuditEvent({
     userId: ctx.userId,

@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-871%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-904%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -273,7 +273,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 871 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 904 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -711,7 +711,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **871 Vitest tests** across 54 files, with **no database required**:
+`npm test` runs **904 Vitest tests** across 56 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -849,12 +849,13 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   then. Plus the scheduled job's write: guarded by the status it read (a concurrent admin edit
   wins and is skipped, audit entry included), audited as a system write, and a dry run that
   reports the same plan and writes nothing.
-- **Cron endpoint** (9) — that nothing runs without the bearer Vercel sends, that a deployment
+- **Cron endpoints** (9 + 9) — that nothing runs without the bearer Vercel sends, that a deployment
   with no `CRON_SECRET` fails **closed** (503) rather than open, that an authorised call is
   never throttled while failed attempts are, and that `?dryRun=1` reaches the service as a dry
   run. Two more pin `vercel.json` to the route: it schedules exactly this path, with a
   once-a-day expression (the Hobby plan rejects anything more frequent at deploy) — move the
-  route and this fails instead of the job silently stopping.
+  route and this fails instead of the job silently stopping. The same nine for the morning
+  accommodation job, on its own route so one failing job never skips the other.
 - **Resend gate** (3) — that re-sending the confirmation for a **cancelled** registration is
   refused before anything leaves, and that a registered or paid one still sends. The template is
   headed "Potvrzení registrace" and prints an amount to pay, so for a cancelled booking it
@@ -885,7 +886,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Year-round accommodation** (25 + 42 + 26 + 7 + 3 + 13) — the pure rules of booking a centre's beds, rooms and
+- **Year-round accommodation** (25 + 42 + 26 + 7 + 3 + 13 + 24) — the pure rules of booking a centre's beds, rooms and
   cabins outside any event: calendar dates carried as plain days and the Prague date around
   midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
   of the next from July), the stay limits, beds priced per adult and per child, a whole unit
@@ -913,7 +914,16 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   the request without holding anything (mail scanners open links on their own), a stay that has
   already begun is never held, and "send the link again" issues a new token only for a request
   still waiting for its click whose link has not expired — and only once the new mail is ready,
-  so a failure never kills the link already sent.
+  so a failure never kills the link already sent. And the admin's handling: the list holds only requests whose link
+  was clicked and shows a lapsed hold as expired at once; the full edit takes the centre lock
+  and reads the clock after it, re-prices only when the stay or the accommodation changes (and
+  shows the new total before saving), never moves a paid total, replaces the guest list softly,
+  keeps a field the request left out, re-checks capacity only for a change that takes more and only
+  from today on, and mails the guest only for a change they would notice; a lapsed hold is only
+  confirmed, never saved as changed; edit-and-confirm confirms in the same write but never a stay
+  that is over or a withdrawn type, the same rules as confirm; only a confirmed booking is paid; the
+  e-mail sent again matches the state now; the export is scoped to the admin's centre; and a
+  centre with live accommodation bookings cannot be switched off.
 - **Export & auth** (24 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
