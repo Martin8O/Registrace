@@ -1954,7 +1954,7 @@
   },
   "lodging": {
     "anytime": "Ubytování kdykoli během roku",
-    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo vám zarezervujeme, <b>až potvrdíte svůj e-mail</b>. Pak rezervaci potvrdí centrum.",
+    "intro": "Vyberte termín, druh ubytování a kdo pojede. Po odeslání vám přijde e-mail s odkazem. <b>Místo vám zarezervujeme, až na odkaz kliknete a rezervaci dokončíte.</b> Pak ji ještě potvrdí centrum.",
     "eventsTitle": "Akce v centru",
     "nothing": "Toto centrum teď nenabízí akce ani ubytování.",
     "info": "Informace centra",

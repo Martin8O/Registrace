@@ -1090,7 +1090,7 @@
   },
   "lodging": {
     "anytime": "Accommodation any time of the year",
-    "intro": "Choose the dates, the accommodation and who is coming. We reserve the place <b>once you confirm your e-mail</b>; then the centre confirms the booking.",
+    "intro": "Choose the dates, the accommodation and who is coming. After sending you will get an e-mail with a link. <b>The place is reserved for you once you click the link and complete the booking.</b> The centre then confirms it.",
     "eventsTitle": "Events at the centre",
     "nothing": "This centre offers no events or accommodation right now.",
     "info": "Information from the centre",
