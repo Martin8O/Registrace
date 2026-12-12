@@ -815,7 +815,7 @@
         "modeLocked": "Tento druh už byl rezervován, způsob prodeje nejde změnit.",
         "quantityBeds": "Počet postelí",
         "quantityUnits": "Počet pokojů / chatek tohoto druhu",
-        "maxPersons": "Kolik lidí se vejde do jednoho",
+        "maxPersons": "Kolik lidí se vejde do jednoho (dospělí i děti)",
         "priceAdult": "Cena za dospělého a noc (Kč)",
         "priceChild": "Cena za dítě a noc (Kč)",
         "priceChildUnit": "Příplatek za každé dítě a noc (Kč)",
@@ -826,13 +826,13 @@
         "deactivate": "Vyřadit z nabídky",
         "activate": "Vrátit do nabídky",
         "saved": "Druh ubytování uložen.",
-        "summaryBed": "dospělý {adult} Kč · dítě {child} Kč",
-        "summaryUnit": "od {from} Kč za noc · dítě +{child} Kč",
+        "summaryBed": "dospělý {adult} Kč · dítě {child} Kč (za osobu)",
+        "summaryUnit": "celé od {from} Kč za noc · dítě +{child} Kč",
         "beds": "{count, plural, one {# postel} few {# postele} other {# postelí}}",
         "units": "{count} × pro {persons, plural, one {# osobu} few {# osoby} other {# osob}}",
         "table": {
           "name": "Název",
-          "mode": "Prodej",
+          "mode": "Jak se prodává",
           "quantity": "Kapacita",
           "prices": "Ceny za noc",
           "actions": "Akce"
@@ -860,7 +860,7 @@
       },
       "notify": {
         "title": "Zprávy o nových žádostech",
-        "hint": "Komu přijde e-mail, když host potvrdí rezervaci. Když si je vypnou všichni, chodí všem adminům centra.",
+        "hint": "Komu přijde e-mail o nové žádosti (jakmile ji host dokončí) a ranní připomínka nevyřízených. Když si je vypnou všichni, chodí všem adminům centra.",
         "receives": "Dostává zprávy",
         "noAdmins": "Centrum nemá žádného admina — zprávy dostanou superadmini.",
         "saved": "Uloženo."
@@ -885,7 +885,7 @@
         "last_bookable_type": "Nejdřív vypněte nabízení ubytování — tohle je poslední druh, který jde rezervovat.",
         "mode_locked": "Tento druh už byl rezervován, způsob prodeje nejde změnit.",
         "capacity_in_use": "Nejde to: v tyto noci už jsou rezervace, které by přišly o místo: {nights}.",
-        "unit_too_small": "Nejde to: některá rezervace má v jednom pokoji víc lidí.",
+        "unit_too_small": "Nejde to: některá rezervace už má v jednom pokoji nebo chatce víc lidí.",
         "price_list_incomplete": "Doplňte nejdřív všechny ceny.",
         "closure_in_past": "Toto období je celé v minulosti.",
         "closure_too_large": "Nejde zavřít víc, než kolik má tento druh postelí nebo pokojů.",
@@ -916,7 +916,7 @@
         "paid": "zaplaceno",
         "exportTitle": "Export do Excelu",
         "exportCentre": "Centrum",
-        "exportFrom": "Pobyty od",
+        "exportFrom": "Pobyty v období od",
         "exportTo": "do",
         "exportBtn": "Stáhnout",
         "exportFailed": "Export se nepodařil.",
@@ -930,12 +930,12 @@
         "REJECTED": "Zamítnuto",
         "CANCELLED": "Zrušeno",
         "EXPIRED": "Propadlo",
-        "UNVERIFIED": "Nepotvrzený e-mail"
+        "UNVERIFIED": "Nedokončeno hostem"
       },
       "booking": {
         "back": "Zpět na žádosti",
         "title": "Rezervace {number}",
-        "holdUntil": "Místo drží do {until}. Pokud ji do té doby nepotvrdíte, propadne.",
+        "holdUntil": "Místo drží do {until}. Pokud žádost do té doby nepotvrdíte, propadne.",
         "expiredNote": "Blokace propadla. Potvrdit jde, jen pokud je pořád volno.",
         "fields": {
           "centre": "Centrum",
@@ -1022,7 +1022,7 @@
           "noCapacity": "V tomto termínu už není dost místa: {nights}.",
           "paidTotal": "Rezervace je zaplacená a úprava by změnila cenu. Nejdřív zrušte zaplacení.",
           "invalid": "Zkontrolujte termín, ubytování a hosty — počty dospělých a dětí musí sedět se seznamem hostů.",
-          "neverVerified": "Host nikdy nepotvrdil svůj e-mail, rezervaci nejde potvrdit.",
+          "neverVerified": "Host žádost z e-mailu nikdy nedokončil, nejde ji potvrdit.",
           "stayOver": "Pobyt už skončil.",
           "typeGone": "Některý druh ubytování už není v nabídce.",
           "busy": "Právě ukládá někdo jiný. Zkuste to za chvíli.",
@@ -1883,6 +1883,18 @@
           "anchor": "ubytovani",
           "label": "Víc: Ubytování kdykoli během roku"
         }
+      },
+      "lodgingSellMode": {
+        "topic": "jak se ubytování prodává",
+        "body": [
+          "<b>Po postelích</b>: host si bere jednotlivé postele, třeba ve společné dormitory. Platí se za každou osobu a noc, dospělý a dítě zvlášť. Do jedné místnosti se tak můžou dostat lidé, kteří se neznají.",
+          "<b>Celý pokoj nebo chatka</b>: host si bere celou jednotku, i když nevyužije všechna místa. Cena za noc se řídí počtem dospělých v ní a za každé dítě se přičte příplatek.",
+          "Jakmile si druh někdo zarezervuje, způsob prodeje už změnit nejde. Když potřebuješ jiný, vytvoř nový druh a starý vyřaď z nabídky."
+        ],
+        "more": {
+          "anchor": "ubytovani",
+          "label": "Víc: Ubytování kdykoli během roku"
+        }
       }
     }
   },
@@ -1893,8 +1905,8 @@
     "nothing": "Toto centrum teď nenabízí akce ani ubytování.",
     "info": "Informace centra",
     "offerTitle": "Co nabízíme",
-    "priceBed": "dospělý {adult} Kč · dítě {child} Kč za noc",
-    "priceUnit": "pro {persons, plural, one {# osobu} few {# osoby} other {# osob}} · od {from} Kč za noc · dítě +{child} Kč",
+    "priceBed": "dospělý {adult} Kč · dítě {child} Kč (za osobu a noc)",
+    "priceUnit": "pro {persons, plural, one {# osobu} few {# osoby} other {# osob}} · celé od {from} Kč za noc podle počtu dospělých · dítě +{child} Kč za noc",
     "childAge": "Dítě = do 14 let včetně.",
     "calendar": {
       "title": "1. Termín",
@@ -1903,8 +1915,8 @@
       "picked": "{from} – {to} ({nights, plural, one {# noc} few {# noci} other {# nocí}})",
       "prev": "Předchozí měsíc",
       "next": "Další měsíc",
-      "legendAll": "volno",
-      "legendSome": "něco volno",
+      "legendAll": "volno ve všech druzích",
+      "legendSome": "volno jen v některých druzích",
       "legendNone": "plno",
       "maxNights": "Nejvýš {count, plural, one {# noc} few {# noci} other {# nocí}}.",
       "dayFree": "{name}: volno {free}",
@@ -1913,7 +1925,6 @@
     "choose": {
       "title": "2. Ubytování",
       "pickDatesFirst": "Nejdřív vyberte termín.",
-      "free": "volno {count}",
       "full": "v tomto termínu plno",
       "adults": "Dospělí",
       "children": "Děti",
@@ -1922,7 +1933,9 @@
       "unit": "{name} č. {n}",
       "needAdult": "Děti nemohou bydlet bez dospělého.",
       "maxGuests": "Nejvýš 10 osob v jedné rezervaci.",
-      "nobody": "Zvolte, kolik lidí kde bude spát."
+      "nobody": "Zvolte, kolik lidí kde bude spát.",
+      "freeBeds": "{count, plural, one {volná # postel} few {volné # postele} other {volných # postelí}}",
+      "freeUnits": "{count, plural, one {volný # pokoj / chatka} few {volné # pokoje / chatky} other {volných # pokojů / chatek}}"
     },
     "guests": {
       "title": "3. Kdo pojede",
@@ -1982,7 +1995,7 @@
       "ready": "Zkontrolujte údaje a klikněte na tlačítko. Teprve tím místo zablokujeme.",
       "button": "Dokončit rezervaci",
       "working": "Dokončuji…",
-      "held": "Hotovo. Místo pro vás držíme do {until}. Centrum vám potvrzení pošle e-mailem.",
+      "held": "Hotovo. Místo pro vás držíme do {until}. Centrum vám odpoví e-mailem.",
       "done": "Tuto rezervaci už jste dokončili. Další zprávy od centra přijdou e-mailem.",
       "expired": "Odkaz už neplatí. Vytvořte prosím novou rezervaci.",
       "noCapacity": "Mezitím se místo obsadilo. Zkuste prosím jiný termín.",

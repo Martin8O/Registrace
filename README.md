@@ -273,7 +273,7 @@ single source of orientation for anyone joining the project.
   anything waits. Per-centre XLSX export of the stays and guests.
 - **Built-in help** — a help page with nine task recipes (before the first event, creating an
   event, prices, meals and the deadline, kitchen help and door PINs, changing a registration,
-  payments and the settlement, lists and export, year-round accommodation) and "?" hints beside the sixteen fields whose
+  payments and the settlement, lists and export, year-round accommodation) and "?" hints beside the seventeen fields whose
   meaning is not obvious, most of them linking to their recipe. Czech only, by decision: the
   admins are Czech centres, and one well-kept language beats two drifting ones.
 

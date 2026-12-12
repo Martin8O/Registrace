@@ -339,7 +339,13 @@ export default function LodgingSettingsEditor({ view }: { view: LodgingSettingsV
             </div>
 
             <fieldset>
-              <legend className="form-label">{t('types.mode')}</legend>
+              {/* The visible caption carries a "?" beside it; a button inside the
+                  legend would become part of the group's accessible name. */}
+              <legend className="sr-only">{t('types.mode')}</legend>
+              <div className="mb-2 flex items-center gap-1.5">
+                <span aria-hidden="true" className="text-sm font-medium text-neutral-700">{t('types.mode')}</span>
+                <HelpHint topic="lodgingSellMode" />
+              </div>
               <div className="flex flex-wrap gap-5">
                 {(['PER_BED', 'WHOLE_UNIT'] as const).map((m) => (
                   <label key={m} className="flex items-center gap-2 text-sm">

@@ -473,7 +473,7 @@ export default function LodgingBookingForm({
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium text-neutral-900">{name(ty)}</span>
                     <span className={`text-sm ${free ? 'text-success-700' : 'text-neutral-500'}`}>
-                      {free === null || free === undefined ? '…' : free > 0 ? t('choose.free', { count: free }) : t('choose.full')}
+                      {free === null || free === undefined ? '…' : free > 0 ? t(ty.sellMode === 'PER_BED' ? 'choose.freeBeds' : 'choose.freeUnits', { count: free }) : t('choose.full')}
                     </span>
                   </div>
                   {mine && ((free ?? 0) > 0 || mine.adults + mine.children > 0) && (

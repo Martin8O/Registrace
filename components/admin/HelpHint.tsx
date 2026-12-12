@@ -22,6 +22,7 @@ export const HELP_HINTS = [
   'paymentMethod',
   'lodgingOccupancy',
   'lodgingClosure',
+  'lodgingSellMode',
 ] as const
 export type HelpHintTopic = (typeof HELP_HINTS)[number]
 
