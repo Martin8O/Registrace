@@ -109,21 +109,22 @@ export default async function RegistrationDetailPage({
       </header>
 
       <RegistrationEditStateProvider>
-      <RegistrationOverview
-        locale={lang}
-        registrationId={detail.id}
-        updatedAt={detail.updatedAt}
-        qr={qr}
-        status={detail.status}
-        paymentMethod={detail.paymentMethod}
-        totalPrice={detail.totalPrice}
-        days={detail.eventDates}
-        meals={detail.eventMeals}
-        participants={detail.participants}
-      />
-
       <RegistrationFullEditor
         data={data}
+        overview={
+          <RegistrationOverview
+            locale={lang}
+            registrationId={detail.id}
+            updatedAt={detail.updatedAt}
+            qr={qr}
+            status={detail.status}
+            paymentMethod={detail.paymentMethod}
+            totalPrice={detail.totalPrice}
+            days={detail.eventDates}
+            meals={detail.eventMeals}
+            participants={detail.participants}
+          />
+        }
         numberLabel={t('registrationDetail.number')}
         pricingButton={
           <PricingInfoButton

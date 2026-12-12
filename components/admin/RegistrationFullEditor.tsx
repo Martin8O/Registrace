@@ -236,11 +236,13 @@ export default function RegistrationFullEditor({
   data,
   numberLabel,
   pricingButton,
+  overview,
   children,
 }: {
   data: FullEditorData
   numberLabel: string
   pricingButton: ReactNode
+  overview?: ReactNode
   children: ReactNode
 }) {
   const [toast, setToast] = useState<string | null>(null)
@@ -250,6 +252,7 @@ export default function RegistrationFullEditor({
       data={data}
       numberLabel={numberLabel}
       pricingButton={pricingButton}
+      overview={overview}
       toast={toast}
       setToast={setToast}
     >
@@ -262,6 +265,7 @@ function EditorBody({
   data,
   numberLabel,
   pricingButton,
+  overview,
   toast,
   setToast,
   children,
@@ -269,6 +273,7 @@ function EditorBody({
   data: FullEditorData
   numberLabel: string
   pricingButton: ReactNode
+  overview?: ReactNode
   toast: string | null
   setToast: (value: string | null) => void
   children: ReactNode
@@ -658,19 +663,25 @@ function EditorBody({
 
   return (
     <div className="space-y-6 pb-16 md:pb-0">
-      {/* Number band: number + live status badge; pricing popup top-right. */}
-      <div className="relative">
-        <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:top-0 sm:mb-0">{pricingButton}</div>
-        <div className="flex flex-col items-center text-center">
+      {/* Number band, the first thing on the page: number + live status badge on
+          the left, the pricing popup on the right — side by side, never on top of
+          each other however narrow the window. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
           <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{numberLabel}</p>
-          <div className="relative mt-1 inline-flex flex-col items-center sm:flex-row">
+          <div className="mt-1 flex flex-wrap items-center gap-3">
             <p className="font-mono text-3xl font-semibold tabular-nums text-neutral-900">{data.registrationNumber}</p>
-            <span className="mt-2 whitespace-nowrap sm:absolute sm:left-full sm:top-1/2 sm:mt-0 sm:ml-3 sm:-translate-y-1/2">
+            <span className="whitespace-nowrap">
               <RegStatusBadge status={status} />
             </span>
           </div>
         </div>
+        <div>{pricingButton}</div>
       </div>
+
+      {/* The registration team's overview (people, payment, meal cards) — right
+          under the number, before anything else. */}
+      {overview}
 
       {/* Read-only facts (server-rendered): e-mail, event, home centre */}
       {children}

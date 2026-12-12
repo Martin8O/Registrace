@@ -728,8 +728,7 @@
         "changed": "Registraci mezitím někdo změnil. Načtěte prosím stránku znovu.",
         "failed": "Uložení se nezdařilo. Zkuste to prosím znovu.",
         "missing": "Registrace nebyla nalezena.",
-        "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu.",
-        "qrButton": "QR kód"
+        "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu."
       }
     },
     "centers": {
@@ -1076,8 +1075,7 @@
           "notApplicable": "Tato akce už pro rezervaci neplatí. Načtěte prosím stránku znovu.",
           "missing": "Rezervace nebyla nalezena."
         },
-        "noticeFailed": "Hostovi se nepodařilo poslat e-mail o propadnutí. Pošlete ho znovu tlačítkem níže.",
-        "qrButton": "QR kód"
+        "noticeFailed": "Hostovi se nepodařilo poslat e-mail o propadnutí. Pošlete ho znovu tlačítkem níže."
       }
     },
     "paymentQr": {
@@ -1086,7 +1084,10 @@
       "amount": "Částka",
       "vs": "Variabilní symbol",
       "message": "Zpráva",
-      "hint": "Host QR kód naskenuje v bankovní aplikaci a platba se vyplní sama. Zaplacení pak označte, jakmile peníze dorazí."
+      "hint": "Host QR kód naskenuje v bankovní aplikaci a platba se vyplní sama. Zaplacení pak označte, jakmile peníze dorazí.",
+      "button": "QR kód",
+      "title": "QR kód k platbě",
+      "close": "Zavřít"
     }
   },
   "help": {

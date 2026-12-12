@@ -728,8 +728,7 @@
         "changed": "Someone changed the registration meanwhile. Please reload the page.",
         "failed": "Saving failed. Please try again.",
         "missing": "The registration was not found.",
-        "editingFirst": "There are unsaved edits below. Save them first, then change the payment.",
-        "qrButton": "QR code"
+        "editingFirst": "There are unsaved edits below. Save them first, then change the payment."
       }
     },
     "centers": {
@@ -1076,8 +1075,7 @@
           "notApplicable": "This action no longer applies to the booking. Please reload the page.",
           "missing": "The booking was not found."
         },
-        "noticeFailed": "The e-mail telling the guest the request expired could not be sent. Send it again with the button below.",
-        "qrButton": "QR code"
+        "noticeFailed": "The e-mail telling the guest the request expired could not be sent. Send it again with the button below."
       }
     },
     "paymentQr": {
@@ -1086,7 +1084,10 @@
       "amount": "Amount",
       "vs": "Variable symbol",
       "message": "Message",
-      "hint": "The guest scans the code in a banking app and the payment fills itself in. Mark it paid once the money arrives."
+      "hint": "The guest scans the code in a banking app and the payment fills itself in. Mark it paid once the money arrives.",
+      "button": "QR code",
+      "title": "Payment QR code",
+      "close": "Close"
     }
   },
   "lodging": {

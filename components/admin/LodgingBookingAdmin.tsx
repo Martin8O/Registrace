@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import PaymentQrPanel from '@/components/admin/PaymentQrPanel'
+import PaymentQrButton from '@/components/admin/PaymentQrButton'
 import type { PaymentQr } from '@/lib/payment/qr'
 import { DateInput } from '@/components/admin/DateTimeInputs'
 import { formatIsoDate } from '@/lib/utils/dateInput'
@@ -24,7 +24,6 @@ export default function LodgingBookingAdmin({ booking, qr = null }: { booking: L
   const t = useTranslations('admin.lodging')
   const locale = useLocale() as 'cs' | 'en'
   const router = useRouter()
-  const [showQr, setShowQr] = useState(false)
   const name = (x: { name_cs: string; name_en: string }) => (locale === 'cs' ? x.name_cs : x.name_en)
   const money = (n: number) => n.toLocaleString(locale === 'cs' ? 'cs-CZ' : 'en-US')
   const instant = (iso: string) =>
@@ -206,28 +205,13 @@ export default function LodgingBookingAdmin({ booking, qr = null }: { booking: L
               {t('booking.actions.cancel')}
             </button>
           )}
-          {qr && (
-            <button
-              type="button"
-              className="btn-secondary"
-              aria-expanded={showQr}
-              aria-controls="lodging-payment-qr"
-              onClick={() => setShowQr((v) => !v)}
-            >
-              {t('booking.qrButton')}
-            </button>
-          )}
+          {qr && <PaymentQrButton qr={qr} />}
           <button type="button" className="text-sm text-primary-600 hover:text-primary-700 disabled:opacity-50" disabled={busy} onClick={resend}>
             {t('booking.actions.resend')}
           </button>
         </div>
       )}
 
-      {qr && showQr && !editing && (
-        <section className="section-card">
-          <PaymentQrPanel qr={qr} id="lodging-payment-qr" />
-        </section>
-      )}
 
       {deciding && (
         <section className="section-card space-y-3 border border-danger-500/30">

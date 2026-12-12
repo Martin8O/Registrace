@@ -64,9 +64,10 @@ export default async function RegistrationOverview({
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <div className="flex flex-wrap items-end text-neutral-700" aria-hidden="true">
-            {participants.map((p) =>
-              p.ageCategory === 'AGE_15_PLUS' ? <AdultIcon key={p.id} /> : <ChildIcon key={p.id} />,
-            )}
+            {/* Adults first, then children, whatever order they were entered in. */}
+            {[...participants]
+              .sort((a, b) => Number(a.ageCategory !== 'AGE_15_PLUS') - Number(b.ageCategory !== 'AGE_15_PLUS'))
+              .map((p) => (p.ageCategory === 'AGE_15_PLUS' ? <AdultIcon key={p.id} /> : <ChildIcon key={p.id} />))}
           </div>
           <p className="mt-2 text-sm text-neutral-600">
             {t('adults', { count: adults })}
