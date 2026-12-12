@@ -721,7 +721,14 @@
         "legendNot": "not ordered",
         "vege": "Vege",
         "meat": "Meat",
-        "meal": "Meal"
+        "meal": "Meal",
+        "markCash": "Mark as paid in cash",
+        "markCard": "Mark as paid by card / QR / transfer",
+        "markUnpaid": "Back to not paid",
+        "changed": "Someone changed the registration meanwhile. Please reload the page.",
+        "failed": "Saving failed. Please try again.",
+        "missing": "The registration was not found.",
+        "editingFirst": "There are unsaved edits below. Save them first, then change the payment."
       }
     },
     "centers": {

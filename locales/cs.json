@@ -721,7 +721,14 @@
         "legendNot": "neobjednáno",
         "vege": "Vege",
         "meat": "Maso",
-        "meal": "Jídlo"
+        "meal": "Jídlo",
+        "markCash": "Označit: zaplaceno hotově",
+        "markCard": "Označit: zaplaceno kartou / QR / převodem",
+        "markUnpaid": "Vrátit na nezaplaceno",
+        "changed": "Registraci mezitím někdo změnil. Načtěte prosím stránku znovu.",
+        "failed": "Uložení se nezdařilo. Zkuste to prosím znovu.",
+        "missing": "Registrace nebyla nalezena.",
+        "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu."
       }
     },
     "centers": {

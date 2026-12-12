@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-912%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-918%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -243,7 +243,8 @@ single source of orientation for anyone joining the project.
   until the end, and once anyone has registered a live event cannot go back to draft.
 - **Registration overview** — a registration opens with what the team at the door needs first:
   the people as pictograms (adults and children), the total in large type — green once paid,
-  with how — and one meal card per person to serve food by: the event's days as columns,
+  with how, and one click to mark it paid in cash or by card (or to undo it) — and one meal card
+  per person to serve food by, as wide as the event's days need: the event's days as columns,
   breakfast / lunch / dinner as rows, an empty box for an ordered meal and a crossed-out one for
   a meal not ordered, the card green for a vegetarian and red for a meat eater.
 - **Registration workflow** — filter by centre / status / archived, search by number, and a
@@ -301,7 +302,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 912 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 918 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -529,7 +530,8 @@ confirmed / rejected / cancelled / expired) · `LodgingPaymentStatus` (unpaid / 
 - Events — `GET`/`POST /api/admin/events`, `GET`/`PUT /api/admin/events/[id]`,
   `PATCH /api/admin/events/[id]/status`
 - Registrations — `GET /api/admin/registrations`, `GET /api/admin/registrations/[id]`,
-  `PUT /api/admin/registrations/[id]/full` (full edit), `POST /api/admin/registrations/[id]/calculate-price`
+  `PUT /api/admin/registrations/[id]/full` (full edit), `PUT /api/admin/registrations/[id]/payment`
+  (the overview's paid / not-paid switch), `POST /api/admin/registrations/[id]/calculate-price`
   (its live price), `POST /api/admin/registrations/export`, `POST /api/admin/registrations/[id]/resend-confirmation`
 - Centres — `GET`/`POST /api/admin/centers`, `PUT`/`DELETE`/`PATCH /api/admin/centers/[id]`
   (`DELETE` soft-deletes, `PATCH` restores)
@@ -791,7 +793,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **912 Vitest tests** across 58 files, with **no database required**:
+`npm test` runs **918 Vitest tests** across 59 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -885,7 +887,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   the kitchen-help offer: only served slots inside the stay are stored and mailed, nothing when
   the event does not ask, and an offer never orders the meal. Two more pin the door PINs in the
   confirmation: the stay's days grouped, none when the event does not hand them out.
-- **Admin full edit** (56) — the registration team's on-site fix of a stored booking: a family
+- **Admin full edit** (59) — the registration team's on-site fix of a stored booking: a family
   member removed (soft-deleted, the total drops by exactly their price, their meal rows kept for
   the audit), a person added, meals swapped, the stay moved, accommodation and early departure,
   a child re-booked as an adult — each re-priced by the real engine; a one-day event is saved
@@ -912,11 +914,16 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   refused), an offer held outside an unmoved stay is kept, a person added gets theirs, and the
   audit shows them before and after. Two more pin the payment method: stored with PAID and in
   the audit, cleared by any other status.
-- **Full-edit endpoints** (17 + 8 + 8) — the refusal map both endpoints share (every service
+  Plus the overview's payment switch: paid with how, or not paid, written only while the row is
+  as the page loaded it and audited; a cancelled registration, another centre's, or one changed
+  meanwhile is refused and nothing is written.
+- **Full-edit endpoints** (17 + 8 + 8 + 3) — the refusal map both endpoints share (every service
   error to its own status and `code`; a body that is not JSON is a 400, not a 500), then the
   save and the preview each: guard first, validation, the service called with the id and
   context, a refusal passed through, an unexpected error not swallowed; the save refuses a body
   without its `updatedAt`.
+  And the overview's payment switch endpoint (3): the guard first, a paid without a method
+  refused, and each refusal — cancelled, changed meanwhile, forbidden, missing — as its code.
 - **Registration submit endpoint** (1) — that the route hands the service every participant
   field the form sends, the kitchen-help offers included (its anti-tampering copy once dropped
   them without a word).

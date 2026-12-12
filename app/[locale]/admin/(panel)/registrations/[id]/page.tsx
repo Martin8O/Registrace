@@ -7,6 +7,7 @@ import { getCentersForSelect } from '@/modules/events'
 import RegistrationFullEditor, { type FullEditorData } from '@/components/admin/RegistrationFullEditor'
 import PricingInfoButton from '@/components/public/PricingInfoButton'
 import RegistrationOverview from '@/components/admin/RegistrationOverview'
+import { RegistrationEditStateProvider } from '@/components/admin/RegistrationEditState'
 
 // Server component: loads one registration (ownership-scoped → notFound for a
 // missing / not-owned id), opens with the registration team's overview (people,
@@ -95,8 +96,11 @@ export default async function RegistrationDetailPage({
         </Link>
       </header>
 
+      <RegistrationEditStateProvider>
       <RegistrationOverview
         locale={lang}
+        registrationId={detail.id}
+        updatedAt={detail.updatedAt}
         status={detail.status}
         paymentMethod={detail.paymentMethod}
         totalPrice={detail.totalPrice}
@@ -131,6 +135,7 @@ export default async function RegistrationDetailPage({
           <ReadOnlyRow label={t('registrationDetail.homeCenter')} value={homeCenterName} />
         </section>
       </RegistrationFullEditor>
+      </RegistrationEditStateProvider>
     </div>
   )
 }

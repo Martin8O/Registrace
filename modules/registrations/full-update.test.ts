@@ -16,7 +16,7 @@ const h = vi.hoisted(() => {
     participantMealHelp: { deleteMany: vi.fn(), createMany: vi.fn() },
   };
   const prisma = {
-    registration: { findFirst: vi.fn(), findMany: vi.fn() },
+    registration: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
     center: { findFirst: vi.fn() },
     event: { findFirst: vi.fn() },
     eventDate: { findMany: vi.fn() },
@@ -42,6 +42,8 @@ import {
   getRegistrationForDetail,
   resendConfirmation,
   buildRegistrationExport,
+  setRegistrationPaid,
+  RegistrationCancelledError,
   RegistrationCapacityError,
   RegistrationCenterInvalidError,
   RegistrationChangedError,
@@ -806,5 +808,56 @@ describe("applyFullUpdate — payment method", () => {
     const entry = h.logAuditEvent.mock.calls[0]![0];
     expect(entry.oldData.paymentMethod).toBe("CASH");
     expect(entry.newData.paymentMethod).toBeNull();
+  });
+});
+
+// ─── The overview's quick payment switch (M66) ───────────────────────────────
+
+describe("setRegistrationPaid — paid or not, from the overview", () => {
+  const seen = "2026-12-12T10:00:00.000Z";
+  const row = (over: Record<string, unknown> = {}) => ({
+    status: "REGISTERED",
+    paymentMethod: null,
+    event: { centerId: "c1" },
+    ...over,
+  });
+
+  it("marks paid with how, only while the row is as loaded — and audits it", async () => {
+    h.prisma.registration.findFirst.mockResolvedValueOnce(row());
+    h.prisma.registration.updateMany.mockResolvedValueOnce({ count: 1 });
+    const res = await setRegistrationPaid("r1", { paid: true, method: "CARD", expectedUpdatedAt: seen }, SUPER);
+    expect(res).toMatchObject({ id: "r1", status: "PAID", paymentMethod: "CARD" });
+    const write = h.prisma.registration.updateMany.mock.calls[0]![0];
+    expect(write.where).toEqual({
+      id: "r1",
+      deletedAt: null,
+      updatedAt: new Date(seen),
+      status: { in: ["REGISTERED", "PAID"] },
+    });
+    expect(write.data).toMatchObject({ status: "PAID", paymentMethod: "CARD" });
+    expect(h.logAuditEvent.mock.calls[0]![0]).toMatchObject({
+      action: "registration.status_change",
+      oldData: { status: "REGISTERED", paymentMethod: null },
+      newData: { status: "PAID", paymentMethod: "CARD" },
+    });
+  });
+
+  it("undoing a payment forgets how it was paid", async () => {
+    h.prisma.registration.findFirst.mockResolvedValueOnce(row({ status: "PAID", paymentMethod: "CASH" }));
+    h.prisma.registration.updateMany.mockResolvedValueOnce({ count: 1 });
+    await setRegistrationPaid("r1", { paid: false, method: "CASH", expectedUpdatedAt: seen }, SUPER);
+    expect(h.prisma.registration.updateMany.mock.calls[0]![0].data).toMatchObject({ status: "REGISTERED", paymentMethod: null });
+  });
+
+  it("refuses a cancelled registration, another centre's, and a row changed meanwhile", async () => {
+    h.prisma.registration.findFirst.mockResolvedValueOnce(row({ status: "CANCELLED" }));
+    await expect(setRegistrationPaid("r1", { paid: true, method: "CASH", expectedUpdatedAt: seen }, SUPER)).rejects.toBeInstanceOf(RegistrationCancelledError);
+    h.prisma.registration.findFirst.mockResolvedValueOnce(row());
+    await expect(setRegistrationPaid("r1", { paid: true, method: "CASH", expectedUpdatedAt: seen }, adminOf("c9"))).rejects.toBeInstanceOf(RegistrationForbiddenError);
+    expect(h.prisma.registration.updateMany).not.toHaveBeenCalled();
+    h.prisma.registration.findFirst.mockResolvedValueOnce(row());
+    h.prisma.registration.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(setRegistrationPaid("r1", { paid: true, method: "CASH", expectedUpdatedAt: seen }, adminOf("c1"))).rejects.toBeInstanceOf(RegistrationChangedError);
+    expect(h.logAuditEvent).not.toHaveBeenCalled();
   });
 });

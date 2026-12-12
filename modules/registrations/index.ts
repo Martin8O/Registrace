@@ -91,6 +91,8 @@ export class RegistrationPricingTypeUnavailableError extends Error {
 // one mail they would believe over anything said on the phone. A cancellation is
 // its own message, which this app does not send yet; until it does, the honest
 // answer is to refuse rather than to confirm something that is off.
+// The overview's payment switch refuses a cancelled registration with it too:
+// re-activating one is the full edit's job (it re-checks the event's capacity).
 export class RegistrationCancelledError extends Error {
   constructor(message = "Registration is cancelled") {
     super(message);
@@ -1026,6 +1028,48 @@ export class RegistrationChangedError extends Error {
     super(message);
     this.name = "RegistrationChangedError";
   }
+}
+
+// The overview's quick payment switch (M66): REGISTERED ⇄ PAID and how it was
+// paid — nothing else moves, no price, no e-mail. A cancelled registration is
+// refused (re-activating it is the full edit's job: it re-checks capacity).
+// Written only while the row still carries the updatedAt the page loaded, so a
+// second admin's save in between is never silently overwritten.
+export async function setRegistrationPaid(
+  id: string,
+  input: { paid: boolean; method: "CASH" | "CARD" | null; expectedUpdatedAt: string },
+  ctx: AdminContext,
+): Promise<{ id: string; status: "REGISTERED" | "PAID"; paymentMethod: "CASH" | "CARD" | null; updatedAt: string }> {
+  const r = await prisma.registration.findFirst({
+    where: { id, deletedAt: null, event: { deletedAt: null } },
+    select: { status: true, paymentMethod: true, event: { select: { centerId: true } } },
+  });
+  if (!r) throw new RegistrationNotFoundError();
+  if (ctx.role === "ADMIN" && !ctx.centerIds.includes(r.event.centerId)) throw new RegistrationForbiddenError();
+  if (r.status === "CANCELLED") throw new RegistrationCancelledError();
+  const status = input.paid ? "PAID" : "REGISTERED";
+  const paymentMethod = input.paid ? input.method : null;
+  const savedAt = new Date();
+  const guard = await prisma.registration.updateMany({
+    where: {
+      id,
+      deletedAt: null,
+      updatedAt: new Date(input.expectedUpdatedAt),
+      status: { in: ["REGISTERED", "PAID"] },
+    },
+    data: { status, paymentMethod, updatedAt: savedAt },
+  });
+  if (guard.count === 0) throw new RegistrationChangedError();
+  await logAuditEvent({
+    userId: ctx.userId,
+    ip: ctx.ip,
+    action: "registration.status_change",
+    entityType: "Registration",
+    entityId: id,
+    oldData: { status: r.status, paymentMethod: r.paymentMethod },
+    newData: { status, paymentMethod },
+  });
+  return { id, status, paymentMethod, updatedAt: savedAt.toISOString() };
 }
 
 // Re-activating a CANCELLED registration takes a slot again, so it must pass the

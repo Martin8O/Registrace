@@ -186,6 +186,17 @@ export const registrationFullUpdateSchema = z
     }
   });
 
+// The overview's quick payment switch: paid (with how) or not paid, guarded by
+// the `updatedAt` the page loaded, like the full edit.
+export const registrationPaymentSchema = z
+  .object({
+    paid: z.boolean(),
+    method: z.enum(["CASH", "CARD"]).nullable(),
+    expectedUpdatedAt: z.string().datetime(),
+  })
+  .refine((p) => !p.paid || p.method !== null, { message: "Payment method required", path: ["method"] });
+export type RegistrationPaymentInput = z.infer<typeof registrationPaymentSchema>;
+
 // ─── Admin registration export (P7) ───────────────────────────────────────────
 // Filters mirror the admin registrations list (event scope, hosting centre,
 // status, on-site search by reg number / email) plus an optional created-date

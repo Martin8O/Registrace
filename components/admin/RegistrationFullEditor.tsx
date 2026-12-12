@@ -9,6 +9,7 @@ import { getAvailableMealIds, type ArrivalTime, type EarlyDeparture } from '@/li
 import { resolveMealPrice } from '@/lib/utils/mealPrice'
 import { checkStayOrder } from '@/lib/utils/stayRules'
 import { useLeaveGuard } from '@/lib/utils/unsavedGuard'
+import { useRegistrationEditState } from '@/components/admin/RegistrationEditState'
 import { useDebounce } from '@/lib/utils/useDebounce'
 import { isMealDayClosed } from '@/lib/utils/mealDeadline'
 import { registrationFullUpdateSchema } from '@/lib/validation'
@@ -541,6 +542,13 @@ function EditorBody({
   // from the data it was opened with, and a link clicked in that gap would be
   // asked about changes that are already saved.
   useLeaveGuard(dirty && !saved, t('registrationDetail.leaveWarning'))
+  // The overview's payment switch above waits while there is a draft or a save.
+  const { setBusy: setEditBusy } = useRegistrationEditState()
+  const holding = (dirty && !saved) || working
+  useEffect(() => {
+    setEditBusy(holding)
+    return () => setEditBusy(false)
+  }, [holding, setEditBusy])
 
   // ─── Save / resend ───
   const personName = (index: number | undefined) => {
