@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { lodgingClosureSchema, lodgingTypeSchema } from "./lodging";
+import { lodgingClosureSchema, lodgingSettingsSchema, lodgingTypeSchema } from "./lodging";
 
 describe("lodging admin validation", () => {
   const closure = { unitTypeId: null, firstNight: "2027-04-01", lastNight: "2027-04-03", quantity: null };
@@ -32,5 +32,13 @@ describe("lodging admin validation", () => {
     expect(lodgingTypeSchema.safeParse(cabin).success).toBe(true);
     expect(lodgingTypeSchema.safeParse({ ...cabin, occupancyPrices: cabin.occupancyPrices.slice(0, 2) }).success).toBe(false);
     expect(lodgingTypeSchema.safeParse({ ...cabin, sellMode: "PER_BED" }).success).toBe(false); // no adult price
+  });
+
+  it("the centre's account: checked by mod 11, stored canonical, null for none, absent kept", () => {
+    const base = { enabled: true, maxNights: 14 };
+    expect(lodgingSettingsSchema.parse({ ...base, paymentAccount: " 000019-2000145399 / 0800 " }).paymentAccount).toBe("19-2000145399/0800");
+    expect(lodgingSettingsSchema.safeParse({ ...base, paymentAccount: "19-2000145398/0800" }).success).toBe(false);
+    expect(lodgingSettingsSchema.parse({ ...base, paymentAccount: null }).paymentAccount).toBeNull();
+    expect(lodgingSettingsSchema.parse(base).paymentAccount).toBeUndefined();
   });
 });

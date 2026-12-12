@@ -175,6 +175,8 @@ export type LodgingBookingDetail = {
   bookingNumber: string;
   updatedAt: string;
   center: { id: string; name_cs: string; name_en: string };
+  // The centre's account for transfers (Czech form), or null — feeds the payment QR code.
+  paymentAccount: string | null;
   checkIn: DateStr;
   checkOut: DateStr;
   nights: number;
@@ -226,7 +228,7 @@ export async function getLodgingBookingDetail(
   const b = await prisma.lodgingBooking.findFirst({
     where: { id, deletedAt: null, verifiedAt: { not: null } },
     include: {
-      center: { select: { id: true, name_cs: true, name_en: true } },
+      center: { select: { id: true, name_cs: true, name_en: true, lodging: { select: { paymentAccount: true } } } },
       decidedBy: { select: { email: true } },
       items: {
         include: { unitType: { select: { name_cs: true, name_en: true, sellMode: true } } },
@@ -249,7 +251,8 @@ export async function getLodgingBookingDetail(
     id: b.id,
     bookingNumber: b.bookingNumber,
     updatedAt: b.updatedAt.toISOString(),
-    center: b.center,
+    center: { id: b.center.id, name_cs: b.center.name_cs, name_en: b.center.name_en },
+    paymentAccount: b.center.lodging?.paymentAccount ?? null,
     checkIn,
     checkOut,
     nights: daysBetween(checkIn, checkOut),

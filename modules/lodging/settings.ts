@@ -184,7 +184,7 @@ export type LodgingTypeView = {
 
 export type LodgingSettingsView = {
   center: { id: string; name_cs: string; name_en: string };
-  settings: { enabled: boolean; maxNights: number; info_cs: string; info_en: string };
+  settings: { enabled: boolean; maxNights: number; info_cs: string; info_en: string; paymentAccount: string | null };
   types: LodgingTypeView[];
   closures: {
     id: string;
@@ -231,6 +231,7 @@ export async function getLodgingSettings(centerId: string, ctx: AdminContext): P
       maxNights: lodging?.maxNights ?? 14,
       info_cs: lodging?.info_cs ?? "",
       info_en: lodging?.info_en ?? "",
+      paymentAccount: lodging?.paymentAccount ?? null,
     },
     types: types.map((t) => ({
       id: t.id,
@@ -421,9 +422,10 @@ export async function updateLodgingSettings(
         maxNights: input.maxNights,
         info_cs: input.info_cs?.trim() || null,
         info_en: input.info_en?.trim() || null,
+        ...(input.paymentAccount !== undefined ? { paymentAccount: input.paymentAccount } : {}),
       },
     });
-    return { enabled: row.enabled, maxNights: row.maxNights };
+    return { enabled: row.enabled, maxNights: row.maxNights, paymentAccount: row.paymentAccount };
   }, LOCKED_TX);
   await logAuditEvent({
     userId: ctx.userId,
@@ -432,7 +434,11 @@ export async function updateLodgingSettings(
     entityType: "CenterLodging",
     entityId: centerId,
     oldData: before,
-    newData: { enabled: input.enabled, maxNights: input.maxNights },
+    newData: {
+      enabled: input.enabled,
+      maxNights: input.maxNights,
+      ...(input.paymentAccount !== undefined ? { paymentAccount: input.paymentAccount } : {}),
+    },
   });
 }
 

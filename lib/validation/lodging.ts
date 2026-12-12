@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isPhoneOrEmpty } from "./events";
+import { formatCzechAccount, parseCzechAccount } from "@/lib/utils/czechPayment";
 
 // Year-round accommodation booking (M65) — the public submit payload. Client-safe
 // (no Prisma import): the booking form validates with the same schema. Anything
@@ -91,6 +92,16 @@ export const lodgingSettingsSchema = z.object({
   maxNights: z.number().int().min(1).max(60),
   info_cs: optionalText(2000),
   info_en: optionalText(2000),
+  // The centre's account for transfers, Czech form; null = none. Checked with the
+  // national mod-11 rule and stored canonical, so the QR code is never built on a
+  // mistyped account. Absent (an older client) keeps what is stored.
+  paymentAccount: z
+    .string()
+    .max(40)
+    .refine((v) => parseCzechAccount(v) !== null, { message: "payment_account" })
+    .transform((v) => formatCzechAccount(parseCzechAccount(v)!))
+    .nullable()
+    .optional(),
 });
 export type LodgingSettingsInput = z.infer<typeof lodgingSettingsSchema>;
 

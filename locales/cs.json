@@ -825,7 +825,13 @@
         "infoEn": "Informace pro hosty (EN)",
         "infoHint": "Např. příjezd, klíče, domácí řád. Host je uvidí u rezervace a v potvrzení.",
         "save": "Uložit nastavení",
-        "saved": "Nastavení uloženo."
+        "saved": "Nastavení uloženo.",
+        "transfers": "Přijímat platby převodem na účet centra",
+        "transfersHint": "U každé rezervace pak bude tlačítko s QR kódem k platbě: na tento účet, na její cenu, s číslem rezervace jako variabilním symbolem.",
+        "account": "Číslo účtu centra",
+        "accountPlaceholder": "např. 19-2000145399/0800",
+        "accountHint": "Ve tvaru předčíslí-číslo/kód banky. Předčíslí je nepovinné.",
+        "accountBad": "Číslo účtu nesedí. Zkontrolujte číslice i kód banky."
       },
       "types": {
         "title": "Druhy ubytování",
@@ -1069,7 +1075,16 @@
           "notApplicable": "Tato akce už pro rezervaci neplatí. Načtěte prosím stránku znovu.",
           "missing": "Rezervace nebyla nalezena."
         },
-        "noticeFailed": "Hostovi se nepodařilo poslat e-mail o propadnutí. Pošlete ho znovu tlačítkem níže."
+        "noticeFailed": "Hostovi se nepodařilo poslat e-mail o propadnutí. Pošlete ho znovu tlačítkem níže.",
+        "qr": {
+          "button": "QR kód k platbě",
+          "alt": "QR kód pro platbu převodem",
+          "account": "Účet",
+          "amount": "Částka",
+          "vs": "Variabilní symbol",
+          "message": "Zpráva",
+          "hint": "Host QR kód naskenuje v bankovní aplikaci a platba se vyplní sama. Zaplacení pak označte, jakmile peníze dorazí."
+        }
       }
     }
   },

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { DateInput } from '@/components/admin/DateTimeInputs'
 import HelpHint from '@/components/admin/HelpHint'
+import { parseCzechAccount } from '@/lib/utils/czechPayment'
 import type { LodgingSettingsView, LodgingTypeView } from '@/modules/lodging/settings'
 import { formatIsoDate } from '@/lib/utils/dateInput'
 
@@ -606,12 +607,23 @@ function BasicSettings({
   const [maxNights, setMaxNights] = useState(String(stored.maxNights))
   const [infoCs, setInfoCs] = useState(stored.info_cs)
   const [infoEn, setInfoEn] = useState(stored.info_en)
+  const [takesTransfers, setTakesTransfers] = useState(stored.paymentAccount !== null)
+  const [account, setAccount] = useState(stored.paymentAccount ?? '')
+  // Checked here as the server checks it (mod 11), so a mistyped account is
+  // caught before it reaches a guest's payment QR code.
+  const accountBad = takesTransfers && parseCzechAccount(account) === null
 
   async function saveSettings() {
     const ok = await send(
       `/api/admin/lodging/centres/${centerId}`,
       'PUT',
-      { enabled, maxNights: toInt(maxNights) ?? 0, info_cs: infoCs, info_en: infoEn },
+      {
+        enabled,
+        maxNights: toInt(maxNights) ?? 0,
+        info_cs: infoCs,
+        info_en: infoEn,
+        paymentAccount: takesTransfers ? account : null,
+      },
       t('settings.saved'),
     )
     // Refused: the switch shows what is stored, not what was asked for.
@@ -654,10 +666,41 @@ function BasicSettings({
             </div>
           </div>
           <p className="text-sm text-neutral-500">{t('settings.infoHint')}</p>
+          <div className="space-y-3">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4"
+                checked={takesTransfers}
+                onChange={(e) => setTakesTransfers(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium text-neutral-900">{t('settings.transfers')}</span>
+                <span className="block text-sm text-neutral-500">{t('settings.transfersHint')}</span>
+              </span>
+            </label>
+            {takesTransfers && (
+              <div className="max-w-xs pl-7">
+                <label htmlFor="lodging-account" className="form-label">{t('settings.account')}</label>
+                <input
+                  id="lodging-account"
+                  className="bdc-input"
+                  placeholder={t('settings.accountPlaceholder')}
+                  value={account}
+                  aria-invalid={accountBad && account !== '' ? true : undefined}
+                  aria-describedby="lodging-account-hint"
+                  onChange={(e) => setAccount(e.target.value)}
+                />
+                <p id="lodging-account-hint" className={`mt-1 text-xs ${accountBad && account !== '' ? 'text-danger-700' : 'text-neutral-500'}`}>
+                  {accountBad && account !== '' ? t('settings.accountBad') : t('settings.accountHint')}
+                </p>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={saveSettings}
-            disabled={busy || !toInt(maxNights)}
+            disabled={busy || !toInt(maxNights) || accountBad}
             className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t('settings.save')}

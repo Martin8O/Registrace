@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-918%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-922%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -278,7 +278,9 @@ single source of orientation for anyone joining the project.
   if everyone opts out, every admin of the centre gets them, and a centre with no admin sends
   them to the super-admins. Requests wait in a list: confirm, edit (re-priced, with the new
   total shown first), reject, cancel, mark paid; an unanswered request lapses after 24 hours and
-  the guest is told. Admins are e-mailed about each new request at once, and every morning while
+  the guest is told. A centre that takes transfers enters its account once, and each booking
+  then shows a payment QR code (Czech "QR Platba") for its price, with the booking number as the
+  variable symbol. Admins are e-mailed about each new request at once, and every morning while
   anything waits. Per-centre XLSX export of the stays and guests.
 - **Built-in help** — a help page with nine task recipes (before the first event, creating an
   event, prices, meals and the deadline, kitchen help and door PINs, changing a registration,
@@ -301,8 +303,9 @@ single source of orientation for anyone joining the project.
 | i18n | **next-intl 4** | Locales `cs` (default) / `en` |
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
+| Payment QR | **qrcode** | Renders the Czech "QR Platba" (SPAYD) code of an accommodation booking as SVG; the payment string itself is built in `lib/utils/czechPayment.ts` |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 918 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 922 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -472,7 +475,7 @@ guest submits  ──►  UNVERIFIED (holds nothing) ──► e-mail with a one
 
 ### Data model
 
-22 Prisma models, 15 enums, 17 applied migrations. The source of truth is
+22 Prisma models, 15 enums, 18 applied migrations. The source of truth is
 [`prisma/schema.prisma`](prisma/schema.prisma).
 
 <details>
@@ -492,7 +495,7 @@ guest submits  ──►  UNVERIFIED (holds nothing) ──► e-mail with a one
 | **Participant** | One person: `ageCategory`, two independent tiers — `pricingType` (stay/accommodation) and `mealPricingType` (meals) — `mealType` (diet), computed prices. |
 | **ParticipantMeal** | `Participant ↔ EventMeal` join with the charged price. |
 | **ParticipantMealHelp** | A kitchen-help offer: `Participant ↔ EventMeal` with `kind` — help prepare or cook. Never priced. |
-| **CenterLodging** | A centre's accommodation switch: `enabled`, `maxNights` (default 14, 1–60), bilingual guest info. |
+| **CenterLodging** | A centre's accommodation switch: `enabled`, `maxNights` (default 14, 1–60), bilingual guest info, `paymentAccount` (the account the bookings' payment QR code pays into; null = no transfers). |
 | **LodgingUnitType** | A kind of accommodation: `sellMode` (per bed / whole unit), `quantity`, `maxPersons`, the adult and child price per night, `isActive`. |
 | **LodgingOccupancyPrice** | A whole unit's price per night by its number of adults. |
 | **LodgingClosure** | Nights not let — the whole centre, a whole type or part of one — e.g. the centre's own events. Soft-deleted. |
@@ -771,7 +774,7 @@ lib/                           infrastructure
   auth-errors.ts               Supabase auth-error code → next-intl key
 locales/{cs,en}.json           UI translations (+ the Czech-only admin help, in cs.json)
 prisma/
-  schema.prisma · migrations/  data layer (17 applied migrations)
+  schema.prisma · migrations/  data layer (18 applied migrations)
   seed.ts                      the 25 centre rows (no demo data — see Getting started)
   promote-super-admin.ts       one-off super-admin bootstrap
 public/images/                 static assets (BDC logo)
@@ -793,7 +796,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **918 Vitest tests** across 59 files, with **no database required**:
+`npm test` runs **922 Vitest tests** across 60 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -976,7 +979,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Year-round accommodation** (25 + 42 + 27 + 7 + 3 + 15 + 24 + 3) — the pure rules of booking a centre's beds, rooms and
+- **Year-round accommodation** (25 + 42 + 27 + 7 + 4 + 15 + 24 + 3) — the pure rules of booking a centre's beds, rooms and
   cabins outside any event: calendar dates carried as plain days and the Prague date around
   midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
   of the next from July), the stay limits, beds priced per adult and per child, a whole unit
@@ -1017,6 +1020,10 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   that is over or a withdrawn type, the same rules as confirm; only a confirmed booking is paid; the
   e-mail sent again matches the state now; the export is scoped to the admin's centre; and a
   centre with live accommodation bookings cannot be switched off.
+- **Payment QR code** (3) — the centre's account checked by the Czech mod-11 rule (a mistyped
+  digit refused), its IBAN (the bank's published example), and the "QR Platba" string a banking
+  app reads: account, amount in crowns, the booking number as the variable symbol, and a message
+  stripped to plain ASCII without the field separator.
 - **Export & auth** (24 + 4) — the registration-export scoping (including the cross-centre IDOR
   regression), the export's two independent tier columns shown **at every age**, and the
   owner-tier auth helpers. Plus two properties of the workbook itself: the “selection” sheet
@@ -1302,7 +1309,7 @@ The **Buddhismus Diamantové cesty (BDC)** name, logo and visual identity belong
 **not** covered by the MIT grant, which applies to the source code only. The link-preview cards
 use Crimson Pro (SIL Open Font License, `assets/CrimsonPro-OFL.txt`).
 
-Built with Next.js, Prisma, Supabase, next-intl, Zod, React Hook Form, Resend, exceljs, Tailwind
+Built with Next.js, Prisma, Supabase, next-intl, Zod, React Hook Form, Resend, exceljs, qrcode, Tailwind
 CSS and Vitest.
 
 Designed and built by **Martin Svoboda** — [svobodamartin.dev](https://svobodamartin.dev).

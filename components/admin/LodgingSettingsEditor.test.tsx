@@ -20,7 +20,7 @@ const OTHER = "00000000-0000-0000-0000-000000000002";
 function view(over: Partial<LodgingSettingsView> = {}): LodgingSettingsView {
   return {
     center: { id: "c1", name_cs: "Centrum", name_en: "Centre" },
-    settings: { enabled: false, maxNights: 14, info_cs: "", info_en: "" },
+    settings: { enabled: false, maxNights: 14, info_cs: "", info_en: "", paymentAccount: null },
     types: [
       {
         id: "dorm",

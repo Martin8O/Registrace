@@ -1,4 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
+import QRCode from 'qrcode'
+import { parseCzechAccount, spayd } from '@/lib/utils/czechPayment'
 import { getAdminContext } from '@/modules/auth'
 import { LodgingForbiddenError, LodgingNotFoundError } from '@/modules/lodging'
 import { getLodgingBookingDetail } from '@/modules/lodging/admin'
@@ -22,5 +24,18 @@ export default async function AdminLodgingBookingPage({
     if (err instanceof LodgingNotFoundError || err instanceof LodgingForbiddenError) notFound()
     throw err
   }
-  return <LodgingBookingAdmin booking={booking} />
+  // The payment QR code ("QR Platba"): the centre's account, the booking's price,
+  // its number as the variable symbol — only while there is something to pay.
+  const account = booking.paymentAccount ? parseCzechAccount(booking.paymentAccount) : null
+  const payable = (booking.status === 'PENDING' || booking.status === 'CONFIRMED') && !booking.paid && booking.totalPrice > 0
+  const qr =
+    account && payable
+      ? await (async () => {
+          const message = `Ubytovani ${booking.center.name_cs} ${booking.bookingNumber}`
+          const code = spayd({ account, amount: booking.totalPrice, variableSymbol: booking.bookingNumber, message })
+          const svg = await QRCode.toString(code, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 })
+          return { svg, account: booking.paymentAccount!, amount: booking.totalPrice, vs: booking.bookingNumber, message }
+        })()
+      : null
+  return <LodgingBookingAdmin booking={booking} qr={qr} />
 }
