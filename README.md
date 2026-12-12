@@ -206,7 +206,7 @@ single source of orientation for anyone joining the project.
   email whose meal summary is grouped **by day** and collapsed twice — meals of one day with the
   same eaters share a line, and a meal nobody missed reads "everyone (N)" rather than ten
   repeated names, so a ten-person booking of 132 meals fits in seven lines.
-- **Centres and year-round accommodation** — the homepage has two parts, the events open for
+- **Centres and year-round accommodation** — the homepage has two columns, the events open for
   registration and the centres offering accommodation; each centre leads to its own page: its
   current events and, where the centre offers it, accommodation any time of the year.
   A month calendar shows the free places per type, the price is quoted live (adults and children

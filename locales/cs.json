@@ -109,7 +109,7 @@
     "description": "Registrace na akce Buddhismu Diamantové cesty"
   },
   "home": {
-    "heading": "Registrace na akce BDC",
+    "heading": "Registrace BDC",
     "homeButton": "Domů",
     "openRegistration": "Registrovat",
     "subheadingBoth": "Přihlaste se na akci, nebo si zarezervujte ubytování v centru.",
@@ -119,7 +119,8 @@
     "lodgingTitle": "Ubytování",
     "lodgingHint": "V těchto centrech se můžete ubytovat kdykoli během roku, i mimo akce.",
     "lodgingCard": "Ubytování kdykoli během roku. V kalendáři uvidíte volná místa a rovnou si zarezervujete.",
-    "lodgingOpen": "Volná místa a rezervace"
+    "lodgingOpen": "Volná místa a rezervace",
+    "noLodging": "Teď žádné centrum nenabízí ubytování mimo akce."
   },
   "badge": {
     "published": "otevřeno",
