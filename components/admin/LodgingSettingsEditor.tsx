@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { DateInput } from '@/components/admin/DateTimeInputs'
+import HelpHint from '@/components/admin/HelpHint'
 import type { LodgingSettingsView, LodgingTypeView } from '@/modules/lodging/settings'
 import { formatIsoDate } from '@/lib/utils/dateInput'
 
@@ -385,7 +386,9 @@ export default function LodgingSettingsEditor({ view }: { view: LodgingSettingsV
 
             {typeForm.sellMode === 'WHOLE_UNIT' && maxForm !== null && maxForm >= 1 && maxForm <= 20 && (
               <div>
-                <p className="form-label">{t('types.occupancyTitle')}</p>
+                <p className="form-label">
+                  {t('types.occupancyTitle')} <HelpHint topic="lodgingOccupancy" />
+                </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {Array.from({ length: maxForm }, (_, i) => (
                     <div key={i}>
@@ -466,7 +469,10 @@ export default function LodgingSettingsEditor({ view }: { view: LodgingSettingsV
         )}
         <div className="grid grid-cols-1 gap-4 rounded-lg border border-neutral-200 p-4 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <label htmlFor="lc-type" className="form-label">{t('closures.what')}</label>
+            <div className="mb-2 flex items-center gap-1.5">
+              <label htmlFor="lc-type" className="text-sm font-medium text-neutral-700">{t('closures.what')}</label>
+              <HelpHint topic="lodgingClosure" />
+            </div>
             <select
               id="lc-type"
               className="bdc-input"
@@ -501,18 +507,26 @@ export default function LodgingSettingsEditor({ view }: { view: LodgingSettingsV
               onChange={(iso) => setClosure({ ...closure, lastNight: iso })}
             />
           </div>
-          <div>
-            <label htmlFor="lc-qty" className="form-label">{t('closures.quantity')}</label>
-            <input
-              id="lc-qty"
-              className="bdc-input"
-              inputMode="numeric"
-              placeholder={t('closures.quantityAll')}
-              disabled={!selectedType}
-              value={selectedType ? closure.quantity : ''}
-              onChange={(e) => setClosure({ ...closure, quantity: e.target.value })}
-            />
-          </div>
+          {/* A part of the capacity can be closed only within one type: the whole
+              centre always closes everything, so it gets no count to fill in. */}
+          {selectedType ? (
+            <div>
+              <label htmlFor="lc-qty" className="form-label">
+                {selectedType.sellMode === 'PER_BED' ? t('closures.quantityBeds') : t('closures.quantityUnits')}
+              </label>
+              <input
+                id="lc-qty"
+                className="bdc-input"
+                inputMode="numeric"
+                placeholder={t('closures.quantityAll')}
+                value={closure.quantity}
+                onChange={(e) => setClosure({ ...closure, quantity: e.target.value })}
+              />
+              <p className="mt-1 text-xs text-neutral-500">{t('closures.quantityHint')}</p>
+            </div>
+          ) : (
+            <p className="self-end pb-3 text-sm text-neutral-500">{t('closures.wholeCentreHint')}</p>
+          )}
           <div className="md:col-span-2 lg:col-span-4">
             <label htmlFor="lc-note" className="form-label">{t('closures.note')}</label>
             <input id="lc-note" className="bdc-input" value={closure.note} onChange={(e) => setClosure({ ...closure, note: e.target.value })} />

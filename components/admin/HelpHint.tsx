@@ -20,6 +20,8 @@ export const HELP_HINTS = [
   'resend',
   'export',
   'paymentMethod',
+  'lodgingOccupancy',
+  'lodgingClosure',
 ] as const
 export type HelpHintTopic = (typeof HELP_HINTS)[number]
 

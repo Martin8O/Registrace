@@ -819,7 +819,7 @@
         "priceAdult": "Cena za dospělého a noc (Kč)",
         "priceChild": "Cena za dítě a noc (Kč)",
         "priceChildUnit": "Příplatek za každé dítě a noc (Kč)",
-        "occupancyTitle": "Cena za noc podle počtu dospělých (Kč)",
+        "occupancyTitle": "Cena za celý pokoj nebo chatku na noc podle počtu dospělých (Kč)",
         "occupancyRow": "{count, plural, one {# dospělý} few {# dospělí} other {# dospělých}}",
         "childHint": "Dítě = do 14 let včetně.",
         "inactive": "Vyřazeno",
@@ -846,14 +846,17 @@
         "add": "Zavřít období",
         "what": "Co zavřít",
         "wholeCentre": "Celé centrum",
-        "firstNight": "První noc",
-        "lastNight": "Poslední noc (včetně)",
-        "quantity": "Kolik zavřít",
+        "firstNight": "První zavřená noc",
+        "lastNight": "Poslední zavřená noc (včetně)",
         "quantityAll": "vše",
         "note": "Poznámka (jen pro adminy)",
         "reopen": "Znovu otevřít",
         "saved": "Období zavřeno.",
-        "reopened": "Období znovu otevřeno."
+        "reopened": "Období znovu otevřeno.",
+        "quantityBeds": "Kolik postelí zavřít",
+        "quantityUnits": "Kolik pokojů / chatek zavřít",
+        "quantityHint": "Prázdné = zavře se celý druh.",
+        "wholeCentreHint": "Zavře se všechno ubytování v centru."
       },
       "notify": {
         "title": "Zprávy o nových žádostech",
@@ -1640,7 +1643,7 @@
                     "celkem",
                     "2 800 Kč"
                   ],
-                  "note": "Celá chatka se platí podle počtu dospělých v ní, za každé dítě se přičte příplatek."
+                  "note": "Cena podle počtu dospělých je vždy cena za celou chatku na noc, ne za osobu. Za každé dítě se k ní přičte příplatek."
                 }
               ]
             },
@@ -1854,6 +1857,31 @@
         "more": {
           "anchor": "platby",
           "label": "Víc: Platby a vyúčtování"
+        }
+      },
+      "lodgingOccupancy": {
+        "topic": "cena pokoje podle počtu dospělých",
+        "body": [
+          "Do každého políčka napiš <b>celkovou cenu za celý pokoj nebo chatku na jednu noc</b>, když v něm spí tolik dospělých. Není to příplatek za dalšího člověka a nedělí se mezi hosty.",
+          "Příklad: <i>1 dospělý 250 Kč, 2 dospělí 400 Kč</i>. Dva dospělí na 3 noci zaplatí za pokoj 400 × 3 = <b>1 200 Kč</b>.",
+          "Za každé dítě do 14 let se k ceně za noc přičte <b>příplatek za dítě</b> z políčka výš. Dva dospělí a jedno dítě s příplatkem 100 Kč: (400 + 100) × 3 = <b>1 500 Kč</b>. V každém pokoji musí být aspoň jeden dospělý."
+        ],
+        "more": {
+          "anchor": "ubytovani",
+          "label": "Víc: Ubytování kdykoli během roku"
+        }
+      },
+      "lodgingClosure": {
+        "topic": "zavřené období",
+        "body": [
+          "<b>Noc</b> se počítá podle dne, kdy se jde spát: noc 18. 12. je ta z 18. na 19. 12.",
+          "<b>První a poslední zavřená noc</b> se obě zavřou. Víkendová akce od pátku 18. do neděle 20. 12. potřebuje noci 18. a 19. 12.: první noc 18. 12., poslední noc 19. 12. Host, který odjíždí 18. 12. ráno nebo přijíždí 20. 12., se pořád vejde.",
+          "<b>Co zavřít</b>: <i>Celé centrum</i> zavře všechno ubytování. Když vybereš jeden druh, můžeš zavřít jen část, třeba 2 postele ze 4. Prázdné políčko zavře celý druh.",
+          "Zavřít nejde místa, která už mají potvrzenou nebo čekající rezervaci."
+        ],
+        "more": {
+          "anchor": "ubytovani",
+          "label": "Víc: Ubytování kdykoli během roku"
         }
       }
     }

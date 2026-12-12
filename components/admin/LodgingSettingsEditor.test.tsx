@@ -146,7 +146,7 @@ describe("LodgingSettingsEditor", () => {
   it("a closure sends the type, both nights and a partial count", async () => {
     mount();
     fireEvent.change(screen.getByLabelText(L.closures.what), { target: { value: "dorm" } });
-    fireEvent.change(screen.getByLabelText(L.closures.quantity), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(L.closures.quantityBeds), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: L.closures.add }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/admin/lodging/centres/c1/closures");
@@ -155,7 +155,9 @@ describe("LodgingSettingsEditor", () => {
 
   it("the whole centre has no partial count", () => {
     mount();
-    expect((screen.getByLabelText(L.closures.quantity) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText(L.closures.quantityBeds)).toBeNull();
+    expect(screen.queryByLabelText(L.closures.quantityUnits)).toBeNull();
+    expect(screen.getByText(L.closures.wholeCentreHint)).toBeTruthy();
   });
 
   it("an admin switches his own e-mails only; a colleague's box is locked", async () => {

@@ -121,7 +121,7 @@ export default async function AdminLodgingPage({
                       </Link>
                     </td>
                     {centres.length > 1 && <td className="px-4 py-3 text-neutral-700">{name(r.center)}</td>}
-                    <td className="px-4 py-3 text-neutral-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
                       {formatIsoDate(r.checkIn, lang)} – {formatIsoDate(r.checkOut, lang)}
                     </td>
                     <td className="px-4 py-3 text-neutral-700">
