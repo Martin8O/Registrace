@@ -154,6 +154,9 @@ export default function LodgingBookingForm({
   const [phone, setPhone] = useState('')
   const [note, setNote] = useState('')
   const [gdpr, setGdpr] = useState(false)
+  // The guest says they know the booking is finished from the e-mail — without
+  // it the request reserves nothing, and people who miss that never come back.
+  const [emailAck, setEmailAck] = useState(false)
   const [gdprOpen, setGdprOpen] = useState(false)
   const [honeypot, setHoneypot] = useState('')
 
@@ -213,6 +216,7 @@ export default function LodgingBookingForm({
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
     phone: phone.trim() !== '' && !/^\+?[\d\s\-/.()]{9,}$/.test(phone.trim()),
     gdpr: !gdpr,
+    emailAck: !emailAck,
   }
   const formOk =
     !!checkIn &&
@@ -223,7 +227,8 @@ export default function LodgingBookingForm({
     !fieldErrors.childAges.some(Boolean) &&
     !fieldErrors.email &&
     !fieldErrors.phone &&
-    !fieldErrors.gdpr
+    !fieldErrors.gdpr &&
+    !fieldErrors.emailAck
 
   async function submit() {
     setShowErrors(true)
@@ -702,7 +707,16 @@ export default function LodgingBookingForm({
         )}
         {quoteAnswered && !quote && <p className="text-sm text-danger-600">{t('errors.invalid')}</p>}
         <p className="text-sm text-neutral-500">{t('summary.info')}</p>
-        <p className="text-sm font-medium text-neutral-800">{t('summary.submitNote')}</p>
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gold-300 bg-gold-50 p-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 rounded border-neutral-300 accent-primary-500"
+            checked={emailAck}
+            onChange={(e) => setEmailAck(e.target.checked)}
+          />
+          <span className="text-sm font-medium text-neutral-900">{t('summary.emailAck')}</span>
+        </label>
+        {showErrors && fieldErrors.emailAck && <p className="text-sm text-danger-600">{t('errors.emailAck')}</p>}
         {error && (
           <p role="alert" className="rounded-lg border border-danger-500/40 bg-danger-50 p-3 text-sm text-danger-700">
             {error}
@@ -711,7 +725,7 @@ export default function LodgingBookingForm({
         <button
           type="button"
           onClick={submit}
-          disabled={sending || !checkIn || !checkOut || totalAdults === 0 || (quote?.shortages.length ?? 0) > 0}
+          disabled={sending || !emailAck || !checkIn || !checkOut || totalAdults === 0 || (quote?.shortages.length ?? 0) > 0}
           className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
         >
           {sending ? t('submitting') : t('submit')}

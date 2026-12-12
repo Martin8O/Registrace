@@ -1090,7 +1090,7 @@
   },
   "lodging": {
     "anytime": "Accommodation any time of the year",
-    "intro": "Choose the dates, the accommodation and who is coming. We reserve the place once you confirm your e-mail; then the centre confirms the booking.",
+    "intro": "Choose the dates, the accommodation and who is coming. We reserve the place <b>once you confirm your e-mail</b>; then the centre confirms the booking.",
     "eventsTitle": "Events at the centre",
     "nothing": "This centre offers no events or accommodation right now.",
     "info": "Information from the centre",
@@ -1154,7 +1154,7 @@
       "adults": "{count, plural, one {# adult} other {# adults}}",
       "children": "{count, plural, one {# child} other {# children}}",
       "nights": "{count, plural, one {# night} other {# nights}}",
-      "submitNote": "After sending you will get an e-mail. You must complete the booking from it, otherwise the place is not reserved for you."
+      "emailAck": "I understand that I will get an e-mail after sending and must complete the booking in it. Without that, no place is reserved for me."
     },
     "submit": "Send booking",
     "submitting": "Sending…",
@@ -1179,7 +1179,8 @@
       "age": "Choose the child's age.",
       "gdpr": "Consent to the processing of personal data is required.",
       "rate": "Too many attempts. Please try again later.",
-      "unavailable": "Accommodation at this centre cannot be booked right now."
+      "unavailable": "Accommodation at this centre cannot be booked right now.",
+      "emailAck": "Please confirm that you will complete the booking in the e-mail."
     },
     "verify": {
       "title": "Completing the booking",

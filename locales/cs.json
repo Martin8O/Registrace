@@ -1954,7 +1954,7 @@
   },
   "lodging": {
     "anytime": "Ubytování kdykoli během roku",
-    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo vám zarezervujeme, až potvrdíte svůj e-mail. Pak rezervaci potvrdí centrum.",
+    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo vám zarezervujeme, <b>až potvrdíte svůj e-mail</b>. Pak rezervaci potvrdí centrum.",
     "eventsTitle": "Akce v centru",
     "nothing": "Toto centrum teď nenabízí akce ani ubytování.",
     "info": "Informace centra",
@@ -2018,7 +2018,7 @@
       "adults": "{count, plural, one {# dospělý} few {# dospělí} other {# dospělých}}",
       "children": "{count, plural, one {# dítě} few {# děti} other {# dětí}}",
       "nights": "{count, plural, one {# noc} few {# noci} other {# nocí}}",
-      "submitNote": "Po odeslání vám přijde e-mail. Rezervaci v něm musíte dokončit, jinak vám místo nezarezervujeme."
+      "emailAck": "Rozumím, že mi po odeslání přijde e-mail a rezervaci v něm musím dokončit. Bez toho mi místo zarezervované nebude."
     },
     "submit": "Odeslat rezervaci",
     "submitting": "Odesílám…",
@@ -2043,7 +2043,8 @@
       "age": "Vyberte věk dítěte.",
       "gdpr": "Pro odeslání je nutný souhlas se zpracováním osobních údajů.",
       "rate": "Příliš mnoho pokusů. Zkuste to prosím později.",
-      "unavailable": "Ubytování teď v tomto centru nejde rezervovat."
+      "unavailable": "Ubytování teď v tomto centru nejde rezervovat.",
+      "emailAck": "Potvrďte prosím, že rezervaci dokončíte v e-mailu."
     },
     "verify": {
       "title": "Dokončení rezervace",

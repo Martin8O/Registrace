@@ -80,7 +80,9 @@ export default async function CentrePage({ params }: { params: Promise<{ locale:
         <section className="space-y-5">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">{t('anytime')}</h2>
-            <p className="mt-2 text-neutral-600">{t('intro')}</p>
+            <p className="mt-2 text-neutral-600">
+              {t.rich('intro', { b: (chunks) => <strong className="font-semibold text-neutral-900">{chunks}</strong> })}
+            </p>
           </div>
           {info && (
             <div className="section-card">
