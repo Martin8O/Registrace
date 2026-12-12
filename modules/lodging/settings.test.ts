@@ -8,7 +8,7 @@ import type { LodgingTypeInput } from "@/lib/validation/lodging";
 
 const h = vi.hoisted(() => {
   const prisma = {
-    center: { findUnique: vi.fn(), findMany: vi.fn() },
+    center: { findUnique: vi.fn(), findMany: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
     centerLodging: { upsert: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
     lodgingUnitType: {
       findUnique: vi.fn(),
@@ -130,6 +130,7 @@ beforeEach(() => {
   h.prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(h.prisma));
   h.prisma.$queryRaw.mockResolvedValue([{ centerId: "c1" }]);
   h.prisma.center.findUnique.mockResolvedValue({ id: "c1", name_cs: "C", name_en: "C", isActive: true });
+  h.prisma.center.findUniqueOrThrow.mockResolvedValue({ paymentAccount: null });
   h.prisma.centerLodging.upsert.mockResolvedValue({});
   h.prisma.centerLodging.findUniqueOrThrow.mockResolvedValue({ enabled: false, maxNights: 14 });
   h.prisma.lodgingUnitType.findUnique.mockResolvedValue({ centerId: "c1", quantity: 4 });
@@ -227,6 +228,19 @@ describe("the occupancy grid", () => {
     expect(grid.closures).toEqual([
       { unitTypeId: null, firstNight: "2027-03-05", lastNight: "2027-03-06", quantity: null, note: "Kurz" },
     ]);
+  });
+});
+
+describe("the centre's account", () => {
+  it("is the centre's own: written to the centre when given, left alone when absent — and audited", async () => {
+    await updateLodgingSettings("c1", { enabled: false, maxNights: 14, paymentAccount: "19-2000145399/0800" }, admin());
+    expect(h.prisma.center.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { paymentAccount: "19-2000145399/0800" } });
+    expect(h.logAuditEvent.mock.calls[0]![0].newData).toMatchObject({ paymentAccount: "19-2000145399/0800" });
+    vi.clearAllMocks();
+    h.prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(h.prisma));
+    h.prisma.center.findUniqueOrThrow.mockResolvedValue({ paymentAccount: "19-2000145399/0800" });
+    await updateLodgingSettings("c1", { enabled: false, maxNights: 14 }, admin());
+    expect(h.prisma.center.update).not.toHaveBeenCalled();
   });
 });
 

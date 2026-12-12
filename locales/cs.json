@@ -728,7 +728,8 @@
         "changed": "Registraci mezitím někdo změnil. Načtěte prosím stránku znovu.",
         "failed": "Uložení se nezdařilo. Zkuste to prosím znovu.",
         "missing": "Registrace nebyla nalezena.",
-        "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu."
+        "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu.",
+        "qrButton": "QR kód"
       }
     },
     "centers": {
@@ -827,7 +828,7 @@
         "save": "Uložit nastavení",
         "saved": "Nastavení uloženo.",
         "transfers": "Přijímat platby převodem na účet centra",
-        "transfersHint": "U každé rezervace pak bude tlačítko s QR kódem k platbě: na tento účet, na její cenu, s číslem rezervace jako variabilním symbolem.",
+        "transfersHint": "Účet platí pro celé centrum. U každé rezervace ubytování i u každé registrace na akci centra pak bude tlačítko QR kód: platba na tento účet, na její cenu, s jejím číslem jako variabilním symbolem.",
         "account": "Číslo účtu centra",
         "accountPlaceholder": "např. 19-2000145399/0800",
         "accountHint": "Ve tvaru předčíslí-číslo/kód banky. Předčíslí je nepovinné.",
@@ -1076,16 +1077,16 @@
           "missing": "Rezervace nebyla nalezena."
         },
         "noticeFailed": "Hostovi se nepodařilo poslat e-mail o propadnutí. Pošlete ho znovu tlačítkem níže.",
-        "qr": {
-          "button": "QR kód k platbě",
-          "alt": "QR kód pro platbu převodem",
-          "account": "Účet",
-          "amount": "Částka",
-          "vs": "Variabilní symbol",
-          "message": "Zpráva",
-          "hint": "Host QR kód naskenuje v bankovní aplikaci a platba se vyplní sama. Zaplacení pak označte, jakmile peníze dorazí."
-        }
+        "qrButton": "QR kód"
       }
+    },
+    "paymentQr": {
+      "alt": "QR kód pro platbu převodem",
+      "account": "Účet",
+      "amount": "Částka",
+      "vs": "Variabilní symbol",
+      "message": "Zpráva",
+      "hint": "Host QR kód naskenuje v bankovní aplikaci a platba se vyplní sama. Zaplacení pak označte, jakmile peníze dorazí."
     }
   },
   "help": {

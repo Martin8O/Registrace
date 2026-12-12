@@ -740,6 +740,9 @@ export type AdminRegistrationDetailDTO = {
     title_en: string;
     centerName_cs: string;
     centerName_en: string;
+    // The hosting centre's account for transfers (Czech form) or null — feeds the
+    // overview's payment QR code.
+    paymentAccount: string | null;
   };
   // The event's meal slots + pricing rules, so the admin detail can show the same
   // "Informace o cenách" popup as the public event page (price-list check).
@@ -879,6 +882,7 @@ export async function getRegistrationForDetail(
       title_en: r.event.title_en,
       centerName_cs: r.event.center.name_cs,
       centerName_en: r.event.center.name_en,
+      paymentAccount: r.event.center.paymentAccount,
     },
     eventMeals: r.event.meals.map((m) => ({
       id: m.id,

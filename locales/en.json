@@ -728,7 +728,8 @@
         "changed": "Someone changed the registration meanwhile. Please reload the page.",
         "failed": "Saving failed. Please try again.",
         "missing": "The registration was not found.",
-        "editingFirst": "There are unsaved edits below. Save them first, then change the payment."
+        "editingFirst": "There are unsaved edits below. Save them first, then change the payment.",
+        "qrButton": "QR code"
       }
     },
     "centers": {
@@ -827,7 +828,7 @@
         "save": "Save settings",
         "saved": "Settings saved.",
         "transfers": "Accept payments by transfer to the centre's account",
-        "transfersHint": "Each booking then gets a button with a payment QR code: to this account, for its price, with the booking number as the variable symbol.",
+        "transfersHint": "The account is the whole centre's. Each accommodation booking and each registration for the centre's events then gets a QR code button: a payment to this account, for its price, with its number as the variable symbol.",
         "account": "Centre's account number",
         "accountPlaceholder": "e.g. 19-2000145399/0800",
         "accountHint": "Czech form prefix-number/bank code. The prefix is optional.",
@@ -1076,16 +1077,16 @@
           "missing": "The booking was not found."
         },
         "noticeFailed": "The e-mail telling the guest the request expired could not be sent. Send it again with the button below.",
-        "qr": {
-          "button": "Payment QR code",
-          "alt": "QR code for payment by transfer",
-          "account": "Account",
-          "amount": "Amount",
-          "vs": "Variable symbol",
-          "message": "Message",
-          "hint": "The guest scans the code in a banking app and the payment fills itself in. Mark it paid once the money arrives."
-        }
+        "qrButton": "QR code"
       }
+    },
+    "paymentQr": {
+      "alt": "QR code for payment by transfer",
+      "account": "Account",
+      "amount": "Amount",
+      "vs": "Variable symbol",
+      "message": "Message",
+      "hint": "The guest scans the code in a banking app and the payment fills itself in. Mark it paid once the money arrives."
     }
   },
   "lodging": {

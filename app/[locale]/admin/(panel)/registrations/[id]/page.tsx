@@ -7,6 +7,7 @@ import { getCentersForSelect } from '@/modules/events'
 import RegistrationFullEditor, { type FullEditorData } from '@/components/admin/RegistrationFullEditor'
 import PricingInfoButton from '@/components/public/PricingInfoButton'
 import RegistrationOverview from '@/components/admin/RegistrationOverview'
+import { buildPaymentQr } from '@/lib/payment/qr'
 import { RegistrationEditStateProvider } from '@/components/admin/RegistrationEditState'
 
 // Server component: loads one registration (ownership-scoped → notFound for a
@@ -31,6 +32,17 @@ export default async function RegistrationDetailPage({
     getCentersForSelect(),
   ])
   const lang = await getLocale()
+  // The payment QR code: the hosting centre's account, the registration's total,
+  // its number as the variable symbol — only while it is still to be paid.
+  const qr =
+    detail.status === 'REGISTERED' && detail.registrationNumber
+      ? await buildPaymentQr({
+          account: detail.event.paymentAccount,
+          amount: detail.totalPrice,
+          variableSymbol: detail.registrationNumber,
+          message: `Registrace ${detail.event.centerName_cs} ${detail.registrationNumber}`,
+        })
+      : null
   const base = `/${locale}/admin`
 
   const eventTitle = `${lang === 'cs' ? detail.event.centerName_cs : detail.event.centerName_en} — ${lang === 'cs' ? detail.event.title_cs : detail.event.title_en}`
@@ -101,6 +113,7 @@ export default async function RegistrationDetailPage({
         locale={lang}
         registrationId={detail.id}
         updatedAt={detail.updatedAt}
+        qr={qr}
         status={detail.status}
         paymentMethod={detail.paymentMethod}
         totalPrice={detail.totalPrice}

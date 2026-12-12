@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { MEAL_ROWS, mealCard } from '@/lib/utils/mealCard'
 import RegistrationPaymentSwitch from '@/components/admin/RegistrationPaymentSwitch'
+import type { PaymentQr } from '@/lib/payment/qr'
 
 // The registration team's first look at one registration, at the top of its
 // detail page: who came (adults and children, as pictograms), what they owe and
@@ -19,6 +20,7 @@ export default async function RegistrationOverview({
   locale,
   registrationId,
   updatedAt,
+  qr,
   status,
   paymentMethod,
   totalPrice,
@@ -29,6 +31,7 @@ export default async function RegistrationOverview({
   locale: string
   registrationId: string
   updatedAt: string
+  qr: PaymentQr | null
   status: 'REGISTERED' | 'CANCELLED' | 'PAID'
   paymentMethod: 'CASH' | 'CARD' | null
   totalPrice: number
@@ -78,6 +81,7 @@ export default async function RegistrationOverview({
             status={status}
             paymentMethod={paymentMethod}
             updatedAt={updatedAt}
+            qr={qr}
           />
         </div>
       </div>

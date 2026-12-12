@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import PaymentQrPanel from '@/components/admin/PaymentQrPanel'
+import type { PaymentQr } from '@/lib/payment/qr'
 import { DateInput } from '@/components/admin/DateTimeInputs'
 import { formatIsoDate } from '@/lib/utils/dateInput'
 import { useDebounce } from '@/lib/utils/useDebounce'
@@ -17,8 +19,6 @@ import type { LodgingBookingDetail } from '@/modules/lodging/admin'
 
 type Age = 'AGE_0_3' | 'AGE_4_7' | 'AGE_8_14' | 'AGE_15_PLUS'
 const AGES: Age[] = ['AGE_15_PLUS', 'AGE_8_14', 'AGE_4_7', 'AGE_0_3']
-
-export type PaymentQr = { svg: string; account: string; amount: number; vs: string; message: string }
 
 export default function LodgingBookingAdmin({ booking, qr = null }: { booking: LodgingBookingDetail; qr?: PaymentQr | null }) {
   const t = useTranslations('admin.lodging')
@@ -214,7 +214,7 @@ export default function LodgingBookingAdmin({ booking, qr = null }: { booking: L
               aria-controls="lodging-payment-qr"
               onClick={() => setShowQr((v) => !v)}
             >
-              {t('booking.qr.button')}
+              {t('booking.qrButton')}
             </button>
           )}
           <button type="button" className="text-sm text-primary-600 hover:text-primary-700 disabled:opacity-50" disabled={busy} onClick={resend}>
@@ -224,25 +224,8 @@ export default function LodgingBookingAdmin({ booking, qr = null }: { booking: L
       )}
 
       {qr && showQr && !editing && (
-        <section id="lodging-payment-qr" className="section-card flex flex-wrap items-center gap-6">
-          {/* The SVG is the library's output for our own payment string — no guest text in it. */}
-          <div
-            role="img"
-            aria-label={t('booking.qr.alt')}
-            className="h-52 w-52 shrink-0 rounded-lg border border-neutral-200 bg-white p-1 [&>svg]:h-full [&>svg]:w-full"
-            dangerouslySetInnerHTML={{ __html: qr.svg }}
-          />
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-neutral-500">{t('booking.qr.account')}</dt>
-            <dd className="font-mono text-neutral-900">{qr.account}</dd>
-            <dt className="text-neutral-500">{t('booking.qr.amount')}</dt>
-            <dd className="font-mono font-semibold text-neutral-900">{money(qr.amount)} Kč</dd>
-            <dt className="text-neutral-500">{t('booking.qr.vs')}</dt>
-            <dd className="font-mono text-neutral-900">{qr.vs}</dd>
-            <dt className="text-neutral-500">{t('booking.qr.message')}</dt>
-            <dd className="text-neutral-900">{qr.message}</dd>
-            <dd className="col-span-2 pt-2 text-xs text-neutral-500">{t('booking.qr.hint')}</dd>
-          </dl>
+        <section className="section-card">
+          <PaymentQrPanel qr={qr} id="lodging-payment-qr" />
         </section>
       )}
 

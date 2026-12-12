@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useRegistrationEditState } from '@/components/admin/RegistrationEditState'
+import PaymentQrPanel from '@/components/admin/PaymentQrPanel'
+import type { PaymentQr } from '@/lib/payment/qr'
 
 // The overview's quick payment switch: what the team at the door clicks when
 // money changes hands. Not paid → "paid in cash" / "paid by card"; paid → undo.
@@ -13,11 +15,13 @@ export default function RegistrationPaymentSwitch({
   status,
   paymentMethod,
   updatedAt,
+  qr = null,
 }: {
   registrationId: string
   status: 'REGISTERED' | 'CANCELLED' | 'PAID'
   paymentMethod: 'CASH' | 'CARD' | null
   updatedAt: string
+  qr?: PaymentQr | null
 }) {
   const t = useTranslations('admin.registrationDetail.overview')
   const router = useRouter()
@@ -26,6 +30,7 @@ export default function RegistrationPaymentSwitch({
   // the old version would read as "someone else changed it".
   const [refreshing, startRefresh] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [showQr, setShowQr] = useState(false)
   const { busy: editing } = useRegistrationEditState()
   const off = busy || refreshing || editing
 
@@ -80,7 +85,19 @@ export default function RegistrationPaymentSwitch({
             <button type="button" disabled={off} onClick={() => set(true, 'CARD')} className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50">
               {t('markCard')}
             </button>
+            {qr && (
+              <button
+                type="button"
+                aria-expanded={showQr}
+                aria-controls="registration-payment-qr"
+                onClick={() => setShowQr((v) => !v)}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                {t('qrButton')}
+              </button>
+            )}
           </div>
+          {qr && showQr && <PaymentQrPanel qr={qr} id="registration-payment-qr" compact />}
         </>
       )}
       {editing && !busy && !refreshing && <p className="max-w-64 text-right text-xs text-neutral-500">{t('editingFirst')}</p>}

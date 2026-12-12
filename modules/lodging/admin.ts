@@ -228,7 +228,7 @@ export async function getLodgingBookingDetail(
   const b = await prisma.lodgingBooking.findFirst({
     where: { id, deletedAt: null, verifiedAt: { not: null } },
     include: {
-      center: { select: { id: true, name_cs: true, name_en: true, lodging: { select: { paymentAccount: true } } } },
+      center: { select: { id: true, name_cs: true, name_en: true, paymentAccount: true } },
       decidedBy: { select: { email: true } },
       items: {
         include: { unitType: { select: { name_cs: true, name_en: true, sellMode: true } } },
@@ -252,7 +252,7 @@ export async function getLodgingBookingDetail(
     bookingNumber: b.bookingNumber,
     updatedAt: b.updatedAt.toISOString(),
     center: { id: b.center.id, name_cs: b.center.name_cs, name_en: b.center.name_en },
-    paymentAccount: b.center.lodging?.paymentAccount ?? null,
+    paymentAccount: b.center.paymentAccount,
     checkIn,
     checkOut,
     nights: daysBetween(checkIn, checkOut),

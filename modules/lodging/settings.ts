@@ -70,7 +70,7 @@ async function assertCentre(centerId: string, ctx: AdminContext) {
   if (!canAdminSeeCentre(ctx, centerId)) throw new LodgingForbiddenError();
   const center = await prisma.center.findUnique({
     where: { id: centerId },
-    select: { id: true, name_cs: true, name_en: true, isActive: true },
+    select: { id: true, name_cs: true, name_en: true, isActive: true, paymentAccount: true },
   });
   if (!center) throw new LodgingNotFoundError("Centre not found");
   return center;
@@ -231,7 +231,8 @@ export async function getLodgingSettings(centerId: string, ctx: AdminContext): P
       maxNights: lodging?.maxNights ?? 14,
       info_cs: lodging?.info_cs ?? "",
       info_en: lodging?.info_en ?? "",
-      paymentAccount: lodging?.paymentAccount ?? null,
+      // The centre's own account (events and accommodation alike), edited here.
+      paymentAccount: center.paymentAccount,
     },
     types: types.map((t) => ({
       id: t.id,
@@ -422,10 +423,14 @@ export async function updateLodgingSettings(
         maxNights: input.maxNights,
         info_cs: input.info_cs?.trim() || null,
         info_en: input.info_en?.trim() || null,
-        ...(input.paymentAccount !== undefined ? { paymentAccount: input.paymentAccount } : {}),
       },
     });
-    return { enabled: row.enabled, maxNights: row.maxNights, paymentAccount: row.paymentAccount };
+    // The account is the centre's — its events' registrations use it too.
+    const centre = await tx.center.findUniqueOrThrow({ where: { id: centerId }, select: { paymentAccount: true } });
+    if (input.paymentAccount !== undefined) {
+      await tx.center.update({ where: { id: centerId }, data: { paymentAccount: input.paymentAccount } });
+    }
+    return { enabled: row.enabled, maxNights: row.maxNights, paymentAccount: centre.paymentAccount };
   }, LOCKED_TX);
   await logAuditEvent({
     userId: ctx.userId,

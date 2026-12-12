@@ -122,6 +122,10 @@ model Center {
   name_en   String
   isActive  Boolean  @default(true)
   sortOrder Int      @default(0)
+  // The centre's account for payments by transfer, Czech form
+  // ("[prefix-]number/bank"); null = the centre takes no transfers. It feeds the
+  // payment QR code of its accommodation bookings and its events' registrations.
+  paymentAccount String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -499,10 +503,6 @@ model CenterLodging {
   maxNights Int      @default(14)
   info_cs   String?
   info_en   String?
-  // The centre's account for payments by transfer, Czech form
-  // ("[prefix-]number/bank"); null = the centre takes no transfers. It feeds the
-  // payment QR code shown with each booking.
-  paymentAccount String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
