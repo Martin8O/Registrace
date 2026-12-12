@@ -26,11 +26,11 @@ export type GuestMailKind = "verify" | "held" | "confirmed" | "changed" | "rejec
 
 const CS = {
   verify_subject: "Dokončete rezervaci ubytování",
-  verify_lead: "Ještě nejste hotovi. Klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak se místo zablokuje a centrum dostane vaši žádost.",
+  verify_lead: "Ještě nejste hotovi. Klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak vám místo zarezervujeme a centrum dostane vaši žádost.",
   verify_button: "Dokončit rezervaci",
   verify_note: "Odkaz platí 24 hodin. Pokud jste rezervaci neodesílali, e-mail ignorujte.",
   held_subject: "Žádost o ubytování přijata",
-  held_lead: "Místo pro vás držíme do {until}. Rezervace platí, až ji centrum potvrdí — odpověď vám přijde e-mailem.",
+  held_lead: "Místo máte zarezervované do {until}. Rezervace platí, až ji centrum potvrdí — odpověď vám přijde e-mailem.",
   confirmed_subject: "Ubytování potvrzeno",
   confirmed_lead: "Centrum vaši rezervaci potvrdilo. Platí se na místě.",
   changed_subject: "Rezervace ubytování upravena",
@@ -56,11 +56,11 @@ const T: Record<Lang, Record<keyof typeof CS, string>> = {
   cs: CS,
   en: {
     verify_subject: "Complete your accommodation booking",
-    verify_lead: "You are not done yet. Click the button and complete the booking on the page that opens. Only then is the place held and the centre receives your request.",
+    verify_lead: "You are not done yet. Click the button and complete the booking on the page that opens. Only then is the place reserved for you and the centre receives your request.",
     verify_button: "Complete booking",
     verify_note: "The link is valid for 24 hours. If you did not make this booking, ignore this e-mail.",
     held_subject: "Accommodation request received",
-    held_lead: "We are holding the place for you until {until}. The booking stands once the centre confirms it — its answer will come by e-mail.",
+    held_lead: "The place is reserved for you until {until}. The booking stands once the centre confirms it — its answer will come by e-mail.",
     confirmed_subject: "Accommodation confirmed",
     confirmed_lead: "The centre has confirmed your booking. Payment is on site.",
     changed_subject: "Accommodation booking changed",
@@ -203,7 +203,7 @@ export function buildAdminNewRequestMail(
 ): { subject: string; html: string } {
   const title = "Nová žádost o ubytování";
   let body = para(
-    `Host <strong>${esc(guestEmail)}</strong> žádá o ubytování. Místo je zablokované do ` +
+    `Host <strong>${esc(guestEmail)}</strong> žádá o ubytování. Místo je zarezervované do ` +
       `<strong>${esc(formatInstant(holdUntil, "cs"))}</strong>. Pokud do té doby žádost nepotvrdíte, propadne.`,
   );
   if (detailUrl) {

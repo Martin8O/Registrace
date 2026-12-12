@@ -702,6 +702,7 @@ export default function LodgingBookingForm({
         )}
         {quoteAnswered && !quote && <p className="text-sm text-danger-600">{t('errors.invalid')}</p>}
         <p className="text-sm text-neutral-500">{t('summary.info')}</p>
+        <p className="text-sm font-medium text-neutral-800">{t('summary.submitNote')}</p>
         {error && (
           <p role="alert" className="rounded-lg border border-danger-500/40 bg-danger-50 p-3 text-sm text-danger-700">
             {error}

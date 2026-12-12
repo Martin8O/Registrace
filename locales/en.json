@@ -980,8 +980,8 @@
       "booking": {
         "back": "Back to requests",
         "title": "Booking {number}",
-        "holdUntil": "The place is held until {until}. If you do not confirm the request by then, it expires.",
-        "expiredNote": "The hold has expired. It can be confirmed only if the place is still free.",
+        "holdUntil": "The place is reserved until {until}. If you do not confirm the request by then, it expires.",
+        "expiredNote": "The reservation of the place has expired. It can be confirmed only if the place is still free.",
         "fields": {
           "centre": "Centre",
           "stay": "Stay",
@@ -1090,7 +1090,7 @@
   },
   "lodging": {
     "anytime": "Accommodation any time of the year",
-    "intro": "Choose the dates, the accommodation and who is coming. We hold the place once you confirm your e-mail; then the centre confirms the booking.",
+    "intro": "Choose the dates, the accommodation and who is coming. We reserve the place once you confirm your e-mail; then the centre confirms the booking.",
     "eventsTitle": "Events at the centre",
     "nothing": "This centre offers no events or accommodation right now.",
     "info": "Information from the centre",
@@ -1153,13 +1153,14 @@
       "short": "There is no longer enough room on these dates: {list}.",
       "adults": "{count, plural, one {# adult} other {# adults}}",
       "children": "{count, plural, one {# child} other {# children}}",
-      "nights": "{count, plural, one {# night} other {# nights}}"
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "submitNote": "After sending you will get an e-mail. You must complete the booking from it, otherwise the place is not reserved for you."
     },
     "submit": "Send booking",
     "submitting": "Sending…",
     "success": {
       "title": "You are not done yet",
-      "body": "We have sent an e-mail to {email}. Open it, click the button and complete the booking on the page that opens. Only then do we hold the place and the centre receives your request.",
+      "body": "We have sent an e-mail to {email}. Open it, click the button and complete the booking on the page that opens. Only then do we reserve the place for you and the centre receives your request.",
       "number": "Booking number",
       "resend": "Send the link again",
       "resent": "We have sent the link again.",
@@ -1182,10 +1183,10 @@
     },
     "verify": {
       "title": "Completing the booking",
-      "ready": "Check the details and click the button. Only that holds the place.",
+      "ready": "Check the details and click the button. Only that reserves the place for you.",
       "button": "Complete booking",
       "working": "Completing…",
-      "held": "Done. We hold the place for you until {until}. The centre will reply by e-mail.",
+      "held": "Done. The place is reserved for you until {until}. The booking stands once the centre confirms it — its answer will come by e-mail.",
       "done": "You have already completed this booking. Further news from the centre will come by e-mail.",
       "expired": "This link is no longer valid. Please make a new booking.",
       "noCapacity": "Meanwhile the place was taken. Please try other dates.",

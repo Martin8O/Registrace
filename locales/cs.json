@@ -980,8 +980,8 @@
       "booking": {
         "back": "Zpět na žádosti",
         "title": "Rezervace {number}",
-        "holdUntil": "Místo drží do {until}. Pokud žádost do té doby nepotvrdíte, propadne.",
-        "expiredNote": "Blokace propadla. Potvrdit jde, jen pokud je pořád volno.",
+        "holdUntil": "Místo je zarezervované do {until}. Pokud žádost do té doby nepotvrdíte, propadne.",
+        "expiredNote": "Rezervace místa propadla. Potvrdit jde, jen pokud je pořád volno.",
         "fields": {
           "centre": "Centrum",
           "stay": "Pobyt",
@@ -1709,8 +1709,8 @@
             },
             {
               "ul": [
-                "Host odešle formulář a přijde mu e-mail s odkazem. Odkaz otevře stránku s jeho žádostí a <b>místo se zablokuje až ve chvíli, kdy tam host klikne na tlačítko Dokončit rezervaci</b>. Žádost, kterou takhle nedokončil, nic neblokuje a ty ji v seznamu neuvidíš. Když host říká, že na odkaz klikl, a ty nic nevidíš, nejspíš tlačítko nezmáčkl.",
-                "Po kliknutí drží místo <b>24 hodin</b>. Adminům centra, kteří mají zprávy zapnuté, hned přijde e-mail o nové žádosti. Dokud nějaká žádost čeká, přijde jim navíc každé ráno připomínka. Když si zprávy vypnou všichni, chodí všem adminům centra, takže se žádost nikdy neztratí.",
+                "Host odešle formulář a přijde mu e-mail s odkazem. Odkaz otevře stránku s jeho žádostí a <b>místo se zarezervuje až ve chvíli, kdy tam host klikne na tlačítko Dokončit rezervaci</b>. Žádost, kterou takhle nedokončil, žádné místo nezarezervuje a ty ji v seznamu neuvidíš. Když host říká, že na odkaz klikl, a ty nic nevidíš, nejspíš tlačítko nezmáčkl.",
+                "Po kliknutí je místo zarezervované <b>24 hodin</b>. Adminům centra, kteří mají zprávy zapnuté, hned přijde e-mail o nové žádosti. Dokud nějaká žádost čeká, přijde jim navíc každé ráno připomínka. Když si zprávy vypnou všichni, chodí všem adminům centra, takže se žádost nikdy neztratí.",
                 "Žádost najdeš v <k>Ubytování</k> na záložce <k>Čeká na potvrzení</k>. V detailu ji <k>Potvrdit</k>, <k>Upravit</k>, nebo <k>Zamítnout</k>. K zamítnutí i ke zrušení můžeš připsat zprávu hostovi, přijde mu v e-mailu. Host dostane e-mail s výsledkem.",
                 "Když žádost do 24 hodin nikdo nevyřídí, <b>propadne</b>: místo se uvolní a host dostane e-mail. Propadlou žádost jde ještě potvrdit, pokud je pořád volno, pobyt ještě neskončil a objednané ubytování je pořád v nabídce."
               ]
@@ -1754,7 +1754,7 @@
               "h": "Export"
             },
             {
-              "p": "V <k>Ubytování</k> → <k>Export do Excelu</k> zvol centrum a období. Sešit má dva listy: <i>Rezervace</i> (všechny žádosti, na které host klikl, i se stavem) a <i>Hosté</i> (jména jen u rezervací, které platí nebo drží místo)."
+              "p": "V <k>Ubytování</k> → <k>Export do Excelu</k> zvol centrum a období. Sešit má dva listy: <i>Rezervace</i> (všechny žádosti, na které host klikl, i se stavem) a <i>Hosté</i> (jména jen u rezervací, které platí nebo mají místo zarezervované)."
             },
             {
               "small": "Potvrzení, zamítnutí, úpravy, platby i export se zapisují do auditu: kdo a kdy."
@@ -1954,7 +1954,7 @@
   },
   "lodging": {
     "anytime": "Ubytování kdykoli během roku",
-    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo zablokujeme, až potvrdíte svůj e-mail. Pak rezervaci potvrdí centrum.",
+    "intro": "Vyberte termín, druh ubytování a kdo pojede. Místo vám zarezervujeme, až potvrdíte svůj e-mail. Pak rezervaci potvrdí centrum.",
     "eventsTitle": "Akce v centru",
     "nothing": "Toto centrum teď nenabízí akce ani ubytování.",
     "info": "Informace centra",
@@ -2017,13 +2017,14 @@
       "short": "V tomto termínu už není dost místa: {list}.",
       "adults": "{count, plural, one {# dospělý} few {# dospělí} other {# dospělých}}",
       "children": "{count, plural, one {# dítě} few {# děti} other {# dětí}}",
-      "nights": "{count, plural, one {# noc} few {# noci} other {# nocí}}"
+      "nights": "{count, plural, one {# noc} few {# noci} other {# nocí}}",
+      "submitNote": "Po odeslání vám přijde e-mail. Rezervaci v něm musíte dokončit, jinak vám místo nezarezervujeme."
     },
     "submit": "Odeslat rezervaci",
     "submitting": "Odesílám…",
     "success": {
       "title": "Ještě nejste hotovi",
-      "body": "Poslali jsme e-mail na {email}. Otevřete ho, klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak místo zablokujeme a centrum dostane vaši žádost.",
+      "body": "Poslali jsme e-mail na {email}. Otevřete ho, klikněte na tlačítko a na stránce, která se otevře, rezervaci dokončete. Teprve pak vám místo zarezervujeme a centrum dostane vaši žádost.",
       "number": "Číslo rezervace",
       "resend": "Poslat odkaz znovu",
       "resent": "Odkaz jsme poslali znovu.",
@@ -2046,10 +2047,10 @@
     },
     "verify": {
       "title": "Dokončení rezervace",
-      "ready": "Zkontrolujte údaje a klikněte na tlačítko. Teprve tím místo zablokujeme.",
+      "ready": "Zkontrolujte údaje a klikněte na tlačítko. Teprve tím vám místo zarezervujeme.",
       "button": "Dokončit rezervaci",
       "working": "Dokončuji…",
-      "held": "Hotovo. Místo pro vás držíme do {until}. Centrum vám odpoví e-mailem.",
+      "held": "Hotovo. Místo máte zarezervované do {until}. Rezervace platí, až ji centrum potvrdí — odpověď vám přijde e-mailem.",
       "done": "Tuto rezervaci už jste dokončili. Další zprávy od centra přijdou e-mailem.",
       "expired": "Odkaz už neplatí. Vytvořte prosím novou rezervaci.",
       "noCapacity": "Mezitím se místo obsadilo. Zkuste prosím jiný termín.",
