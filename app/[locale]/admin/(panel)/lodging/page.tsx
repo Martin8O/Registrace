@@ -2,13 +2,16 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { getAdminContext } from '@/modules/auth'
-import { listLodgingCentres } from '@/modules/lodging/settings'
+import { getOccupancyGrid, listLodgingCentres } from '@/modules/lodging/settings'
 import { listLodgingBookings, type LodgingListFilter } from '@/modules/lodging/admin'
-import { pragueDate } from '@/modules/lodging/engine'
+import { addDays, isDateStr, pragueDate } from '@/modules/lodging/engine'
 import { formatIsoDate } from '@/lib/utils/dateInput'
 import LodgingExportForm from '@/components/admin/LodgingExportForm'
+import LodgingOccupancyGrid from '@/components/admin/LodgingOccupancyGrid'
+import AutoSubmitSelect from '@/components/admin/AutoSubmitSelect'
 
 const VIEWS = ['waiting', 'confirmed', 'closed', 'all'] as const
+const GRID_NIGHTS = 28
 
 // Year-round accommodation (M65): the requests and bookings of this admin's
 // centres (waiting first — the ones that lapse if nobody acts), the export,
@@ -27,12 +30,20 @@ export default async function AdminLodgingPage({
   // A repeated parameter arrives as an array; only its first value counts.
   const raw = await searchParams
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-  const sp = { view: one(raw.view), centre: one(raw.centre), q: one(raw.q)?.slice(0, 100) }
+  const sp = { view: one(raw.view), centre: one(raw.centre), q: one(raw.q)?.slice(0, 100), from: one(raw.from) }
   const view = (VIEWS as readonly string[]).includes(sp.view ?? '') ? (sp.view as LodgingListFilter['view']) : 'waiting'
   const t = await getTranslations('admin.lodging')
   const centres = await listLodgingCentres(ctx)
   const centreId = centres.some((c) => c.id === sp.centre) ? sp.centre : undefined
   const rows = await listLodgingBookings(ctx, { view, centerId: centreId, q: sp.q })
+  // The filter offers only centres where accommodation is in use (on, or with a
+  // type set up) — plus the one picked, whatever its state.
+  const pickable = centres.filter((c) => c.enabled || c.activeTypes > 0 || c.id === centreId)
+  // A centre picked: its occupancy, four weeks from today (or from ?from=).
+  const today = pragueDate(new Date())
+  const from =
+    sp.from && isDateStr(sp.from) && sp.from >= addDays(today, -1830) && sp.from <= addDays(today, 1830) ? sp.from : today
+  const grid = centreId ? await getOccupancyGrid(centreId, from, GRID_NIGHTS, ctx) : null
   const lang = locale === 'en' ? 'en' : 'cs'
   const name = (c: { name_cs: string; name_en: string }) => (lang === 'cs' ? c.name_cs : c.name_en)
   const until = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', {
@@ -43,10 +54,11 @@ export default async function AdminLodgingPage({
     minute: '2-digit',
   })
   const base = `/${locale}/admin/lodging`
-  const href = (v: string) => {
-    const q = new URLSearchParams({ view: v })
+  const href = (v: string | undefined, gridFrom?: string) => {
+    const q = new URLSearchParams({ view: v ?? 'waiting' })
     if (centreId) q.set('centre', centreId)
     if (sp.q) q.set('q', sp.q)
+    if (gridFrom) q.set('from', gridFrom)
     return `${base}?${q}`
   }
   const offering = centres.filter((c) => c.enabled)
@@ -80,12 +92,12 @@ export default async function AdminLodgingPage({
         <form method="get" action={base} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="view" value={view} />
           {centres.length > 1 && (
-            <select name="centre" defaultValue={centreId ?? ''} className="bdc-input w-auto" aria-label={t('requests.allCentres')}>
+            <AutoSubmitSelect name="centre" defaultValue={centreId ?? ''} className="bdc-input w-auto" aria-label={t('requests.allCentres')}>
               <option value="">{t('requests.allCentres')}</option>
-              {centres.map((c) => (
+              {pickable.map((c) => (
                 <option key={c.id} value={c.id}>{name(c)}</option>
               ))}
-            </select>
+            </AutoSubmitSelect>
           )}
           <input
             name="q"
@@ -96,6 +108,16 @@ export default async function AdminLodgingPage({
           />
           <button type="submit" className="btn-secondary">{t('requests.searchBtn')}</button>
         </form>
+
+        {grid && (
+          <LodgingOccupancyGrid
+            grid={grid}
+            today={today}
+            prevHref={href(view, addDays(from, -GRID_NIGHTS))}
+            nextHref={href(view, addDays(from, GRID_NIGHTS))}
+            todayHref={from === today ? null : href(view)}
+          />
+        )}
 
         {rows.length === 0 ? (
           <p className="section-card text-sm text-neutral-500">{t('requests.empty')}</p>
