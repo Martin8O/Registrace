@@ -179,6 +179,57 @@ describe("centre scope", () => {
   });
 });
 
+describe("the occupancy grid", () => {
+  it("names who holds a place each night — only bookings that hold one — and every closure", async () => {
+    const detail = (over: Record<string, unknown>) => ({
+      id: "b1",
+      bookingNumber: "927000001",
+      status: "CONFIRMED",
+      holdExpiresAt: null,
+      deletedAt: null,
+      checkIn: D("2027-03-02"),
+      checkOut: D("2027-03-04"),
+      items: [
+        { unitTypeId: "dorm", adults: 2, children: 1 },
+        { unitTypeId: "cabin", adults: 2, children: 0 },
+      ],
+      guests: [{ fullName: "Jana" }, { fullName: "Petr" }, { fullName: "Anička" }],
+      ...over,
+    });
+    h.prisma.lodgingBooking.findMany.mockImplementation((args: { select?: { bookingNumber?: boolean } }) =>
+      Promise.resolve(
+        args.select?.bookingNumber
+          ? [
+              detail({}),
+              // a waiting request whose hold has lapsed holds nothing: not listed
+              detail({ id: "b2", bookingNumber: "927000002", status: "PENDING", holdExpiresAt: new Date(NOW.getTime() - 1) }),
+            ]
+          : [],
+      ),
+    );
+    h.prisma.lodgingClosure.findMany.mockResolvedValue([
+      { unitTypeId: null, fromNight: D("2027-03-05"), toNight: D("2027-03-07"), quantity: null, note: "Kurz", deletedAt: null },
+    ]);
+    const grid = await getOccupancyGrid("c1", "2027-03-01", 7, admin(), NOW);
+    expect(grid.bookings).toEqual([
+      {
+        id: "b1",
+        bookingNumber: "927000001",
+        status: "CONFIRMED",
+        firstGuest: "Jana",
+        guests: 3,
+        checkIn: "2027-03-02",
+        checkOut: "2027-03-04",
+        perType: { dorm: 3, cabin: 1 }, // beds by the bed, units for a whole unit
+      },
+    ]);
+    // the stored end is exclusive; the grid names the last closed night
+    expect(grid.closures).toEqual([
+      { unitTypeId: null, firstNight: "2027-03-05", lastNight: "2027-03-06", quantity: null, note: "Kurz" },
+    ]);
+  });
+});
+
 describe("the switch", () => {
   it("cannot be switched on without an active, fully priced type", async () => {
     h.prisma.lodgingUnitType.findMany.mockResolvedValue([{ ...cabinRow, occupancyPrices: cabinRow.occupancyPrices.slice(0, 2) }]);

@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-906%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-910%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -206,8 +206,9 @@ single source of orientation for anyone joining the project.
   email whose meal summary is grouped **by day** and collapsed twice — meals of one day with the
   same eaters share a line, and a meal nobody missed reads "everyone (N)" rather than ten
   repeated names, so a ten-person booking of 132 meals fits in seven lines.
-- **Centres and year-round accommodation** — a picker on the homepage leads to each centre's own
-  page: its current events and, where the centre offers it, accommodation any time of the year.
+- **Centres and year-round accommodation** — the homepage has two parts, the events open for
+  registration and the centres offering accommodation; each centre leads to its own page: its
+  current events and, where the centre offers it, accommodation any time of the year.
   A month calendar shows the free places per type, the price is quoted live (adults and children
   per night; a whole room or cabin priced by its number of adults plus a child surcharge), and
   the request is held only once the guest opens the link in the e-mail and confirms it there —
@@ -264,7 +265,9 @@ single source of orientation for anyone joining the project.
   action, entity, IP, time, and a before/after diff).
 - **Year-round accommodation** — per centre, opt-in: the admin defines the types (beds sold
   one by one, or whole rooms / cabins with a price per number of adults), closes periods such as
-  the centre's own events, and sees the occupancy four weeks at a time. Each admin switches the
+  the centre's own events, and sees the occupancy four weeks at a time — months named and
+  divided, weekends and Czech public holidays in red; pointing at a number names who sleeps
+  there that night and marks each of those stays across the grid in its own colour. Each admin switches the
   request e-mails on or off for himself (a super-admin for anyone), and they never go to nobody:
   if everyone opts out, every admin of the centre gets them, and a centre with no admin sends
   them to the super-admins. Requests wait in a list: confirm, edit (re-priced, with the new
@@ -293,7 +296,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 906 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 910 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -783,7 +786,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **906 Vitest tests** across 56 files, with **no database required**:
+`npm test` runs **910 Vitest tests** across 57 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -958,7 +961,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Year-round accommodation** (25 + 42 + 26 + 7 + 3 + 15 + 24) — the pure rules of booking a centre's beds, rooms and
+- **Year-round accommodation** (25 + 42 + 27 + 7 + 3 + 15 + 24 + 3) — the pure rules of booking a centre's beds, rooms and
   cabins outside any event: calendar dates carried as plain days and the Prague date around
   midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
   of the next from July), the stay limits, beds priced per adult and per child, a whole unit
@@ -984,7 +987,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   public side: only active, fully priced types are offered, free places are counts from tomorrow
   on for at most 62 nights, the price quote writes nothing, the page behind the e-mail link shows
   the request without holding anything (mail scanners open links on their own), the homepage
-  picker lists a centre for its events or for accommodation a guest could actually book, a stay that has
+  lists a centre's accommodation only when a guest could actually book it, the occupancy grid names
+  only the bookings that hold a place (a lapsed hold is left out), Czech public holidays (Easter
+  moving with the year) are found, a stay that has
   already begun is never held, and "send the link again" issues a new token only for a request
   still waiting for its click whose link has not expired — and only once the new mail is ready,
   so a failure never kills the link already sent. And the admin's handling: the list holds only requests whose link

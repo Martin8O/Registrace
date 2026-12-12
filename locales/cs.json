@@ -110,13 +110,16 @@
   },
   "home": {
     "heading": "Registrace na akce BDC",
-    "subheading": "Klikněte na název akce pro otevření registrace.",
     "homeButton": "Domů",
     "openRegistration": "Registrovat",
-    "centresPick": "Centra a ubytování",
-    "centresHint": "Akce v centru a ubytování kdykoli během roku.",
-    "centreEvents": "akce",
-    "centreLodging": "ubytování"
+    "subheadingBoth": "Přihlaste se na akci, nebo si zarezervujte ubytování v centru.",
+    "eventsTitle": "Akce",
+    "eventsHint": "Klikněte na název akce pro otevření registrace.",
+    "noEvents": "Teď nejsou vypsané žádné akce.",
+    "lodgingTitle": "Ubytování",
+    "lodgingHint": "V těchto centrech se můžete ubytovat kdykoli během roku, i mimo akce.",
+    "lodgingCard": "Ubytování kdykoli během roku. V kalendáři uvidíte volná místa a rovnou si zarezervujete.",
+    "lodgingOpen": "Volná místa a rezervace"
   },
   "badge": {
     "published": "otevřeno",
@@ -875,7 +878,18 @@
         "legendFull": "plno nebo zavřeno",
         "cell": "volno {free}/{capacity}",
         "cellClosed": "zavřeno: {closed}",
-        "empty": "Nejdřív přidejte druh ubytování."
+        "empty": "Nejdřív přidejte druh ubytování.",
+        "hoverHint": "Najeďte na číslo (nebo na něj klikněte) a uvidíte, kdo tu noc kde bydlí.",
+        "popFree": "volno {free} z {capacity}",
+        "nobody": "Tuto noc tu nikdo nebydlí.",
+        "plusGuests": "+{count}",
+        "nights": "{count, plural, one {# noc} few {# noci} other {# nocí}}",
+        "takenBeds": "{count, plural, one {# postel} few {# postele} other {# postelí}}",
+        "takenUnits": "{count, plural, one {# pokoj / chatka} few {# pokoje / chatky} other {# pokojů / chatek}}",
+        "closedAll": "Zavřeno všechno",
+        "closedSome": "Zavřeno: {count}",
+        "wholeCentre": "celé centrum",
+        "legendOff": "So, Ne a státní svátky červeně"
       },
       "errors": {
         "generic": "Uložení se nezdařilo. Zkuste to prosím znovu.",

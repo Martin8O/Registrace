@@ -110,13 +110,16 @@
   },
   "home": {
     "heading": "DWB Event Registration",
-    "subheading": "Click on the event name to open registration.",
     "homeButton": "Home",
     "openRegistration": "Register",
-    "centresPick": "Centres and accommodation",
-    "centresHint": "A centre's events and accommodation any time of the year.",
-    "centreEvents": "events",
-    "centreLodging": "accommodation"
+    "subheadingBoth": "Register for an event, or book accommodation at a centre.",
+    "eventsTitle": "Events",
+    "eventsHint": "Click an event's name to open its registration.",
+    "noEvents": "No events are open right now.",
+    "lodgingTitle": "Accommodation",
+    "lodgingHint": "Stay at these centres any time of the year, outside events too.",
+    "lodgingCard": "Accommodation any time of the year. See the free places in a calendar and book straight away.",
+    "lodgingOpen": "Free places and booking"
   },
   "badge": {
     "published": "open",
@@ -875,7 +878,18 @@
         "legendFull": "full or closed",
         "cell": "free {free}/{capacity}",
         "cellClosed": "closed: {closed}",
-        "empty": "Add a type of accommodation first."
+        "empty": "Add a type of accommodation first.",
+        "hoverHint": "Point at a number (or click it) to see who sleeps where that night.",
+        "popFree": "{free} of {capacity} free",
+        "nobody": "Nobody sleeps here that night.",
+        "plusGuests": "+{count}",
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "takenBeds": "{count, plural, one {# bed} other {# beds}}",
+        "takenUnits": "{count, plural, one {# room / cabin} other {# rooms / cabins}}",
+        "closedAll": "All closed",
+        "closedSome": "Closed: {count}",
+        "wholeCentre": "whole centre",
+        "legendOff": "Saturdays, Sundays and public holidays in red"
       },
       "errors": {
         "generic": "Saving failed. Please try again.",

@@ -264,8 +264,32 @@ export async function getLodgingSettings(centerId: string, ctx: AdminContext): P
   };
 }
 
+// Who holds a place in the window, for the grid's "who sleeps here" bubble:
+// only bookings that hold capacity now (confirmed, or waiting within their hold).
+export type GridBooking = {
+  id: string;
+  bookingNumber: string;
+  status: "PENDING" | "CONFIRMED";
+  firstGuest: string | null;
+  guests: number;
+  checkIn: DateStr; // first night
+  checkOut: DateStr; // departure day (half-open)
+  // per type: beds taken (by the bed) or units taken (whole unit)
+  perType: Record<string, number>;
+};
+
+export type GridClosure = {
+  unitTypeId: string | null; // null = the whole centre
+  firstNight: DateStr;
+  lastNight: DateStr; // included
+  quantity: number | null; // null = everything (of the type, or of the centre)
+  note: string | null;
+};
+
 export type OccupancyGrid = {
   nights: DateStr[];
+  bookings: GridBooking[];
+  closures: GridClosure[];
   rows: {
     unitTypeId: string;
     name_cs: string;
@@ -289,7 +313,7 @@ export async function getOccupancyGrid(
   const state = await loadCentreState(prisma, centerId, from, to);
   const list: DateStr[] = [];
   for (let d = from; d < to; d = addDays(d, 1)) list.push(d);
-  if (!state) return { nights: list, rows: [] };
+  if (!state) return { nights: list, bookings: [], closures: [], rows: [] };
   const occ = occupancy({
     from,
     to,
@@ -298,8 +322,63 @@ export async function getOccupancyGrid(
     closures: state.closures,
     now,
   });
+  const sellMode = new Map([...state.types.values()].map((t) => [t.id, t.sellMode]));
+  const held = await prisma.lodgingBooking.findMany({
+    where: {
+      centerId,
+      deletedAt: null,
+      status: { in: ["PENDING", "CONFIRMED"] },
+      checkIn: { lt: toDbDate(to) },
+      checkOut: { gt: toDbDate(from) },
+    },
+    select: {
+      id: true,
+      bookingNumber: true,
+      status: true,
+      holdExpiresAt: true,
+      deletedAt: true,
+      checkIn: true,
+      checkOut: true,
+      items: { select: { unitTypeId: true, adults: true, children: true } },
+      guests: { where: { deletedAt: null }, select: { fullName: true }, orderBy: { sortOrder: "asc" } },
+    },
+    orderBy: [{ checkIn: "asc" }, { bookingNumber: "asc" }],
+  });
+  const bookings: GridBooking[] = held
+    .filter((b) => holdsCapacity({ ...b, status: b.status as "PENDING" | "CONFIRMED" }, now))
+    .map((b) => {
+      const perType: Record<string, number> = {};
+      for (const i of b.items) {
+        const taken = sellMode.get(i.unitTypeId) === "PER_BED" ? i.adults + i.children : 1;
+        perType[i.unitTypeId] = (perType[i.unitTypeId] ?? 0) + taken;
+      }
+      return {
+        id: b.id,
+        bookingNumber: b.bookingNumber,
+        status: b.status as "PENDING" | "CONFIRMED",
+        firstGuest: b.guests[0]?.fullName ?? null,
+        guests: b.guests.length,
+        checkIn: fromDbDate(b.checkIn),
+        checkOut: fromDbDate(b.checkOut),
+        perType,
+      };
+    });
+  const closedRows = await prisma.lodgingClosure.findMany({
+    where: { centerId, deletedAt: null, fromNight: { lt: toDbDate(to) }, toNight: { gt: toDbDate(from) } },
+    select: { unitTypeId: true, fromNight: true, toNight: true, quantity: true, note: true },
+    orderBy: { fromNight: "asc" },
+  });
+  const closures: GridClosure[] = closedRows.map((c) => ({
+    unitTypeId: c.unitTypeId,
+    firstNight: fromDbDate(c.fromNight),
+    lastNight: addDays(fromDbDate(c.toNight), -1),
+    quantity: c.quantity,
+    note: c.note,
+  }));
   return {
     nights: list,
+    bookings,
+    closures,
     rows: [...state.types.values()].map((t) => ({
       unitTypeId: t.id,
       name_cs: t.name_cs,
