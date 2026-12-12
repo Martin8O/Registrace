@@ -33,8 +33,43 @@ manage events, registrations, bookings, payments and exports — all scoped by r
 
 ---
 
+## What the app can do
+
+### 🙋 For event participants
+- **One form for the whole group** – up to 10 people
+- **The price works itself out** – from age, length of stay, arrival, overnight stay and the chosen price tier
+- **Meals day by day** – meat or vegetarian, with ordering deadlines
+- **Help in the kitchen** – sign up to prepare or cook
+- **Confirmation by e-mail** – with the registration number, meals and door codes
+- **Czech and English**
+
+### 🛏️ For guests of a centre
+- **Accommodation any time of the year** – beds, rooms and cabins, outside events too
+- **A calendar of free places** with the price shown as you choose
+- **Confirmed through a link in the e-mail** – only then is the place held, for 24 hours, until the centre confirms it
+
+### 🧑‍💼 For centre admins
+- **An event set up step by step** – dates, price list, meals, capacity
+- **A registration at a glance** – how many people, how much, paid or not
+- **Meal cards** for every participant
+- **Payment in one click** – cash or card
+- **QR code for a bank transfer**, asking only for the difference when a paid registration gets dearer
+- **Change anything in a registration**, re-priced at once
+- **Overviews for the kitchen and for beds**
+- **Excel export** including the settlement
+- **Accommodation occupancy** in a clear grid, with requests confirmed or rejected
+- **Help** built into the app
+
+### 🔒 Administration and safety
+- **Each admin sees only their own centre**, the main administrator sees all
+- **Change history** – who did what and when
+- **No ads and no tracking cookies**
+
+---
+
 ## Table of contents
 
+- [What the app can do](#what-the-app-can-do)
 - [What it is](#what-it-is)
 - [Screenshots](#screenshots)
   - [Visitor side](#visitor-side)
