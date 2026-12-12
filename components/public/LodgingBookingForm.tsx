@@ -305,16 +305,17 @@ export default function LodgingBookingForm({
 
   // ── success: the one thing the guest must still do comes first ──
   if (submitted) {
+    const mailFailed = !!submitted.bookingNumber && !submitted.verificationSent && !submitted.replay && (resend === 'idle' || resend === 'failed')
     return (
       <div ref={topRef} className="section-card space-y-4 text-center" role="status">
         <h3 className="font-serif text-2xl font-semibold text-primary-700">{t('success.title')}</h3>
-        <p className="mx-auto max-w-prose text-neutral-700">{t('success.body', { email: submitted.email })}</p>
+        <p className="mx-auto max-w-prose text-neutral-700">{t(mailFailed ? 'success.bodyNotSent' : 'success.body', { email: submitted.email })}</p>
         {submitted.bookingNumber && (
           <p className="text-sm text-neutral-500">
             {t('success.number')}: <strong className="text-neutral-800">{submitted.bookingNumber}</strong>
           </p>
         )}
-        {submitted.bookingNumber && !submitted.verificationSent && !submitted.replay && resend === 'idle' && (
+        {mailFailed && resend === 'idle' && (
           <p className="text-sm text-danger-700">{t('success.mailFailed')}</p>
         )}
         {submitted.bookingNumber && (

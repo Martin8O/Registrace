@@ -4,6 +4,10 @@
 // fail the business operation (same spirit as invariant 6 / email), so errors are
 // logged and swallowed. Call AFTER the business write commits.
 //
+// One figure is read back from these rows: how much an unpaid registration has
+// already paid (lib/utils/paidBefore). A lost row there means the payment desk
+// is shown the whole total again.
+//
 // AuditLog rows are append-only — never mutated or deleted. Each row carries
 // its author's e-mail as well as their id: removing an admin deletes their User
 // row (userId goes null), and without the e-mail every change they made would

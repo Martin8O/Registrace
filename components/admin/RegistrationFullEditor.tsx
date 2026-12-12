@@ -548,12 +548,13 @@ function EditorBody({
   // asked about changes that are already saved.
   useLeaveGuard(dirty && !saved, t('registrationDetail.leaveWarning'))
   // The overview's payment switch above waits while there is a draft or a save.
-  const { setBusy: setEditBusy } = useRegistrationEditState()
+  const { setState: setEditState } = useRegistrationEditState()
   const holding = (dirty && !saved) || working
+  const unsaved = dirty && !saved && !working
   useEffect(() => {
-    setEditBusy(holding)
-    return () => setEditBusy(false)
-  }, [holding, setEditBusy])
+    setEditState(holding, unsaved)
+    return () => setEditState(false, false)
+  }, [holding, unsaved, setEditState])
 
   // ─── Save / resend ───
   const personName = (index: number | undefined) => {
@@ -590,6 +591,7 @@ function EditorBody({
       expectedUpdatedAt: data.updatedAt,
       status,
       paymentMethod: status === 'PAID' ? draft.paymentMethod : null,
+      ...(data.status === 'PAID' && status === 'REGISTERED' && !autoSwitched ? { paidUndone: true } : {}),
       centerId: data.centerId,
       hasAccommodation: draft.hasAccommodation,
       arrivalDateId: draft.arrivalDateId,

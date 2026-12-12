@@ -178,7 +178,13 @@ export const registrationFullPreviewSchema = z
 // writes only if the row still carries it — a second admin who saved in between
 // gets a 409 instead of having their edit silently overwritten.
 export const registrationFullUpdateSchema = z
-  .object({ ...fullUpdateFields, expectedUpdatedAt: z.string().datetime() })
+  .object({
+    ...fullUpdateFields,
+    expectedUpdatedAt: z.string().datetime(),
+    // The admin took a paid mark off themselves: the money was not collected.
+    // Absent when a price change took it off (the old price stays collected).
+    paidUndone: z.boolean().optional(),
+  })
   .superRefine((data, ctx) => {
     refineFullUpdate(data, ctx);
     if (data.status === "PAID" && !data.paymentMethod) {

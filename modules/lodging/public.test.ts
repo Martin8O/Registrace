@@ -301,6 +301,16 @@ describe("send the link again", () => {
     expect(h.sendLodgingMail).not.toHaveBeenCalled();
   });
 
+  it("puts the old link back when the new mail is refused", async () => {
+    given({ ...waiting, verifyTokenHash: "old-hash" });
+    h.prisma.lodgingBooking.updateMany.mockResolvedValue({ count: 1 });
+    h.sendLodgingMail.mockResolvedValueOnce({ sent: false, error: "quota" });
+    expect(await resendLodgingLink("b1", NOW)).toEqual({ sent: false, reason: "failed" });
+    const [rotate, restore] = h.prisma.lodgingBooking.updateMany.mock.calls.map((c) => c[0]);
+    expect(restore!.where).toEqual({ id: "b1", status: "UNVERIFIED", verifyTokenHash: rotate!.data.verifyTokenHash });
+    expect(restore!.data).toEqual({ verifyTokenHash: "old-hash", verifyExpiresAt: waiting.verifyExpiresAt });
+  });
+
   it("keeps the old link alive when the new mail cannot even be built", async () => {
     h.prisma.lodgingBooking.findUnique.mockResolvedValueOnce(waiting).mockResolvedValueOnce(null);
     expect(await resendLodgingLink("b1", NOW)).toEqual({ sent: false, reason: "failed" });

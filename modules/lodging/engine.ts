@@ -78,6 +78,13 @@ export const fromDbDate = (d: Date): DateStr => d.toISOString().slice(0, 10);
 // First and last night a guest may book, from the Prague date of today.
 // Client rule: from tomorrow; until 31 Dec of this year while the month is
 // January–June, and until 31 Dec of next year from 1 July.
+// The end of what a request may make the database read, before its stay has been
+// checked: a range far beyond any allowed stay is cut, and then refused.
+export function loadableEnd(checkIn: DateStr, checkOut: DateStr): DateStr {
+  const cap = addDays(checkIn, ADMIN_MAX_NIGHTS + 1);
+  return checkOut < cap ? checkOut : cap;
+}
+
 export function bookingWindow(today: DateStr): { firstNight: DateStr; lastNight: DateStr } {
   const year = Number(today.slice(0, 4));
   const month = Number(today.slice(5, 7));

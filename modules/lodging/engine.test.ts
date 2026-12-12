@@ -17,6 +17,7 @@ import {
   toDbDate,
   type HoldInput,
   type UnitTypeInput,
+  loadableEnd,
 } from "./engine";
 
 const dorm: UnitTypeInput = {
@@ -268,5 +269,12 @@ describe("booking number", () => {
   it("is 9 + YY + six digits", () => {
     expect(bookingNumber(2027, 123)).toBe("927000123");
     expect(bookingNumber(2030, 1)).toBe("930000001");
+  });
+});
+
+describe("loadableEnd — what an unchecked request may read", () => {
+  it("cuts a range far beyond any stay and leaves a real one alone", () => {
+    expect(loadableEnd("2027-03-01", "2027-03-04")).toBe("2027-03-04");
+    expect(loadableEnd("2027-03-01", "2099-12-31")).toBe("2027-05-01");
   });
 });

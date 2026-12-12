@@ -38,6 +38,7 @@ import {
   fromDbDate,
   holdsCapacity,
   HOLD_HOURS,
+  loadableEnd,
   occupancy,
   pragueDate,
   priceBooking,
@@ -320,7 +321,7 @@ export async function submitLodgingBooking(
     prisma,
     input.centerId,
     input.checkIn,
-    input.checkOut,
+    loadableEnd(input.checkIn, input.checkOut),
   );
   if (!state || !state.enabled || !state.centerActive)
     throw new LodgingUnavailableError();
@@ -742,7 +743,10 @@ export async function decideLodgingBooking(
       input.action === "CONFIRM" &&
       !holdsCapacity({ ...b, status: b.status as BookingStatus }, now)
     ) {
-      const checkIn = fromDbDate(b.checkIn);
+      const today = pragueDate(now);
+      const arrival = fromDbDate(b.checkIn);
+      // Nights already past take no capacity from anyone.
+      const checkIn = arrival < today ? today : arrival;
       const checkOut = fromDbDate(b.checkOut);
       const state = await loadCentreState(
         tx,

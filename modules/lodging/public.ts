@@ -17,6 +17,7 @@ import {
   daysBetween,
   fromDbDate,
   isDateStr,
+  loadableEnd,
   occupancy,
   pragueDate,
   priceBooking,
@@ -226,7 +227,7 @@ export async function quoteLodging(
   },
   now: Date = new Date(),
 ): Promise<LodgingQuote> {
-  const state = await loadCentreState(prisma, input.centerId, input.checkIn, input.checkOut);
+  const state = await loadCentreState(prisma, input.centerId, input.checkIn, loadableEnd(input.checkIn, input.checkOut));
   if (!state || !state.enabled || !state.centerActive) throw new LodgingUnavailableError();
   const stay = checkGuestStay(input.checkIn, input.checkOut, pragueDate(now), state.maxNights);
   if (!stay.ok) throw new LodgingInvalidError(stay.problem);
@@ -312,13 +313,14 @@ export type ResendOutcome = { sent: boolean; reason?: "not_waiting" | "too_late"
 // waiting for its click whose link has not yet expired and whose stay starts
 // tomorrow or later. Re-arming an expired one would let a request outlive the
 // daily job and be held for a stay already begun. The mail goes only to the
-// address stored with the request, never to one the caller names. Everything
-// the mail needs is ready BEFORE the token rotates, so a failure to build it
-// never kills a link that may already have arrived.
+// address stored with the request, never to one the caller names. A failure to
+// build or to send the new mail never kills a link that may already have
+// arrived: the token rotates only once the mail is ready, and a refused send
+// puts the old one back.
 export async function resendLodgingLink(bookingId: string, now: Date = new Date()): Promise<ResendOutcome> {
   const b = await prisma.lodgingBooking.findUnique({
     where: { id: bookingId },
-    select: { email: true, locale: true, status: true, deletedAt: true, verifyExpiresAt: true, checkIn: true },
+    select: { email: true, locale: true, status: true, deletedAt: true, verifyExpiresAt: true, verifyTokenHash: true, checkIn: true },
   });
   if (!b || b.deletedAt || b.status !== "UNVERIFIED") return { sent: false, reason: "not_waiting" };
   if (!b.verifyExpiresAt || b.verifyExpiresAt <= now || fromDbDate(b.checkIn) <= pragueDate(now)) {
@@ -330,10 +332,11 @@ export async function resendLodgingLink(bookingId: string, now: Date = new Date(
   if (!summary || !base) return { sent: false, reason: "failed" };
 
   const token = randomBytes(32).toString("base64url");
+  const tokenHash = hashToken(token);
   const { count } = await prisma.lodgingBooking.updateMany({
     where: { id: bookingId, status: "UNVERIFIED", deletedAt: null, verifyExpiresAt: { gt: now } },
     data: {
-      verifyTokenHash: hashToken(token),
+      verifyTokenHash: tokenHash,
       verifyExpiresAt: new Date(now.getTime() + VERIFY_LINK_HOURS * 3_600_000),
     },
   });
@@ -342,5 +345,11 @@ export async function resendLodgingLink(bookingId: string, now: Date = new Date(
     b.email,
     buildGuestMail("verify", summary, lang, { verifyUrl: `${base}/${lang}/lodging/verify?token=${token}` }),
   );
-  return r.sent ? { sent: true } : { sent: false, reason: "failed" };
+  if (r.sent) return { sent: true };
+  // Only if nothing else has moved the row since (another resend, the click).
+  await prisma.lodgingBooking.updateMany({
+    where: { id: bookingId, status: "UNVERIFIED", verifyTokenHash: tokenHash },
+    data: { verifyTokenHash: b.verifyTokenHash, verifyExpiresAt: b.verifyExpiresAt },
+  });
+  return { sent: false, reason: "failed" };
 }

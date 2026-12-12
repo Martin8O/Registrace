@@ -24,6 +24,7 @@ export default async function RegistrationOverview({
   status,
   paymentMethod,
   totalPrice,
+  paidEarlier,
   days,
   meals,
   participants,
@@ -35,6 +36,8 @@ export default async function RegistrationOverview({
   status: 'REGISTERED' | 'CANCELLED' | 'PAID'
   paymentMethod: 'CASH' | 'CARD' | null
   totalPrice: number
+  // Collected before the price changed; 0 when nothing was.
+  paidEarlier: number
   days: Day[]
   meals: Meal[]
   participants: Person[]
@@ -45,7 +48,9 @@ export default async function RegistrationOverview({
   const weekday = new Intl.DateTimeFormat(tag, { weekday: 'short', timeZone: 'UTC' })
   const dayMonth = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
   const dayOnly = new Intl.DateTimeFormat(tag, { day: 'numeric', timeZone: 'UTC' })
-  const money = new Intl.NumberFormat(tag).format(totalPrice)
+  const amount = new Intl.NumberFormat(tag)
+  const money = amount.format(totalPrice)
+  const rest = totalPrice - paidEarlier
 
   const adults = participants.filter((p) => p.ageCategory === 'AGE_15_PLUS').length
   const children = participants.length - adults
@@ -77,6 +82,14 @@ export default async function RegistrationOverview({
         <div className="flex flex-col items-end gap-1 text-right">
           <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{t('toPay')}</p>
           <p className={`font-mono text-4xl font-semibold tabular-nums ${amountTone}`}>{money} Kč</p>
+          {status === 'REGISTERED' && paidEarlier > 0 && (
+            <p className="text-sm font-semibold text-gold-800">
+              {t(rest > 0 ? 'paidEarlierDue' : rest < 0 ? 'paidEarlierRefund' : 'paidEarlierDone', {
+                paid: amount.format(paidEarlier),
+                rest: amount.format(Math.abs(rest)),
+              })}
+            </p>
+          )}
           <RegistrationPaymentSwitch
             registrationId={registrationId}
             status={status}
@@ -87,74 +100,78 @@ export default async function RegistrationOverview({
         </div>
       </div>
 
-      <div>
-        <h2 className="mb-1 font-serif text-lg font-semibold text-neutral-900">{t('mealCards')}</h2>
-        <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
-          <span className="flex items-center gap-1.5"><Box ordered /> {t('legendOrdered')}</span>
-          <span className="flex items-center gap-1.5"><Box ordered={false} /> {t('legendNot')}</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-success-500" /> {t('vege')}</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-danger-500" /> {t('meat')}</span>
-        </p>
-        <div
-          className="grid gap-3"
-          style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${cardMin}px), 1fr))` }}
-        >
-          {participants.map((p) => {
-            const vege = p.mealType === 'VEGETARIAN'
-            const card = mealCard(days, meals, p.mealIds)
-            return (
-              <article
-                key={p.id}
-                className={`overflow-hidden rounded-lg border-2 ${vege ? 'border-success-500 bg-success-50' : 'border-danger-500 bg-danger-50'}`}
-              >
-                <header className={`flex items-center justify-between gap-2 px-2.5 py-1 text-sm text-white ${vege ? 'bg-success-500' : 'bg-danger-500'}`}>
-                  <span className="flex min-w-0 items-center gap-2 font-semibold">
-                    <span aria-hidden="true">{p.ageCategory === 'AGE_15_PLUS' ? <AdultIcon small /> : <ChildIcon small />}</span>
-                    <span className="truncate">{p.fullName}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-medium">{vege ? t('vege') : t('meat')}</span>
-                </header>
-                <div className="overflow-x-auto px-1.5 py-1">
-                  <table className="w-full border-separate border-spacing-0.5 text-[11px] leading-tight">
-                    <thead>
-                      <tr>
-                        <th className="sr-only">{t('meal')}</th>
-                        {card.map((d, i) => (
-                          <th key={d.id} className="text-center font-medium text-neutral-700" title={dayMonth.format(asDate(d.date))}>
-                            <div className="capitalize">{weekday.format(asDate(d.date))}</div>
-                            {/* The month on the first day and wherever a new one starts;
-                                the other days carry the day of the month alone. */}
-                            <div className="whitespace-nowrap font-normal text-neutral-500">
-                              {i === 0 || d.date.slice(5, 7) !== card[i - 1]!.date.slice(5, 7)
-                                ? dayMonth.format(asDate(d.date))
-                                : dayOnly.format(asDate(d.date))}
-                            </div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {MEAL_ROWS.map((mt) => (
-                        <tr key={mt}>
-                          <th scope="row" className="pr-1 text-left font-medium text-neutral-700">{tm(mt)}</th>
-                          {card.map((d) => (
-                            <td key={d.id} className="text-center">
-                              <Box
-                                ordered={d.ordered[mt]}
-                                label={`${tm(mt)} ${dayMonth.format(asDate(d.date))}: ${d.ordered[mt] ? t('legendOrdered') : t('legendNot')}`}
-                              />
-                            </td>
+      {status === 'CANCELLED' ? (
+        <p className="text-sm text-neutral-600">{t('mealsCancelled')}</p>
+      ) : (
+        <div>
+          <h2 className="mb-1 font-serif text-lg font-semibold text-neutral-900">{t('mealCards')}</h2>
+          <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
+            <span className="flex items-center gap-1.5"><Box ordered /> {t('legendOrdered')}</span>
+            <span className="flex items-center gap-1.5"><Box ordered={false} /> {t('legendNot')}</span>
+            <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-success-500" /> {t('vege')}</span>
+            <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-danger-500" /> {t('meat')}</span>
+          </p>
+          <div
+            className="grid gap-3"
+            style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${cardMin}px), 1fr))` }}
+          >
+            {participants.map((p) => {
+              const vege = p.mealType === 'VEGETARIAN'
+              const card = mealCard(days, meals, p.mealIds)
+              return (
+                <article
+                  key={p.id}
+                  className={`overflow-hidden rounded-lg border-2 ${vege ? 'border-success-500 bg-success-50' : 'border-danger-500 bg-danger-50'}`}
+                >
+                  <header className={`flex items-center justify-between gap-2 px-2.5 py-1 text-sm text-white ${vege ? 'bg-success-500' : 'bg-danger-500'}`}>
+                    <span className="flex min-w-0 items-center gap-2 font-semibold">
+                      <span aria-hidden="true">{p.ageCategory === 'AGE_15_PLUS' ? <AdultIcon small /> : <ChildIcon small />}</span>
+                      <span className="truncate">{p.fullName}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-medium">{vege ? t('vege') : t('meat')}</span>
+                  </header>
+                  <div className="overflow-x-auto px-1.5 py-1">
+                    <table className="w-full border-separate border-spacing-0.5 text-[11px] leading-tight">
+                      <thead>
+                        <tr>
+                          <th className="sr-only">{t('meal')}</th>
+                          {card.map((d, i) => (
+                            <th key={d.id} className="text-center font-medium text-neutral-700" title={dayMonth.format(asDate(d.date))}>
+                              <div className="capitalize">{weekday.format(asDate(d.date))}</div>
+                              {/* The month on the first day and wherever a new one starts;
+                                  the other days carry the day of the month alone. */}
+                              <div className="whitespace-nowrap font-normal text-neutral-500">
+                                {i === 0 || d.date.slice(5, 7) !== card[i - 1]!.date.slice(5, 7)
+                                  ? dayMonth.format(asDate(d.date))
+                                  : dayOnly.format(asDate(d.date))}
+                              </div>
+                            </th>
                           ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </article>
-            )
-          })}
+                      </thead>
+                      <tbody>
+                        {MEAL_ROWS.map((mt) => (
+                          <tr key={mt}>
+                            <th scope="row" className="pr-1 text-left font-medium text-neutral-700">{tm(mt)}</th>
+                            {card.map((d) => (
+                              <td key={d.id} className="text-center">
+                                <Box
+                                  ordered={d.ordered[mt]}
+                                  label={`${tm(mt)} ${dayMonth.format(asDate(d.date))}: ${d.ordered[mt] ? t('legendOrdered') : t('legendNot')}`}
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }

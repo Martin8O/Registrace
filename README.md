@@ -20,7 +20,7 @@ manage events, registrations, bookings, payments and exports — all scoped by r
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-925%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-935%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -354,7 +354,7 @@ single source of orientation for anyone joining the project.
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Payment QR | **qrcode** | Renders the Czech "QR Platba" (SPAYD) code of an accommodation booking or an event registration as SVG; the payment string itself is built in `lib/utils/czechPayment.ts` |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 925 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 935 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -536,8 +536,9 @@ Money is collected on site or by bank transfer; the app takes no online payments
   amount, CZK, the booking or registration number as the variable symbol, a short message) and
   `lib/payment/qr.ts` draws it. It is shown to admins only, on an unpaid registration and on a
   booking that can still be paid.
-- The code always carries the **whole current price**. A paid registration whose price then
-  changes returns to unpaid, and the app does not record how much had already been paid.
+- A paid registration whose price then changes returns to unpaid. The overview reads from the
+  change history what had already been collected, shows the difference to pay or give back, and
+  the QR code asks for the difference only.
 
 ### Data model
 
@@ -862,7 +863,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **925 Vitest tests** across 61 files, with **no database required**:
+`npm test` runs **935 Vitest tests** across 62 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -1045,7 +1046,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   Vercel preview's own url, and rejects everything else: foreign origins, a missing Origin +
   Referer, localhost in production, and — the regression that matters — a `vercel.app` origin
   while running in **production**.
-- **Year-round accommodation** (25 + 42 + 28 + 7 + 4 + 15 + 24 + 3) — the pure rules of booking a centre's beds, rooms and
+- **Year-round accommodation** (26 + 43 + 29 + 7 + 4 + 15 + 24 + 3) — the pure rules of booking a centre's beds, rooms and
   cabins outside any event: calendar dates carried as plain days and the Prague date around
   midnight and both DST switches, the booking window (from tomorrow, to the end of this year or
   of the next from July), the stay limits, beds priced per adult and per child, a whole unit
@@ -1076,7 +1077,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   moving with the year) are found, a stay that has
   already begun is never held, and "send the link again" issues a new token only for a request
   still waiting for its click whose link has not expired — and only once the new mail is ready,
-  so a failure never kills the link already sent. And the admin's handling: the list holds only requests whose link
+  so a failure never kills the link already sent, not even a refused send — and a range far beyond any stay is cut before the database is read. And the admin's handling: the list holds only requests whose link
   was clicked and shows a lapsed hold as expired at once; the full edit takes the centre lock
   and reads the clock after it, re-prices only when the stay or the accommodation changes (and
   shows the new total before saving), never moves a paid total, replaces the guest list softly,
@@ -1086,6 +1087,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   that is over or a withdrawn type, the same rules as confirm; only a confirmed booking is paid; the
   e-mail sent again matches the state now; the export is scoped to the admin's centre; and a
   centre with live accommodation bookings cannot be switched off.
+- **Collected before a price change** (7) — how much an unpaid registration has already paid,
+  read from its change history: the old price when a price change took the paid mark off,
+  nothing when an admin took the mark off or the registration was cancelled, so the QR code asks for the difference only.
 - **Payment QR code** (3 + 2) — the centre's account checked by the Czech mod-11 rule (a mistyped
   digit refused), its IBAN (the bank's published example), and the "QR Platba" string a banking
   app reads: account, amount in crowns, the booking number as the variable symbol, and a message

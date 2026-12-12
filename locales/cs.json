@@ -728,6 +728,10 @@
         "changed": "Registraci mezitím někdo změnil. Načtěte prosím stránku znovu.",
         "failed": "Uložení se nezdařilo. Zkuste to prosím znovu.",
         "missing": "Registrace nebyla nalezena.",
+        "mealsCancelled": "Registrace je zrušená — jídlo se nevydává.",
+        "paidEarlierDue": "Dříve zaplaceno {paid} Kč · doplatit {rest} Kč",
+        "paidEarlierRefund": "Dříve zaplaceno {paid} Kč · vrátit {rest} Kč",
+        "paidEarlierDone": "Dříve zaplaceno {paid} Kč · nic se nedoplácí",
         "editingFirst": "Níže máte neuložené úpravy. Nejdřív je uložte, pak změňte platbu."
       }
     },
@@ -2031,7 +2035,8 @@
       "resend": "Poslat odkaz znovu",
       "resent": "Odkaz jsme poslali znovu.",
       "resendFailed": "Odkaz se nepodařilo poslat. Zkuste to prosím za chvíli.",
-      "mailFailed": "E-mail se nepodařilo odeslat. Klikněte na „Poslat odkaz znovu“.",
+      "bodyNotSent": "E-mail na {email} se nepodařilo odeslat. Rezervaci je potřeba dokončit odkazem z e-mailu — dokud to neuděláte, místo vám nezarezervujeme.",
+      "mailFailed": "Klikněte na „Poslat odkaz znovu“.",
       "notWaiting": "Tuto rezervaci už jste dokončili, nový odkaz není potřeba.",
       "tooLate": "Na tuto žádost už nový odkaz poslat nejde. Vytvořte prosím novou rezervaci."
     },

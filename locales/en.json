@@ -728,6 +728,10 @@
         "changed": "Someone changed the registration meanwhile. Please reload the page.",
         "failed": "Saving failed. Please try again.",
         "missing": "The registration was not found.",
+        "mealsCancelled": "This registration is cancelled — no meals are served.",
+        "paidEarlierDue": "Paid earlier {paid} CZK · still to pay {rest} CZK",
+        "paidEarlierRefund": "Paid earlier {paid} CZK · give back {rest} CZK",
+        "paidEarlierDone": "Paid earlier {paid} CZK · nothing more to pay",
         "editingFirst": "There are unsaved edits below. Save them first, then change the payment."
       }
     },
@@ -1167,7 +1171,8 @@
       "resend": "Send the link again",
       "resent": "We have sent the link again.",
       "resendFailed": "The link could not be sent. Please try again in a moment.",
-      "mailFailed": "The e-mail could not be sent. Click “Send the link again”.",
+      "bodyNotSent": "The e-mail to {email} could not be sent. The booking has to be completed by the link in the e-mail — until then we do not reserve the place for you.",
+      "mailFailed": "Click “Send the link again”.",
       "notWaiting": "You have already completed this booking; no new link is needed.",
       "tooLate": "A new link can no longer be sent for this request. Please make a new booking."
     },

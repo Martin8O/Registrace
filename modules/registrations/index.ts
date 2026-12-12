@@ -28,6 +28,7 @@ import {
 } from "@/modules/events";
 import { sendRegistrationConfirmation, type ConfirmationEmailData } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
+import { receivedBefore } from "@/lib/utils/paidBefore";
 import type { AdminContext } from "@/modules/auth";
 import type {
   RegistrationSubmitInput,
@@ -1034,6 +1035,21 @@ export class RegistrationChangedError extends Error {
   }
 }
 
+// What an unpaid registration has already paid (see lib/utils/paidBefore). The
+// caller has authorized the registration already.
+export async function getReceivedBefore(id: string): Promise<number> {
+  const rows = await prisma.auditLog.findMany({
+    where: {
+      entityType: "Registration",
+      entityId: id,
+      action: { in: ["registration.full_update", "registration.status_change", "registration.update"] },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { oldData: true, newData: true },
+  });
+  return receivedBefore(rows);
+}
+
 // The overview's quick payment switch (M66): REGISTERED ⇄ PAID and how it was
 // paid — nothing else moves, no price, no e-mail. A cancelled registration is
 // refused (re-activating it is the full edit's job: it re-checks capacity).
@@ -1636,7 +1652,7 @@ export async function applyFullUpdate(
         ...mealHelpIdsOf(p.mealHelp ?? []),
       })),
     ),
-    newData: fullEditAuditImage(
+    newData: { ...(input.paidUndone ? { paidUndone: true } : {}), ...fullEditAuditImage(
       { ...input, hasAccommodation: plan.hasAccommodation, totalPrice: plan.totalPrice, paymentMethod },
       plan.participants.map((p, index) => ({
         id: p.current?.id ?? createdIds.get(index) ?? null,
@@ -1649,7 +1665,7 @@ export async function applyFullUpdate(
         mealIds: p.meals.map((m) => m.eventMealId),
         ...(p.help ?? mealHelpIdsOf(p.current?.mealHelp ?? [])),
       })),
-    ),
+    ) },
   });
 
   return { id, totalPrice: plan.totalPrice, updatedAt: savedAt.toISOString() };

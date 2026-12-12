@@ -30,7 +30,7 @@ export default function RegistrationPaymentSwitch({
   // the old version would read as "someone else changed it".
   const [refreshing, startRefresh] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const { busy: editing } = useRegistrationEditState()
+  const { busy: editing, draft } = useRegistrationEditState()
   const off = busy || refreshing || editing
 
   async function set(paid: boolean, method: 'CASH' | 'CARD' | null) {
@@ -88,7 +88,7 @@ export default function RegistrationPaymentSwitch({
           </div>
         </>
       )}
-      {editing && !busy && !refreshing && <p className="max-w-64 text-right text-xs text-neutral-500">{t('editingFirst')}</p>}
+      {draft && !busy && !refreshing && <p className="max-w-64 text-right text-xs text-neutral-500">{t('editingFirst')}</p>}
       {error && <p role="alert" className="max-w-64 text-right text-xs text-danger-700">{error}</p>}
     </div>
   )

@@ -337,6 +337,15 @@ describe("the guest's e-mail again for a lapsed hold", () => {
   });
 });
 
+describe("the guest's e-mail again when the job got there first", () => {
+  it("refuses as changed meanwhile and mails nothing", async () => {
+    h.prisma.lodgingBooking.findFirst.mockResolvedValue({ centerId: "c1", status: "PENDING", holdExpiresAt: NOW, email: "g@example.invalid", locale: "cs" });
+    h.prisma.lodgingBooking.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(resendLodgingGuestMail("b1", admin(), NOW)).rejects.toMatchObject({ message: "changed_meanwhile" });
+    expect(h.prisma.lodgingBooking.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("export", () => {
   it("one centre's clicked requests overlapping the period, scoped to the admin", async () => {
     await expect(

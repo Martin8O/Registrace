@@ -617,10 +617,13 @@ export async function resendLodgingGuestMail(
   if (shown === "EXPIRED" && b.status === "PENDING") {
     // A lapsed hold the morning job has not stored yet: store it now, the job's
     // way (conditional), so the guest is not told "expired" twice.
-    await prisma.lodgingBooking.updateMany({
+    const { count } = await prisma.lodgingBooking.updateMany({
       where: { id, status: "PENDING", holdExpiresAt: { lte: now } },
       data: { status: "EXPIRED" },
     });
+    // The job got there first and mails the guest itself.
+    if (count === 0) throw new LodgingConflictError("changed_meanwhile");
+    await logAuditEvent({ userId: ctx.userId, ip: ctx.ip, action: "lodging.expire", entityType: "LodgingBooking", entityId: id, oldData: { status: "PENDING" }, newData: { status: "EXPIRED" } });
   }
   const sent = await mailGuest(id, b.email, b.locale, kind);
   if (sent && shown === "EXPIRED") {

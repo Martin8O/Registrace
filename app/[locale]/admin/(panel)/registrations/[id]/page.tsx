@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { getAdminContext } from '@/modules/auth'
-import { getRegistrationForDetail } from '@/modules/registrations'
+import { getReceivedBefore, getRegistrationForDetail } from '@/modules/registrations'
 import { getCentersForSelect } from '@/modules/events'
 import RegistrationFullEditor, { type FullEditorData } from '@/components/admin/RegistrationFullEditor'
 import PricingInfoButton from '@/components/public/PricingInfoButton'
@@ -32,13 +32,16 @@ export default async function RegistrationDetailPage({
     getCentersForSelect(),
   ])
   const lang = await getLocale()
-  // The payment QR code: the hosting centre's account, the registration's total,
-  // its number as the variable symbol — only while it is still to be paid.
+  // A paid registration whose price changed reads as unpaid again: only the
+  // difference is still to be collected.
+  const paidEarlier = detail.status === 'REGISTERED' ? await getReceivedBefore(detail.id) : 0
+  // The payment QR code: the hosting centre's account, what is still to be paid,
+  // the registration's number as the variable symbol.
   const qr =
     detail.status === 'REGISTERED' && detail.registrationNumber
       ? await buildPaymentQr({
           account: detail.event.paymentAccount,
-          amount: detail.totalPrice,
+          amount: detail.totalPrice - paidEarlier,
           variableSymbol: detail.registrationNumber,
           message: `Registrace ${detail.event.centerName_cs} ${detail.registrationNumber}`,
         })
@@ -120,6 +123,7 @@ export default async function RegistrationDetailPage({
             status={detail.status}
             paymentMethod={detail.paymentMethod}
             totalPrice={detail.totalPrice}
+            paidEarlier={paidEarlier}
             days={detail.eventDates}
             meals={detail.eventMeals}
             participants={detail.participants}
