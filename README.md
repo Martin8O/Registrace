@@ -4,12 +4,13 @@
 
 # Registrace
 
-**Bilingual (CZ / EN) event-registration platform for Diamond Way Buddhism (BDC) centres.**
+**Bilingual (CZ / EN) event-registration and accommodation-booking platform for Diamond Way Buddhism (BDC) centres.**
 
 Public visitors register themselves and fellow participants for meditation and community
 events; the app prices the stay server-side and emails a bilingual confirmation — with the
-door PINs for their days when the event hands them out. Centre admins manage events,
-registrations, payments and exports — all scoped by role and centre.
+door PINs for their days when the event hands them out. Where a centre offers it, a guest can
+also book a bed, a room or a cabin **any time of the year**, outside any event. Centre admins
+manage events, registrations, bookings, payments and exports — all scoped by role and centre.
 
 [![Live](https://img.shields.io/badge/live-registrace.online-8B1A2B?style=flat-square)](https://registrace.online)
 &nbsp;
@@ -25,7 +26,7 @@ registrations, payments and exports — all scoped by role and centre.
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/public-home-cs.png" width="49%" alt="Public homepage — event list" />
+  <img src="docs/screenshots/public-home-cs.png" width="49%" alt="Public homepage — events and centres offering accommodation" />
   &nbsp;
   <img src="docs/screenshots/admin-dashboard.png" width="49%" alt="Admin dashboard" />
 </p>
@@ -37,6 +38,7 @@ registrations, payments and exports — all scoped by role and centre.
 - [What it is](#what-it-is)
 - [Screenshots](#screenshots)
   - [Visitor side](#visitor-side)
+  - [Accommodation and payments](#accommodation-and-payments)
   - [Admin side](#admin-side)
 - [Feature highlights](#feature-highlights)
 - [Tech stack](#tech-stack)
@@ -44,6 +46,8 @@ registrations, payments and exports — all scoped by role and centre.
   - [Non-negotiable rules](#non-negotiable-rules)
   - [Request & data flow](#request--data-flow)
   - [Pricing engine](#pricing-engine)
+  - [Year-round accommodation](#year-round-accommodation)
+  - [Payments and QR codes](#payments-and-qr-codes)
   - [Data model](#data-model)
   - [API map](#api-map)
 - [Security & privacy](#security--privacy)
@@ -95,9 +99,10 @@ single source of orientation for anyone joining the project.
 
 ## Screenshots
 
-> Everything in these screenshots is a **demo dataset** — two demo events with fictional
-> organisers and fictional registrants on the RFC-2606 reserved `example.*` domains, never real
-> people; real events are left out of the lists. The two screens that cannot be shown without
+> Everything in these screenshots is a **demo dataset** — demo events and test accommodation with
+> fictional organisers, registrants and guests on RFC-2606 reserved domains, never real
+> people, and a payment account at a bank code that does not exist. Some admin images predate
+> the accommodation feature and so lack its menu item. The two screens that cannot be shown without
 > real admins (admin management and the audit log) keep their earlier images, with the **admin
 > email addresses and the audit-log IP column blurred on purpose**: they are shown normally to
 > admins in the running app.
@@ -106,11 +111,11 @@ single source of orientation for anyone joining the project.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/public-home-cs.png" alt="Homepage with the list of published events (Czech)" /></td>
+    <td width="50%"><img src="docs/screenshots/public-home-cs.png" alt="Homepage in two columns: events open for registration and centres offering accommodation (Czech)" /></td>
     <td width="50%"><img src="docs/screenshots/public-home-en.png" alt="Homepage in English" /></td>
   </tr>
   <tr>
-    <td align="center"><em>Homepage — published events (CZ)</em></td>
+    <td align="center"><em>Homepage — events on the left, centres offering accommodation on the right (CZ)</em></td>
     <td align="center"><em>Same page, one click to English</em></td>
   </tr>
   <tr>
@@ -128,6 +133,32 @@ single source of orientation for anyone joining the project.
   <em>Transparent, data-driven price overview — one age &times; tier table for the stay, the programme by day (who pays, which parts of the day), one table for the meals, and the arrival / early-departure discounts per tier.</em>
 </p>
 
+### Accommodation and payments
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/public-lodging.png" alt="A centre's page: its events, what it offers per night, the calendar of free places, the number of people per type, their names and the live price" /></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/admin-lodging-centre.png" alt="A centre's accommodation set-up: occupancy over four weeks with who sleeps there, basic settings with the transfer account, types with prices, closed periods and the e-mail switches" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>A centre's page — calendar of free places, people per type, live price</em></td>
+    <td align="center"><em>The centre's set-up — occupancy, settings, types, closed periods, e-mail switches</em></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/admin-lodging.png" alt="Accommodation requests with status filters and search, the Excel export and the list of centres" /></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/admin-lodging-booking.png" alt="One booking: actions, stay, what is booked and its price, guests and the payment switch" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Requests and bookings, export, and every centre's settings</em></td>
+    <td align="center"><em>One booking — confirm, edit, cancel, QR code, payment</em></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/admin-payment-qr.png" width="60%" alt="Payment QR code window with the amount, account, variable symbol and message" /><br/>
+  <em>"QR Platba" — the guest scans it in a banking app; amount, account, variable symbol and message are filled in.</em>
+</p>
+
 ### Admin side
 
 <table>
@@ -141,11 +172,11 @@ single source of orientation for anyone joining the project.
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-registrations.png" alt="Registrations list with filters, search and status badges" /></td>
-    <td width="50%"><img src="docs/screenshots/admin-registration-detail.png" alt="Registration detail: the full editor — status with the payment method, stay, every participant with age, both tiers, diet, meals and kitchen help per day, live price" /></td>
+    <td width="50%"><img src="docs/screenshots/admin-registration-detail.png" alt="Registration detail: the overview with pictograms, total, payment state and one meal card per person, then the full editor" /></td>
   </tr>
   <tr>
     <td align="center"><em>One event's registrations — kitchen and bed totals above the list, filter, search, status badges</em></td>
-    <td align="center"><em>Registration detail — a full editor: paid in cash or by card, stay, people, both tiers, meals, kitchen help, live price</em></td>
+    <td align="center"><em>Registration detail — overview with total, payment and meal cards, then the full editor</em></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-users.png" alt="Admin management with roles and assigned centres" /></td>
@@ -178,6 +209,8 @@ single source of orientation for anyone joining the project.
 
 ### For visitors
 
+#### Registering for an event
+
 - **Bilingual throughout** — every page and email in Czech or English; the switch preserves the
   current place.
 - **Group registration** — one submission for up to **10 participants**, each with their own age
@@ -206,6 +239,13 @@ single source of orientation for anyone joining the project.
   email whose meal summary is grouped **by day** and collapsed twice — meals of one day with the
   same eaters share a line, and a meal nobody missed reads "everyone (N)" rather than ten
   repeated names, so a ten-person booking of 132 meals fits in seven lines.
+- **Privacy-first** — in-app GDPR consent, server-validated honeypot, idempotent submit. No
+  cookie banner, because nothing here needs consent: the only cookies are the strictly necessary
+  ones (the admin session and the chosen locale), there is no ad tech or cross-site tracking,
+  and the only analytics is Vercel's cookieless page counter ([details](#security--privacy)).
+
+#### Staying at a centre
+
 - **Centres and year-round accommodation** — the homepage has two columns, the events open for
   registration and the centres offering accommodation; each centre leads to its own page: its
   current events and, where the centre offers it, accommodation any time of the year.
@@ -213,15 +253,11 @@ single source of orientation for anyone joining the project.
   per night; a whole room or cabin priced by its number of adults plus a child surcharge), and
   the request is held only once the guest opens the link in the e-mail and confirms it there —
   so nobody can block a centre's beds with made-up addresses. Pay on site; the centre confirms.
-- **Privacy-first** — in-app GDPR consent, server-validated honeypot, idempotent submit. No
-  cookie banner, because nothing here needs consent: the only cookies are the strictly necessary
-  ones (the admin session and the chosen locale), there is no ad tech or cross-site tracking,
-  and the only analytics is Vercel's cookieless page counter ([details](#security--privacy)).
 
 ### For admins
 
-- **Role-based access** — `SUPER_ADMIN` sees everything; `ADMIN` is scoped to their assigned
-  centre(s); an **owner tier** guards super-admin management.
+#### Events
+
 - **7-step event wizard** — bilingual titles/descriptions, dates (the app's own Czech calendar:
   Monday-first weeks, day-first dates, 24-hour times, whatever the browser's language), what the
   event charges — a **day rate** and/or its **programme** priced per day and part of the day —
@@ -241,6 +277,9 @@ single source of orientation for anyone joining the project.
   registrations move behind the registrations list's "show archived" switch (the event's own
   view still lists them all). An event closed by hand before its end can be published again
   until the end, and once anyone has registered a live event cannot go back to draft.
+
+#### Registrations and exports
+
 - **Registration overview** — a registration opens with what the team at the door needs first:
   the people as pictograms (adults and children), the total in large type — green once paid,
   with how, one click to mark it paid in cash or by card (or to undo it), and while it is unpaid
@@ -265,12 +304,9 @@ single source of orientation for anyone joining the project.
   (people, accommodation, day rate, meals — paid in cash, paid by card / QR / transfer, paid
   with no method recorded when older paid rows lack one, and everyone registered) and the full
   data last.
-- **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
-  restore centres. An invited admin lands on a guided password setup: the requirements are
-  listed up front and tick as they are met, with a show/hide toggle and a live match check
-  (details and the important caveat under [Security & privacy](#security--privacy)).
-- **Audit log** — a forensic trail of admin actions (actor — or *system* for the daily job —
-  action, entity, IP, time, and a before/after diff).
+
+#### Accommodation
+
 - **Year-round accommodation** — per centre, opt-in: the admin defines the types (beds sold
   one by one, or whole rooms / cabins with a price per number of adults), closes periods such as
   the centre's own events, and sees the occupancy four weeks at a time — months named and
@@ -284,6 +320,17 @@ single source of orientation for anyone joining the project.
   registrations too), and each booking then shows a payment QR code (Czech "QR Platba") for its price, with the booking number as the
   variable symbol. Admins are e-mailed about each new request at once, and every morning while
   anything waits. Per-centre XLSX export of the stays and guests.
+
+#### Access, audit and help
+
+- **Role-based access** — `SUPER_ADMIN` sees everything; `ADMIN` is scoped to their assigned
+  centre(s); an **owner tier** guards super-admin management.
+- **Centre & admin management** — invite/edit/remove admins, assign centres, soft-delete and
+  restore centres. An invited admin lands on a guided password setup: the requirements are
+  listed up front and tick as they are met, with a show/hide toggle and a live match check
+  (details and the important caveat under [Security & privacy](#security--privacy)).
+- **Audit log** — a forensic trail of admin actions (actor — or *system* for the daily job —
+  action, entity, IP, time, and a before/after diff).
 - **Built-in help** — a help page with nine task recipes (before the first event, creating an
   event, prices, meals and the deadline, kitchen help and door PINs, changing a registration,
   payments and the settlement, lists and export, year-round accommodation) and "?" hints beside the seventeen fields whose
@@ -351,7 +398,7 @@ flowchart LR
 
     subgraph Next["Next.js server"]
         Pages["Server Components<br/>app/[locale]/**"]
-        PubAPI["Public handlers<br/>/api/events · /api/registration/** · /api/cron/**<br/>rate-limit in handler"]
+        PubAPI["Public handlers<br/>/api/events · /api/registration/** · /api/lodging/** · /api/cron/**<br/>rate-limit in handler"]
         AdmAPI["Admin handlers<br/>/api/admin/**<br/>role + ownership guard"]
         SVC["Services<br/>modules/**"]
         Price["Pricing engine<br/>modules/pricing (pure)"]
@@ -387,7 +434,7 @@ flowchart LR
   `[locale]` layout, the panel layout redirects to the login without an admin, and every panel
   page resolves the admin itself.
 - **The public API bypasses the edge entirely** — `/api/events`, `/api/registration/**`,
-  `/api/auth/me` and the cron endpoint `/api/cron/**` are excluded by the matcher and reach
+  `/api/lodging/**`, `/api/auth/me` and the cron endpoints `/api/cron/**` are excluded by the matcher and reach
   their handlers directly, so each one enforces its own rate limit (submit 10/h, price 60/min,
   public reads 60/min per IP; the cron endpoint demands the bearer Vercel sends and throttles
   only failed attempts, see Routes).
@@ -474,6 +521,23 @@ guest submits  ──►  UNVERIFIED (holds nothing) ──► e-mail with a one
 - Payment is on site for now. Whether a booking is paid is its own column, apart from its
   status, and the booking number is numeric — so online payment can be added later beside it
   without changing what exists.
+
+### Payments and QR codes
+
+Money is collected on site or by bank transfer; the app takes no online payments.
+
+- **Recording a payment** — a registration or a booking is marked paid **in cash** or **by card /
+  QR / transfer**, and can be set back. On a registration this is one click in its overview, and
+  it is refused while the editor below holds unsaved changes.
+- **One transfer account per centre** (`Center.paymentAccount`), entered in the centre's
+  accommodation settings and used by its bookings and its events' registrations alike. It is
+  checked by the Czech mod-11 rule and stored in one canonical form.
+- **"QR Platba" code** — `lib/utils/czechPayment.ts` builds the standard SPAYD string (IBAN,
+  amount, CZK, the booking or registration number as the variable symbol, a short message) and
+  `lib/payment/qr.ts` draws it. It is shown to admins only, on an unpaid registration and on a
+  booking that can still be paid.
+- The code always carries the **whole current price**. A paid registration whose price then
+  changes returns to unpaid, and the app does not record how much had already been paid.
 
 ### Data model
 
@@ -1283,7 +1347,8 @@ its findings fixed. Since then: two independent price tiers with a per-age meal 
 daily lifecycle job, link previews, a full admin registration editor, the built-in admin help,
 and — for longer courses and on-site settlement — a meal deadline per day, the kitchen-help
 offer, door PINs in the confirmation, cash vs card payments and a regrouped settlement sheet;
-and year-round accommodation booking in the centres that offer it.
+and year-round accommodation booking in the centres that offer it, a two-column homepage, a
+registration overview with meal cards, and QR payment codes.
 
 **Known parking-lot items** (non-blocking):
 
