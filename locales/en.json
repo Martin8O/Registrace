@@ -705,7 +705,24 @@
         "CASH": "Cash",
         "CARD": "Card / QR code / transfer (anything but cash)"
       },
-      "paymentMethodNeeded": "Choose how it was paid — a registration cannot be saved as paid without it."
+      "paymentMethodNeeded": "Choose how it was paid — a registration cannot be saved as paid without it.",
+      "overview": {
+        "title": "Registration overview",
+        "adults": "{count, plural, one {# adult} other {# adults}}",
+        "children": "{count, plural, one {# child} other {# children}}",
+        "toPay": "Total",
+        "paid": "Paid",
+        "paidCash": "Paid in cash",
+        "paidCard": "Paid by card / QR / transfer",
+        "unpaid": "Not paid",
+        "cancelled": "Registration cancelled",
+        "mealCards": "Meal cards",
+        "legendOrdered": "ordered",
+        "legendNot": "not ordered",
+        "vege": "Vege",
+        "meat": "Meat",
+        "meal": "Meal"
+      }
     },
     "centers": {
       "title": "Centers",

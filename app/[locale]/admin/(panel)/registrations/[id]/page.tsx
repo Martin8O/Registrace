@@ -6,10 +6,12 @@ import { getRegistrationForDetail } from '@/modules/registrations'
 import { getCentersForSelect } from '@/modules/events'
 import RegistrationFullEditor, { type FullEditorData } from '@/components/admin/RegistrationFullEditor'
 import PricingInfoButton from '@/components/public/PricingInfoButton'
+import RegistrationOverview from '@/components/admin/RegistrationOverview'
 
 // Server component: loads one registration (ownership-scoped → notFound for a
-// missing / not-owned id), renders the read-only facts (e-mail, event, home
-// centre), and hands everything the registrant chose — stay, people, meals — to
+// missing / not-owned id), opens with the registration team's overview (people,
+// amount and payment, a meal card per person), renders the read-only facts
+// (e-mail, event, home centre), and hands everything the registrant chose — stay, people, meals — to
 // the full editor island (M50b), which re-prices through the server and saves.
 export default async function RegistrationDetailPage({
   params,
@@ -92,6 +94,16 @@ export default async function RegistrationDetailPage({
           ← {t('registrations.title')}
         </Link>
       </header>
+
+      <RegistrationOverview
+        locale={lang}
+        status={detail.status}
+        paymentMethod={detail.paymentMethod}
+        totalPrice={detail.totalPrice}
+        days={detail.eventDates}
+        meals={detail.eventMeals}
+        participants={detail.participants}
+      />
 
       <RegistrationFullEditor
         data={data}

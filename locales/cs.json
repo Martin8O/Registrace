@@ -705,7 +705,24 @@
         "CASH": "Hotově",
         "CARD": "Kartou / QR kódem / převodem (vše kromě hotovosti)"
       },
-      "paymentMethodNeeded": "Vyberte, jak bylo zaplaceno — bez toho nejde registraci jako zaplacenou uložit."
+      "paymentMethodNeeded": "Vyberte, jak bylo zaplaceno — bez toho nejde registraci jako zaplacenou uložit.",
+      "overview": {
+        "title": "Přehled registrace",
+        "adults": "{count, plural, one {# dospělý} few {# dospělí} other {# dospělých}}",
+        "children": "{count, plural, one {# dítě} few {# děti} other {# dětí}}",
+        "toPay": "Celkem",
+        "paid": "Zaplaceno",
+        "paidCash": "Zaplaceno hotově",
+        "paidCard": "Zaplaceno kartou / QR / převodem",
+        "unpaid": "Nezaplaceno",
+        "cancelled": "Registrace zrušena",
+        "mealCards": "Karty k výdeji jídla",
+        "legendOrdered": "objednáno",
+        "legendNot": "neobjednáno",
+        "vege": "Vege",
+        "meat": "Maso",
+        "meal": "Jídlo"
+      }
     },
     "centers": {
       "title": "Centra",

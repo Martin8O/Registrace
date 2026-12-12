@@ -19,7 +19,7 @@ registrations, payments and exports — all scoped by role and centre.
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-910%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-912%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 </div>
@@ -241,6 +241,11 @@ single source of orientation for anyone joining the project.
   registrations move behind the registrations list's "show archived" switch (the event's own
   view still lists them all). An event closed by hand before its end can be published again
   until the end, and once anyone has registered a live event cannot go back to draft.
+- **Registration overview** — a registration opens with what the team at the door needs first:
+  the people as pictograms (adults and children), the total in large type — green once paid,
+  with how — and one meal card per person to serve food by: the event's days as columns,
+  breakfast / lunch / dinner as rows, an empty box for an ordered meal and a crossed-out one for
+  a meal not ordered, the card green for a vegetarian and red for a meat eater.
 - **Registration workflow** — filter by centre / status / archived, search by number, and a
   **full editor** for each registration: status, the stay (days, arrival time, early departure,
   accommodation), and every participant's name, age, both pricing tiers, diet and meals per day
@@ -296,7 +301,7 @@ single source of orientation for anyone joining the project.
 | Email | **Resend** | Bilingual, inline-CSS, non-blocking |
 | Export | **exceljs** | XLSX (chosen over the vulnerable `xlsx` package) |
 | Styling | **Tailwind CSS v4** | Design tokens via `@theme` in `globals.css`, no JS config |
-| Tests | **Vitest** (+ v8 coverage) | 910 unit / integration tests |
+| Tests | **Vitest** (+ v8 coverage) | 912 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless page analytics; the only third party in the page |
 | Hosting | **Vercel** + own domain (Wedos DNS) | Auto-deploy on push to `main` |
 
@@ -786,7 +791,7 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
 
 ## Testing
 
-`npm test` runs **910 Vitest tests** across 57 files, with **no database required**:
+`npm test` runs **912 Vitest tests** across 58 files, with **no database required**:
 
 - **Pricing engine** (66) — the arithmetic against the hand-derived BDC formula, grouped by
   concern: children on a `0` rule, ages 8–14 on a configured rate, 15+ per tier, discounts
@@ -818,6 +823,9 @@ Note the naming: the “centres” screen lives at `/admin/centers` and the “a
   grouped into runs of consecutive days (a PIN returning after a gap listed again), and the
   keypad-code rule; plus the guard that the public event read — serialized whole into the page —
   carries neither a PIN nor the PIN switch.
+- **Meal card** (2) — the overview's per-person card: the event's days in date order whatever
+  order they arrive in, and exactly the ordered meals marked — a meal the event does not serve
+  that day reads as not ordered.
 - **Kitchen-help offer** (4) — the one rule for which "I'll help prepare / I'll cook" offers may
   be stored: only the event's served slots inside the stay, each once, nothing when the event
   does not ask; and stored rows read back into the two lists the forms tick.
