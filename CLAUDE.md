@@ -109,6 +109,22 @@ next-intl 4 (i18n) · Zod 4 (validation — only lib) · React Hook Form · Rese
     **meal**-tier change also re-snapshots every `ParticipantMeal.price` (skipping that leaves the
     per-meal record stating the old tier under a correct total). A tier the event does not offer
     is refused with 422, never silently re-priced.
+23. **Year-round accommodation is its own module (`modules/lodging`, M65), not a kind of event.**
+    A booking **holds a place only while CONFIRMED, or PENDING with `holdExpiresAt` in the future —
+    derived on read** (`holdsCapacity`); the daily cron `/api/cron/lodging` only writes the stored
+    status and sends the e-mails, so a missed run never keeps a place taken. A submitted request is
+    UNVERIFIED and holds **nothing** until the guest presses "Dokončit rezervaci" on the page the
+    e-mail link opens (`POST /api/lodging/verify`); opening that page (GET) changes nothing — mail
+    scanners open links. Only the sha256 of the link token is stored.
+24. **Every write that can take or free a place locks the centre's `CenterLodging` row first**
+    (`SELECT … FOR UPDATE`, exactly one row) and reads every input — **the clock included** — after
+    the lock; status changes are guarded by `updatedAt`. A child never books alone: every whole
+    unit holds an adult. Prices are stored at submit and re-priced only when an admin changes the
+    dates or the accommodation; a paid total never moves.
+25. **A centre's transfer account is `Center.paymentAccount` (M66)** — one per centre, for its
+    accommodation bookings and its events' registrations alike; checked by the Czech mod-11 rule
+    and stored canonical. It feeds the "QR Platba" (SPAYD) code with the booking / registration
+    number as the variable symbol (`lib/utils/czechPayment.ts`, `lib/payment/qr.ts`).
 - Fields named `*Discount` are **subtracted** from the total, not added
   (morningArrivalDiscount, afternoonArrivalDiscount, eveningArrivalDiscount, earlyDepartureDiscount).
   They live on the PricingRule, so they differ **per tier** as well as per age — 9 of 12 live
@@ -138,7 +154,8 @@ Full map with model relations: architecture.md.
 All keys are nested — no flat root-level keys. Namespaces: `form` (registration form),
 `home` (homepage), `event` (event detail page), `badge` (status badges),
 `meta` (site name + description for the link-preview card — site-wide, hence not under `home`),
-`admin` (the admin panel), and `help` (the admin help page + "?" hints — **Czech only, in `cs.json`
+`lodging` (the public accommodation pages — centre page, booking form, the e-mail link's page),
+`admin` (the admin panel; accommodation under `admin.lodging`), and `help` (the admin help page + "?" hints — **Czech only, in `cs.json`
 alone**; `i18n/request.ts` grafts it onto every locale, the root layout withholds it from the public
 site, the admin panel layout passes only `help.hints` to the browser).
 Keep these distinct — different UI elements, never merge one into the other:

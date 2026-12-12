@@ -51,9 +51,18 @@ These are enforced across the codebase — do not violate them to make something
 
 - **There is no `middleware.ts`.** Edge logic lives in `proxy.ts`. Its `config.matcher` covers
   pages and `/api/admin/**` **only** — the public API (`/api/events`, `/api/registration/**`,
-  `/api/auth/me`) and the cron endpoint (`/api/cron/**`) bypass the edge entirely and rate-limit
-  themselves inside each handler; the cron one also demands the bearer Vercel sends
-  (`CRON_SECRET`, fail-closed when unset).
+  `/api/lodging/**`, `/api/auth/me`) and the cron endpoints (`/api/cron/**`: event lifecycle and
+  accommodation) bypass the edge entirely and rate-limit themselves inside each handler; the cron
+  ones also demand the bearer Vercel sends (`CRON_SECRET`, fail-closed when unset).
+- **Year-round accommodation (`modules/lodging`) is not an event, and a place is held only by
+  derivation.** A booking holds capacity while CONFIRMED, or PENDING with `holdExpiresAt` in the
+  future (`holdsCapacity`) — the daily `/api/cron/lodging` only writes the stored status and the
+  e-mails. A request holds nothing until the guest presses the button on the page the e-mail link
+  opens (`POST /api/lodging/verify`; the GET page changes nothing, because mail scanners open
+  links). Every write that can take or free a place locks the centre's `CenterLodging` row first
+  and reads its inputs, the clock included, after the lock — do not add a capacity write that
+  skips the lock. The transfer account is the centre's (`Center.paymentAccount`), used by both
+  accommodation and event registrations for the "QR Platba" code.
 - **The proxy is not the admin pages' only gate — and must not become it.** The matcher skips
   every path containing a dot, and `[locale]` would accept any string, so `/a.b/admin/help` used
   to reach the app without meeting the proxy and rendered for anyone. Three gates now: the
@@ -162,7 +171,8 @@ These are enforced across the codebase — do not violate them to make something
 ## Conventions
 
 - Translation keys are **nested**, never flat. Namespaces: `form`, `home`, `event`, `badge`,
-  `admin`, `meta`, and `help` — the admin help page and "?" hints, **Czech only, in `cs.json`
+  `lodging` (public accommodation pages), `admin` (accommodation under `admin.lodging`), `meta`,
+  and `help` — the admin help page and "?" hints, **Czech only, in `cs.json`
   alone**: `i18n/request.ts` grafts it onto every locale, the `[locale]` layout withholds it from
   the public site, the panel layout passes only `help.hints` to the browser, and
   `lib/messages.test.ts` fails if `en.json` grows a `help`. Keep `form.pricing_info` (in-form label) and `event.pricingInfo` (detail-page
