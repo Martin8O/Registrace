@@ -41,7 +41,7 @@ export function czechIban(a: CzechAccount): string {
 
 // A message the payment code can carry: plain ASCII (some banks mangle
 // accents), no "*" (the field separator), at most 60 characters.
-function spaydText(s: string): string {
+export function spaydText(s: string): string {
   return s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

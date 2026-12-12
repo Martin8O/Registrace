@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import QRCode from 'qrcode'
-import { parseCzechAccount, spayd } from '@/lib/utils/czechPayment'
+import { parseCzechAccount, spayd, spaydText } from '@/lib/utils/czechPayment'
 import { getAdminContext } from '@/modules/auth'
 import { LodgingForbiddenError, LodgingNotFoundError } from '@/modules/lodging'
 import { getLodgingBookingDetail } from '@/modules/lodging/admin'
@@ -31,7 +31,9 @@ export default async function AdminLodgingBookingPage({
   const qr =
     account && payable
       ? await (async () => {
-          const message = `Ubytovani ${booking.center.name_cs} ${booking.bookingNumber}`
+          // Shown exactly as the code carries it (plain ASCII), so what the admin
+          // reads beside the code is what the guest's bank will show.
+          const message = spaydText(`Ubytovani ${booking.center.name_cs} ${booking.bookingNumber}`)
           const code = spayd({ account, amount: booking.totalPrice, variableSymbol: booking.bookingNumber, message })
           const svg = await QRCode.toString(code, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 })
           return { svg, account: booking.paymentAccount!, amount: booking.totalPrice, vs: booking.bookingNumber, message }
