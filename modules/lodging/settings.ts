@@ -297,6 +297,8 @@ export type OccupancyGrid = {
     name_cs: string;
     name_en: string;
     sellMode: "PER_BED" | "WHOLE_UNIT";
+    // WHOLE_UNIT: how many people one unit sleeps (the grid shows places, not units).
+    maxPersons: number | null;
     isActive: boolean;
     cells: NightOccupancy[];
   }[];
@@ -386,6 +388,7 @@ export async function getOccupancyGrid(
       name_cs: t.name_cs,
       name_en: t.name_en,
       sellMode: t.sellMode,
+      maxPersons: t.maxPersons,
       isActive: t.isActive,
       cells: list.map((n) => occ.get(t.id)!.get(n)!),
     })),

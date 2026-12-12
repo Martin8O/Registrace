@@ -124,6 +124,11 @@ export default function LodgingOccupancyGrid({
   const activeRow = active ? grid.rows.find((r) => r.unitTypeId === active.typeId) : undefined
   const activeCell = active && activeRow ? activeRow.cells[grid.nights.indexOf(active.night)] : undefined
 
+  // The grid counts people, not units: a free cabin for two shows 2, a taken one
+  // 0 — even with one guest in it, because a whole unit is let whole.
+  const perUnit = (row: OccupancyGrid['rows'][number]) =>
+    row.sellMode === 'WHOLE_UNIT' ? Math.max(1, row.maxPersons ?? 1) : 1
+
   // Below the cell, or above it when there is no room below; kept on screen sideways.
   const POP_W = 320
   const popStyle = (() => {
@@ -220,9 +225,10 @@ export default function LodgingOccupancyGrid({
                           : c.free < c.capacity
                             ? 'bg-gold-100 text-gold-800'
                             : 'bg-success-50 text-success-700'
+                      const k = perUnit(row)
                       const label =
-                        t('cell', { free: c.free, capacity: c.capacity }) +
-                        (c.closed > 0 ? ` · ${t('cellClosed', { closed: c.closed })}` : '')
+                        t('cell', { free: c.free * k, capacity: c.capacity * k }) +
+                        (c.closed > 0 ? ` · ${t('cellClosed', { closed: c.closed * k })}` : '')
                       const marks = marksFor(row.unitTypeId, night)
                       const isActive = active?.typeId === row.unitTypeId && active.night === night
                       return (
@@ -245,7 +251,7 @@ export default function LodgingOccupancyGrid({
                               c.closed > 0 ? 'underline decoration-dotted' : ''
                             } ${isActive ? 'ring-2 ring-neutral-800' : ''}`}
                           >
-                            {c.free}
+                            {c.free * k}
                             {marks.length > 0 && (
                               <span className="absolute inset-x-0.5 bottom-0.5 flex h-1 gap-px" aria-hidden="true">
                                 {marks.map((colour) => (
@@ -267,6 +273,7 @@ export default function LodgingOccupancyGrid({
             <span><span className="mr-1 inline-block h-3 w-3 rounded bg-gold-100 align-middle" />{t('legendPartly')}</span>
             <span><span className="mr-1 inline-block h-3 w-3 rounded bg-neutral-200 align-middle" />{t('legendFull')}</span>
             <span className="text-danger-500">{t('legendOff')}</span>
+            <span className="basis-full">{t('legendNumber')}</span>
             <span>{t('hoverHint')}</span>
           </p>
 
@@ -286,7 +293,13 @@ export default function LodgingOccupancyGrid({
               </p>
               {holiday(active.night) && <p className="text-xs text-danger-500">{holiday(active.night)}</p>}
               <p className="mb-2 text-xs text-neutral-500">
-                {t('popFree', { free: activeCell.free, capacity: activeCell.capacity })}
+                {activeRow && activeRow.sellMode === 'WHOLE_UNIT'
+                  ? t('popWhole', {
+                      persons: perUnit(activeRow),
+                      units: activeCell.free,
+                      total: activeCell.capacity,
+                    })
+                  : t('popFree', { free: activeCell.free, capacity: activeCell.capacity })}
               </p>
               {listed.length === 0 && closedHere.length === 0 && (
                 <p className="text-neutral-600">{t('nobody')}</p>
