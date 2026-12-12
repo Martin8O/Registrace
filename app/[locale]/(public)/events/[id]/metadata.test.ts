@@ -70,7 +70,7 @@ describe("event page metadata", () => {
     const meta = await generateMetadata({ params: params("cs") });
 
     expect(meta.title).toBe("Těnovice — Kolíňáci v Těnovicích · 18.9.–20.9.");
-    // `absolute` so the layout's "· Registrace na akce BDC" template does not eat
+    // `absolute` so the layout's "· Registrace BDC" template does not eat
     // the card's one strong line; og:site_name carries the brand separately.
     expect(meta.openGraph?.title).toEqual({ absolute: "Těnovice — Kolíňáci v Těnovicích · 18.9.–20.9." });
     expect(meta.openGraph?.url).toBe("/cs/events/evt1");

@@ -9,7 +9,7 @@ import { ogLocales } from '@/lib/metadata/openGraph';
 // override is inherited from here, so an unshared page (the homepage, the admin
 // panel) still previews as a named card rather than as "Registrace".
 //
-// `title.template` gives every child page "⟨page⟩ · Registrace na akce BDC" in the
+// `title.template` gives every child page "⟨page⟩ · Registrace BDC" in the
 // browser tab; `title.default` is what a page without its own title gets.
 export async function generateMetadata({
   params,

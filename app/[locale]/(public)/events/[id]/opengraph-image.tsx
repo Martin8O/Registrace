@@ -3,7 +3,7 @@ import { getPublicEventForDetail } from '@/modules/events'
 import { formatDateRangeShort } from '@/lib/utils/formatDate'
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgCard } from '@/lib/og/card'
 
-export const alt = 'Registrace na akce BDC'
+export const alt = 'Registrace BDC'
 export const size = OG_SIZE
 export const contentType = OG_CONTENT_TYPE
 
