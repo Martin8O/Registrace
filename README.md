@@ -134,6 +134,11 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
 </table>
 
 <p align="center">
+  <img src="docs/screenshots/admin-lodging-occupancy.png" alt="Přehled obsazenosti ubytování" /><br/>
+  <em>Obsazenost ubytování – kolik míst je který den volných; barva ukáže částečně obsazené a plné noci, klik na číslo ukáže, kdo tu noc kde spí</em>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/admin-payment-qr.png" width="60%" alt="QR kód pro platbu" /><br/>
   <em>QR Platba – host kód naskenuje v bankovní aplikaci a částka, účet i variabilní symbol se vyplní samy</em>
 </p>
@@ -310,6 +315,11 @@ to their own centres.
     <td align="center"><em>One booking – confirm, edit, cancel, QR code, payment</em></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/screenshots/admin-lodging-occupancy.png" alt="Accommodation occupancy" /><br/>
+  <em>Accommodation occupancy – free places per type and night; colour marks partly taken and full nights, a click shows who sleeps where that night</em>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/admin-payment-qr.png" width="60%" alt="Payment QR code" /><br/>
