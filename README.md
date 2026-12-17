@@ -17,8 +17,9 @@
 ![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-900%2B%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-1000%2B%20passing-3FA34D?style=flat-square&logo=vitest&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)
 
 </div>
 
@@ -30,8 +31,6 @@
 
 ---
 
-# Česky
-
 ## Co to je
 
 **Registrace** je webová aplikace pro centra
@@ -42,7 +41,7 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
 1. **Návštěvník** otevře akci a jedním formulářem přihlásí sebe i další lidi. U každého vyplní,
    kdy přijede a odjede, jestli přespí, co bude jíst a jestli pomůže v kuchyni.
 2. **Aplikace** spočítá cenu podle ceníku akce, registraci uloží a pošle potvrzovací e-mail
-   s číslem registrace, přehledem jídel a kódy ke dveřím.
+   s číslem registrace, přehledem jídel a PINy ke dveřím.
 3. **Správci centra** procházejí a upravují registrace, zaznamenávají platby a stahují přehledy
    do Excelu.
 4. **Centrum** může nabízet i **ubytování kdykoli během roku**. Host si v kalendáři vybere termín
@@ -55,19 +54,19 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
 - **Cena se spočítá sama** – podle věku, délky pobytu, času příjezdu, přespání a zvoleného typu ceny
 - **Jídlo na každý den zvlášť** – masité nebo vegetariánské, objednávat se dá do uzávěrky
 - **Pomoc v kuchyni** – každý může nabídnout, že pomůže s přípravou nebo že uvaří
-- **Potvrzení e-mailem** – s číslem registrace, přehledem jídel a kódy ke dveřím
+- **Potvrzení e-mailem** – s číslem registrace, přehledem jídel a PINy ke dveřím
 - **Česky i anglicky**, na počítači i na mobilu
 
 ### 🛏️ Pro hosty centra
 - **Celoroční ubytování** – lůžka, pokoje i chatky, také mimo akce
 - **Kalendář volných míst a ceník** – cenu host vidí hned při výběru
-- **Rezervace se dokončí odkazem z e-mailu** – teprve potom je místo blokované, nejvýš 24 hodin, než ho centrum potvrdí
+- **Rezervace se dokončí odkazem z e-mailu** – teprve potom se místo podrží, nejdéle 24 hodin, dokud ho centrum nepotvrdí
 
 ### 🧑‍💼 Pro správce centra
 - **Založení akce krok za krokem** – termíny, ceník, jídla, kapacita
 - **Přehled registrací** – na první pohled je vidět, kolik je lidí, kolik mají zaplatit a jestli už zaplatili
-- **Kartičky k výdeji jídla** pro každého účastníka
-- **Zaznamenání platby jedním kliknutím** – hotově nebo kartou
+- **Karty k výdeji jídla** pro každého účastníka
+- **Zaznamenání platby jedním kliknutím** – hotově, nebo kartou či převodem
 - **QR kód pro platbu převodem** – když se cena už zaplacené registrace později zvýší, kód obsahuje jen doplatek
 - **Úprava čehokoli v registraci** – cena se hned přepočítá
 - **Přehled pro kuchyň a přespání** – kolik jídel uvařit a kolik lidí přespává
@@ -83,8 +82,8 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
 ## Ukázky
 
 > Na obrázcích jsou jen smyšlené údaje – lidé, adresy i bankovní účet. U správců
-> a v historii změn jsou e-maily a IP adresy nahrazené ukázkovými. Na některých obrázcích ze správy
-> chybí v menu položka Ubytování.
+> a v historii změn jsou e-maily a IP adresy nahrazené ukázkovými. Některé obrázky ze správy vznikly
+> před zavedením ubytování, proto v jejich menu chybí položka Ubytování.
 
 ### Veřejná část
 
@@ -155,11 +154,11 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
     <td align="center"><em>Průvodce založením akce v sedmi krocích – tady krok s ceníkem</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/admin-event-settings.png" alt="Nastavení akce: kapacita, uzávěrka jídel, kódy ke dveřím" /></td>
+    <td width="50%"><img src="docs/screenshots/admin-event-settings.png" alt="Nastavení akce: kapacita, uzávěrka jídel, PINy ke dveřím" /></td>
     <td width="50%"><img src="docs/screenshots/admin-registrations-kitchen.png" alt="Přehled pro kuchyň a přespání" /></td>
   </tr>
   <tr>
-    <td align="center"><em>Nastavení akce – kapacita, uzávěrka jídel a kódy ke dveřím</em></td>
+    <td align="center"><em>Nastavení akce – kapacita, uzávěrka jídel a PINy ke dveřím</em></td>
     <td align="center"><em>Přehled pro kuchyň a přespání – kolik jídel, kdo pomáhá a kolik lidí přespává</em></td>
   </tr>
   <tr>
@@ -188,7 +187,7 @@ i platby – všechno na jednom místě, česky i anglicky. Aplikace běží na
 ## Technologie
 
 Next.js 16 (React 19) · TypeScript · Prisma 7 · Supabase (databáze a přihlašování) · next-intl
-(čeština a angličtina) · Zod · Resend (e-maily) · Tailwind CSS · Vitest (přes 900 automatických
+(čeština a angličtina) · Zod · Resend (e-maily) · Tailwind CSS · Vitest (přes 1000 automatických
 testů) · provoz na Vercelu, připravený obraz pro kontejnery (Docker / Kubernetes).
 
 **Na čem aplikace stojí:**
@@ -236,13 +235,13 @@ to their own centres.
 - **One form for the whole group** – up to 10 people
 - **Automatic pricing** – by age, length of stay, arrival time, overnight stays and the chosen price tiers
 - **Meals day by day** – meat or vegetarian, with a meal deadline
-- **Help in the kitchen** – sign up to prepare or cook
+- **Help in the kitchen** – sign up to prepare, cook, or cook and shop
 - **Confirmation by e-mail** – with the registration number, meals and door PINs
 - **Czech and English**, on a computer or a phone
 
 ### 🛏️ For guests of a centre
 - **Accommodation any time of the year** – beds, rooms and cabins, outside events too
-- **A calendar of free places**, a price list in a pop-up and the price shown as you choose
+- **A calendar of free places**, the price beside each offer and the price shown as you choose
 - **Confirmed through a link in the e-mail** – only then is the place held – for up to 24 hours while the centre confirms it
 
 ### 🧑‍💼 For centre admins
@@ -266,8 +265,8 @@ to their own centres.
 
 > Demo data only: fictional organisers, registrants and guests on reserved domains, and a payment
 > account at a bank code that does not exist. On the admin and audit-log screens the e-mail
-> addresses and IP column show demo values. On some admin images the menu lacks the
-> Accommodation item.
+> addresses and IP column show demo values. Some admin screenshots predate the
+> Accommodation menu item.
 
 ### Visitor side
 
@@ -387,7 +386,7 @@ to their own centres.
 
 ### Staying at a centre
 - The homepage lists events and the centres offering accommodation. A centre's page shows its
-  events, its offer with the price list in a pop-up, and a month calendar of free places per type.
+  events, its offer with each price beside it (identical units on one row), and a month calendar of free places per type.
 - Beds are priced per adult and per child. A whole room or cabin is priced by its number of
   adults plus a child surcharge, and the price is quoted live.
 - A request holds nothing until the guest presses the button on the page the e-mail link opens,
@@ -436,7 +435,7 @@ to their own centres.
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Framework | **Next.js 16** (App Router, Turbopack) · **React 19** | No `middleware.ts`; edge logic lives in `proxy.ts` |
+| Framework | **Next.js 16** (App Router, Turbopack) · **React 19** | No `middleware.ts`; request-time logic lives in `proxy.ts` |
 | Language | **TypeScript** (strict, `noUncheckedIndexedAccess`) | — |
 | ORM | **Prisma 7** + `@prisma/adapter-pg` | Client generated to `generated/prisma` (gitignored) |
 | Database & Auth | **Supabase** (PostgreSQL + Auth) | RLS deny-all; all data access through Prisma |
@@ -447,11 +446,12 @@ to their own centres.
 | Export | **exceljs** | XLSX |
 | Payment QR | **qrcode** | Czech "QR Platba" (SPAYD) |
 | Styling | **Tailwind CSS v4** | Tokens via `@theme` in `globals.css` |
-| Tests | **Vitest** | 900+ unit / integration tests |
+| Tests | **Vitest** | 1086 unit / integration tests |
 | Analytics | **Vercel Web Analytics** | Cookieless; the only third party on the page |
-| Hosting | **Vercel** | Auto-deploy on push to `main` |
+| Hosting | **Vercel** (production) · container image | Vercel auto-deploys on push to `main`; Docker / Kubernetes |
 
-Hosted on Vercel today; a container image for self-hosting (Docker / Kubernetes) is ready.
+A container image (Docker / Kubernetes) is
+supported alongside Vercel.
 
 ---
 
@@ -479,11 +479,11 @@ and never throws. Per participant:
 
 ```
 participation = dailyRate × days
-              − arrival discount      (morning / afternoon / evening)
+              − arrival discount      (afternoon / evening; morning is stored 0)
               − early-departure discount
               + nightRate × (days − 1)   (only with accommodation)
               floored at 0
-              + programme             (the sessions the stay covers, for a paying age)
+              + programme             (the sessions chosen inside the stay, for a paying age)
 
 meals         = Σ price of each selected, open meal
 subtotal      = participation + meals
@@ -497,7 +497,9 @@ subtotal      = participation + meals
   `MealPricingRule(mealType, ageCategory, pricingType)` (36 cells per event); a gap in an
   existing list is `0`, never a fallback price.
 - An event may switch its day rate off and/or price its **programme** per day and part of the
-  day (`EventDate.program*Price`). The programme has no tier and is added after the floor.
+  day (`EventDate.program*Price`). Each participant **chooses** the sessions they attend, like
+  meals (`ParticipantProgramSession`); the stay only decides which are offered. The programme
+  has no tier, is free for an age the event does not charge, and is added after the floor.
 
 ### Year-round accommodation
 
@@ -543,7 +545,7 @@ The app takes no online payments; money is collected on site or by bank transfer
 - **CSP** with a per-request nonce + `strict-dynamic`; static security headers (HSTS,
   `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies) in `next.config.ts`.
 - **CSRF**: mutating admin requests must be same-origin, failing closed.
-- **Rate limiting**: in-memory, per IP, on the admin API and every public handler.
+- **Rate limiting**: in-memory, per IP, on the admin API and every public handler except the health check.
 - **No browser-direct data access**: the Supabase anon key is used for Auth only.
 - **RLS deny-all** on every table (zero policies) as a backstop, kept in the migrations and
   guarded by `prisma/rls.test.ts`. The real authorization is the role/ownership gate in the
